@@ -35,7 +35,8 @@ Wat níet verandert:
 ## 2a. Genomen besluiten (Kaj, december 2026)
 
 - **B1** Eigen PHP op TransIP, met **MySQL** (in het pakket: 100 databases, nog 0 in
-  gebruik). SQLite is daarmee niet nodig. Nog na te gaan: cronjobs in het pakket.
+  gebruik). SQLite is daarmee niet nodig. **Cronjobs zitten ook in het pakket** (Geavanceerd →
+  Cronjobs), dus de mailronde draait op TransIP zelf; de GitHub Action is niet nodig.
 - **B2** Bijnaam, maatje, leeftijdsgroep en voortgang mogen op de server.
 - **B3** Inloglink per mail, geen wachtwoord.
 - **B4** Beginnen met de mail van TransIP (`mail()` + SPF/DKIM/DMARC), geen betaalde
@@ -103,8 +104,8 @@ alleen prepared statements (PDO); dagelijkse back-up.
 - HTML + platte tekst, huisstijl uit `docs/mail/handtekening.html`, Pip als
   afbeelding, knoppen die direct naar de juiste les of opfrisser springen
   (`/les/...`, `/opfrissen/`). Geen trackingpixels, geen klikmeting.
-- Versturen via een **cronjob** op TransIP (`mailronde.php`, dagelijks). Heeft het
-  pakket geen cron: een geplande GitHub Action die het eindpunt met een geheim aanroept.
+- Versturen via een **cronjob** op TransIP (`mailronde.php`, dagelijks; het pakket heeft
+  cronjobs). Het script staat buiten de webroot of weigert alles wat niet van cron komt.
 
 ### 4.4 Controles
 - `tests/`: samenvoegregels, samenvatting, mailteksten (snapshot), en een test die
