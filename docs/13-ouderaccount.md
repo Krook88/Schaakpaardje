@@ -44,6 +44,12 @@ Wat níet verandert:
 - **B5** Inactief 12 maanden → waarschuwingsmail → wissen. Zelf verwijderen kan altijd.
 - **B6** Elke mailsoort apart opt-in, standaard uit.
 - **B7** De teller blijft anoniem en los van het account.
+- **DNS**: SPF/DKIM/DMARC voor schaakmaatje.nl staan goed (Kaj, december 2026).
+- **Verwerkersovereenkomst TransIP** (standaardversie v8, op naam van Kaj). Gevolgen voor
+  ons: TransIP meldt een datalek binnen **48 uur**, de melding aan de AP moet binnen 72
+  uur na ontdekking → er blijft soms maar een dag over (zie datalek-procedure). Kaj moet
+  een privacy-aanspreekpunt invullen in het TransIP-controlepaneel (art. 4.4) en een
+  aansprakelijkheidsverzekering hebben (art. 11.5).
 
 ## 3. Wat er juridisch voor nodig is
 
