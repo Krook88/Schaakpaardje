@@ -126,7 +126,7 @@ alleen prepared statements (PDO); dagelijkse back-up.
 
 | Fase | Inhoud | Klaar als |
 |---|---|---|
-| 0 | Besluiten B1–B7, `CLAUDE.md` + `docs/08` aanpassen, privacyverklaring, verwerkersovereenkomst, DPIA, SPF/DKIM/DMARC | Kaj heeft getekend en het staat in de repo |
+| 0 | Besluiten B1–B7, `CLAUDE.md` + `docs/08`, VO TransIP, DNS, privacy-dossier (`docs/privacy/`) | **Af (december 2026).** Open bij Kaj: privacy-aanspreekpunt in TransIP, verzekering nagaan |
 | 1 | Server: account + inloglink + verwijderen + export | Inloggen en volledig wissen werken, getest |
 | 2 | Sync van profielen en voortgang, samenvoegregels, ouderscherm-blok | Twee apparaten, zelfde voortgang, niets dubbel |
 | 3 | Voortgangsmail (opt-in) + afmeldlink + cron | Testmail komt binnen in Gmail/Outlook, niet in spam |
