@@ -6,8 +6,10 @@ bijzaak maar een ontwerpuitgangspunt.
 ## 8.1 Uitgangspunten
 - **Geen persoonsgegevens van het kind.** Alleen een voornaam of bijnaam en een
   leeftijdsgroep, lokaal opgeslagen. Geen e-mail, geboortedatum, foto of locatie.
-- **Lokaal tenzij.** Fase 1 draait 100% op het apparaat. Cloudsync is fase 3, optioneel,
-  op initiatief van de ouder, met EU-hosting (Supabase EU / eigen VPS).
+- **Lokaal tenzij.** De app draait volledig op het apparaat. Een **ouderaccount** met sync
+  en mail is optioneel en op initiatief van de ouder, op de eigen hosting bij TransIP
+  (PHP + MySQL, Nederland). Zie `docs/13-ouderaccount.md` (besloten door Kaj, december
+  2026). Zonder account blijft alles lokaal.
 - **Geen advertenties, geen third-party trackers, geen SDK's van sociale media.**
 - **Geen chat, geen open multiplayer.** Alleen bots, samen-op-één-tablet, op afstand
   per link en live met een vriendje via een link die een ouder deelt. Geen lobby, geen

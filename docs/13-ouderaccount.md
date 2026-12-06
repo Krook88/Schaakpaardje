@@ -1,9 +1,8 @@
 # 13. Ouderaccount, sync en mail — plan
 
-Status: **voorstel, nog niet besloten** (december 2026). Dit hoofdstuk verandert een
-grondregel uit `CLAUDE.md` ("niets óver een kind naar internet"). Er wordt niets van
-gebouwd voordat Kaj de besluiten in §2 heeft genomen en `CLAUDE.md` en `docs/08` zijn
-bijgewerkt.
+Status: **besloten door Kaj, december 2026** (zie §2a). Dit hoofdstuk verandert een
+grondregel uit `CLAUDE.md` ("niets óver een kind naar internet"); die regel is
+bijgewerkt. Bouwen begint pas als de rest van fase 0 (juridisch, mailinstellingen) af is.
 
 ## 1. Wat we willen
 
@@ -33,6 +32,18 @@ Wat níet verandert:
 | B6 | Welke mails, hoe vaak? | Elk apart aan/uit, standaard **uit** tot de ouder ze aanvinkt: voortgang (maandelijks, of wekelijks naar keuze) en herinnering (na 14 dagen stilte, daarna pas weer na een nieuwe speeldag). |
 | B7 | Verandert de anonieme teller? | Nee. De teller blijft los van het account en blijft anoniem; ze worden nooit aan elkaar gekoppeld. |
 
+## 2a. Genomen besluiten (Kaj, december 2026)
+
+- **B1** Eigen PHP op TransIP, met **MySQL** (in het pakket: 100 databases, nog 0 in
+  gebruik). SQLite is daarmee niet nodig. Nog na te gaan: cronjobs in het pakket.
+- **B2** Bijnaam, maatje, leeftijdsgroep en voortgang mogen op de server.
+- **B3** Inloglink per mail, geen wachtwoord.
+- **B4** Beginnen met de mail van TransIP (`mail()` + SPF/DKIM/DMARC), geen betaalde
+  dienst. Pas bij spamproblemen of groei een EU-mailbezorger, en dan eerst aan Kaj.
+- **B5** Inactief 12 maanden → waarschuwingsmail → wissen. Zelf verwijderen kan altijd.
+- **B6** Elke mailsoort apart opt-in, standaard uit.
+- **B7** De teller blijft anoniem en los van het account.
+
 ## 3. Wat er juridisch voor nodig is
 
 - **AVG art. 8 / UAVG**: onder 16 is toestemming van de ouder nodig. Het account is van
@@ -53,7 +64,7 @@ Wat níet verandert:
 
 ## 4. Techniek
 
-### 4.1 Server (`public/account/`, PHP + SQLite)
+### 4.1 Server (`public/account/`, PHP + MySQL)
 Tabellen: `ouder` (id, e-mail, aangemaakt, laatst_gezien, mail-voorkeuren),
 `kind` (id, ouder_id, bijnaam, maatje, leeftijd, modus), `voortgang` (kind_id, json,
 versie, bijgewerkt), `sessie` (gehashte token, apparaat-label, verloopt),
@@ -66,8 +77,9 @@ Eindpunten: `aanvragen` (mail inloglink), `inloggen` (link → sessietoken),
 
 Beveiliging: tokens alleen gehasht opgeslagen; sessietoken in een `HttpOnly`,
 `Secure`, `SameSite=Strict` cookie (functioneel, dus geen cookiebanner nodig);
-rate-limiting zoals in `bericht.php` (gezouten IP-hash, twee uur); databasebestand
-buiten de webroot of afgeschermd met `.htaccess`; dagelijkse back-up.
+rate-limiting zoals in `bericht.php` (gezouten IP-hash, twee uur); databasewachtwoord
+in een configbestand buiten de webroot (of afgeschermd met `.htaccess`), nooit in git;
+alleen prepared statements (PDO); dagelijkse back-up.
 
 ### 4.2 App (`src/progress/`)
 - Een `account.ts` naast `store.ts`: inloggen, kind koppelen, sync.

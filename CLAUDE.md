@@ -139,5 +139,12 @@ Meng ze niet. Een opgave die met schaak te maken heeft, hoort een `regelZet` te 
   info@schaakmaatje.nl. En een tweede, ook van Kaj (oktober 2026): live spelen met een
   vriendje (`public/live/`), waar de server een dag lang alleen de zetten, twee plaatjes
   en een sleutel per kant bewaart. Daar komt nooit iets bij wat een kind intypt.
+  En een derde, ook van Kaj (december 2026): het **ouderaccount** (`docs/13-ouderaccount.md`).
+  Alleen als een ouder het zelf aanmaakt; de app blijft zonder account volledig werken en
+  vraagt er nooit om vóór de eerste gehaalde les. Op de eigen hosting (PHP + MySQL) staan
+  dan het e-mailadres van de ouder, per kind bijnaam, maatje, leeftijdsgroep en voortgang.
+  Niets meer. Mail gaat alleen naar de ouder, alleen na opt-in per soort, zonder
+  trackingpixel of klikmeting, en nooit met druk op het kind. Het account en de teller
+  worden nooit aan elkaar gekoppeld.
 - Iets toevoegen wat geld kost (een dienst, een abonnement) zonder het eerst aan Kaj
   voor te leggen.
