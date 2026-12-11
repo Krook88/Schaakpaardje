@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Kop } from '@/ui/Kop'
 import { Sterren } from '@/ui/Sterren'
 import { WERELDEN } from '@/content'
-import { DIPLOMAS } from '@/content/diplomas'
+import { DIPLOMAS, wereldDiplomaPad } from '@/content/diplomas'
 import {
   diplomaBehaald,
   useProfiel,
@@ -316,6 +316,11 @@ export default function Kaart() {
                 })}
               </ol>
 
+              {af && (
+                <Link href={wereldDiplomaPad(wereld.id)} className="btn">
+                  <WereldWapen id={wereld.id} maat={26} /> Je diploma {wereld.naam}
+                </Link>
+              )}
               {wereld.diploma && af && (
                 <Link href={`/diploma/${wereld.diploma}/`} className="btn btn--primary">
                   <Icoon naam="sticker" maat={26} /> Bekijk je hoefijzer {wereld.diploma}

@@ -165,3 +165,9 @@ summary.btn::-webkit-details-marker { display: none; }
 
 /* Een wereldwapen naast een naam staat op de regel, niet erboven. */
 img[src*="/illustraties/werelden/"] { vertical-align: middle; flex: 0 0 auto; }
+
+/* Printen (diploma's): geen schermmarges om de pagina, anders schoof de oorkonde op
+   een tweede A4 (fase 2, december 2026). */
+@media print {
+  .page { padding: 0 !important; max-width: none !important; }
+}

@@ -607,3 +607,41 @@ export function useOefendagen(): number {
 export function useLaatstGeoefend(): string | null {
   return useProfielStore((s) => s.oefendagen?.[wie(s)]?.laatste ?? null)
 }
+
+/** Wat een ouder per kind wil zien: hoe ver, en wat er hierna komt (fase 2). */
+export type Overzicht = {
+  wereldenAf: number
+  werelden: number
+  lessenAf: number
+  lessen: number
+  /** De wereld waar de volgende les in zit. */
+  nuBij: { id: string; naam: string }
+  volgendeLes: { id: string; titel: string }
+  /** Alle werelden die af zijn, in volgorde: voor de wereld-diploma's. */
+  wereldDiplomas: string[]
+  hoefijzers: DiplomaSoort[]
+  /** Is alles af? Dan is "volgende les" de eerste les niet meer, maar opnieuw spelen. */
+  allesAf: boolean
+}
+
+/**
+ * Het overzicht voor één kind, uit zijn eigen voortgang. Lessen af telt elke les met een
+ * uitslag, net als "lessen gedaan" op het ouderscherm: een les die af is heeft altijd
+ * minstens één ster. Een wereld is af bij twee sterren op elke les (wereldIsAf).
+ */
+export function overzichtVan(voortgang: Record<string, LesResultaat>, modus: Modus = 'pip'): Overzicht {
+  const af = WERELDEN.filter((w) => wereldIsAf(w.id, voortgang))
+  const volgende = volgendeOpenLes(voortgang, modus)
+  const wereld = WERELDEN.find((w) => w.id === volgende.wereldId) ?? WERELDEN[0]
+  return {
+    wereldenAf: af.length,
+    werelden: WERELDEN.length,
+    lessenAf: ALLE_LESSEN.filter((l) => voortgang[l.id]).length,
+    lessen: ALLE_LESSEN.length,
+    nuBij: { id: wereld.id, naam: wereld.naam },
+    volgendeLes: { id: volgende.id, titel: volgende.titel },
+    wereldDiplomas: af.map((w) => w.id),
+    hoefijzers: DIPLOMAS.filter((d) => diplomaBehaald(d.soort, voortgang)).map((d) => d.soort),
+    allesAf: af.length === WERELDEN.length,
+  }
+}

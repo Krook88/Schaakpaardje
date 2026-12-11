@@ -8,6 +8,7 @@ import { Kop } from '@/ui/Kop'
 import { Pip, type PipStemming } from '@/ui/Pip'
 import { Confetti } from '@/ui/Confetti'
 import { DeelKnop } from '@/ui/DeelKnop'
+import { wereldDiplomaPad } from '@/content/diplomas'
 import { Sterren } from '@/ui/Sterren'
 import { Teller } from '@/ui/Teller'
 import { gebruikTip } from '@/ui/gebruikTip'
@@ -720,6 +721,13 @@ export function LessonPlayer({
               Naar de kaart
             </Link>
           </div>
+          {/* Het diploma van deze wereld (fase 2): onder "Volgende les", niet ervoor, zodat
+              de hoofdknop de hoofdknop blijft. */}
+          {wereldKlaar && (
+            <Link href={wereldDiplomaPad(wereld.id)} className="btn" style={{ alignSelf: 'center' }}>
+              <WereldWapen id={wereld.id} maat={28} /> Je diploma
+            </Link>
+          )}
           {wereldKlaar && <DeelKnop waar="wereld" plaatje={`/og/wereld-${wereld.id}.png`} />}
           {/* Voor de ouder, en ónder de knoppen: als grote kaart erboven duwde hij
               "Volgende les" op een telefoon onder de vouw, en een kind dat niet leest

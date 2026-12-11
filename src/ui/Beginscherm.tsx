@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react'
  * - Chrome, Edge en Android geven een installatievraag (beforeinstallprompt). Die houden
  *   we vast en tonen hem pas als de ouder op de knop tikt.
  * - Safari op iPhone en iPad kent die vraag niet. Daar legt de knop in twee stappen uit
- *   hoe het moet: Deel, dan "Zet op beginscherm".
+ *   hoe het moet: Deel, dan "Zet op beginscherm". Sinds iOS 16.4 kan dat ook in Chrome
+ *   en Edge op iOS; daar zit Deel in de adresbalk, dus die krijgen hun eigen eerste stap.
  * - Draait de app al als webapp, of kan het in deze browser niet, dan staat er niets.
  *
  * Niets hiervan gaat naar internet: geen telling, geen cookie.
@@ -29,9 +30,22 @@ if (typeof window !== 'undefined') {
   })
 }
 
-export function Beginscherm({ tekst = 'Zet op je beginscherm', kaart = false }: { tekst?: string; kaart?: boolean }) {
+/**
+ * Welke iOS-browser uitleg krijgt: Safari, of Chrome en Edge (iOS 16.4 en later).
+ * Firefox en andere browsers op iOS krijgen niets: daar weten we niet zeker dat het kan.
+ */
+export function iosBrowser(ua: string, aanraakpunten: number): 'safari' | 'chrome' | null {
+  const isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && aanraakpunten > 1)
+  if (!isIos) return null
+  if (/CriOS|EdgiOS/.test(ua)) return 'chrome'
+  if (/FxiOS|OPiOS|GSA\//.test(ua)) return null
+  return /Safari/.test(ua) ? 'safari' : null
+}
+
+export function Beginscherm({ tekst = 'Zet Pip op je beginscherm', kaart = false }: { tekst?: string; kaart?: boolean }) {
   const [vraag, setVraag] = useState<InstallVraag | null>(null)
   const [ios, setIos] = useState(false)
+  const [iosChrome, setIosChrome] = useState(false)
   const [uitleg, setUitleg] = useState(false)
   const [klaar, setKlaar] = useState(false)
 
@@ -43,12 +57,10 @@ export function Beginscherm({ tekst = 'Zet op je beginscherm', kaart = false }: 
       setKlaar(true)
       return
     }
-    // iPadOS meldt zich als Mac. Chrome op iOS in desktopmodus krijgt ook de uitleg; dat
-    // klopt, want sinds iOS 16.4 kan "Zet op beginscherm" daar ook., maar heeft een touchscherm.
-    const ua = navigator.userAgent
-    const isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
-    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)
-    setIos(isIos && isSafari)
+    // iPadOS meldt zich als Mac, maar heeft een touchscherm.
+    const ios = iosBrowser(navigator.userAgent, navigator.maxTouchPoints)
+    setIos(ios !== null)
+    setIosChrome(ios === 'chrome')
     setVraag(bewaard)
     luisteraars.add(setVraag)
     const opGeinstalleerd = () => setKlaar(true)
@@ -92,7 +104,11 @@ export function Beginscherm({ tekst = 'Zet op je beginscherm', kaart = false }: 
       {ios && uitleg && (
         <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 1.5 }}>
           <li>
-            Tik op <strong>Deel</strong> (het vierkantje met het pijltje omhoog; op de iPhone onderaan, op de iPad bovenaan).
+            {iosChrome ? (
+              <>Tik op <strong>Deel</strong> (het vierkantje met het pijltje omhoog, rechts in de adresbalk).</>
+            ) : (
+              <>Tik op <strong>Deel</strong> (het vierkantje met het pijltje omhoog; op de iPhone onderaan, op de iPad bovenaan).</>
+            )}
           </li>
           <li>
             Kies <strong>Zet op beginscherm</strong> en tik op <strong>Voeg toe</strong>.

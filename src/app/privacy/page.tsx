@@ -120,6 +120,10 @@ export default function Privacy() {
             internet werkt. Daar staat niets van je kind in.
           </p>
           <p>
+            Diploma&apos;s met de naam van je kind worden op dit apparaat gemaakt, ook de
+            afbeelding. Ze gaan alleen ergens heen als jij ze printt, bewaart of zelf deelt.
+          </p>
+          <p>
             Eén kind wissen kan op het ouderscherm, met de knop <strong>Profiel wissen</strong>.
             Alles wissen doe je door in je browser de gegevens van deze website te wissen. Wij
             hebben er geen kopie van, dus terughalen kan dan niet.

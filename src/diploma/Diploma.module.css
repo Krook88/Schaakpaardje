@@ -14,6 +14,7 @@
 .brons { border-color: #b08154; }
 .zilver { border-color: #9aa3ad; }
 .goud { border-color: #c9a227; }
+.wereldOorkonde { border-color: var(--grass); }
 
 .klein {
   font-size: 0.78rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
@@ -64,7 +65,19 @@
   .oorkonde.brons { border-color: #8a5f34; }
   .oorkonde.zilver { border-color: #6b737d; }
   .oorkonde.goud { border-color: #937200; }
+  .oorkonde.wereldOorkonde { border-color: #4e7a54; }
+  /* Precies één A4 (fase 2): de oorkonde vult de pagina, niet meer. */
+  .oorkonde {
+    max-width: none;
+    width: 100%;
+    min-height: 255mm;
+    justify-content: center;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    gap: 6mm;
+  }
 }
+@page { size: A4 portrait; margin: 12mm; }
 
 /* Het vergrendelde diploma: de oorkonde vaag erachter, het slot en de voortgang ervoor. */
 .voorproef { position: relative; display: grid; padding-bottom: 160px; }

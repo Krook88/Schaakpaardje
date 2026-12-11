@@ -10,3 +10,18 @@ export const DIPLOMAS = [
 ]
 
 export type DiplomaSoort = (typeof DIPLOMAS)[number]['soort']
+
+/**
+ * Een diploma per wereld (fase 2, december 2026), naast de drie hoefijzers. Het adres is
+ * /diploma/wereld-<id>/: één stuk, zodat de teller het pad herkent zonder nieuwe regel.
+ */
+export const WERELD_DIPLOMA = 'wereld-'
+
+export function wereldDiplomaPad(wereldId: string): string {
+  return `/diploma/${WERELD_DIPLOMA}${wereldId}/`
+}
+
+/** Het wereld-id uit een diplomaslug, of null als het geen wereld-diploma is. */
+export function wereldUitSlug(slug: string): string | null {
+  return slug.startsWith(WERELD_DIPLOMA) ? slug.slice(WERELD_DIPLOMA.length) : null
+}

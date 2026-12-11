@@ -7,6 +7,7 @@ import { MINISPELLEN } from '@/play/minispellen'
 import { KOFFIE, SITE, deelkaart } from '@/seo'
 import s from './Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { Beginscherm } from '@/ui/Beginscherm'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
@@ -483,6 +484,8 @@ export default function Over() {
         <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big">
           <span aria-hidden="true">▶︎</span> Probeer de eerste les
         </Link>
+        {/* Alleen te zien waar het kan; anders staat hier niets. */}
+        <Beginscherm />
       </section>
     </main>
     <Voet />

@@ -1791,6 +1791,115 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   // Altijd een Pip die juicht: op 667 dwars bleef er een ballon zonder Pip over (56e review).
   meld(`wereld af op ${w}×${h}: er juicht een Pip`, pips >= 1, `${pips} zichtbaar`)
   meld(`wereld af op ${w}×${h}: wapens 8+7 en "Volgende les" in beeld`, rijen === '8+7' && knop !== null && knop <= h, `rijen ${rijen}, knop onderkant ${knop}`)
+  // Fase 2: op het feestscherm staat de weg naar het diploma van deze wereld.
+  if (w === 393) {
+    const href = await p.getByRole('link', { name: /Je diploma/ }).getAttribute('href').catch(() => null)
+    meld('wereld af: een knop naar het diploma van deze wereld', href === '/diploma/wereld-weide/', `href ${href}`)
+  }
+  await ctx.close()
+}
+
+// Het diploma per wereld (fase 2): op één A4, als afbeelding te bewaren, delen met het
+// plaatje maar zonder naam in de tekst, en dicht zolang de wereld niet af is. En het
+// ouderscherm toont beide kinderen, met de diploma's van het getoonde kind.
+{
+  const weide = readdirSync(join(import.meta.dirname, '..', 'out', 'les')).filter((l) => /^weide-/.test(l))
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })
+  await ctx.addInitScript((weide) => {
+    if (!sessionStorage.getItem('gezaaid')) {
+      sessionStorage.setItem('gezaaid', '1')
+      const r = { sterren: 3, fouten: 0, hints: 0, laatst: '2026-11-01' }
+      localStorage.setItem('schaakmaatje-v1', JSON.stringify({
+        version: 0,
+        state: {
+          profielen: [
+            { id: 'a', naam: 'Femkeziet', leeftijd: 7, modus: 'pip', avatar: '🦊', gemaakt: '2026-11-01' },
+            { id: 'b', naam: 'Broertje', leeftijd: 5, modus: 'pip', avatar: '🐻', gemaakt: '2026-11-01' },
+          ],
+          actiefId: 'a',
+          voortgang: { a: Object.fromEntries(weide.map((l) => [l, r])), b: {} },
+        },
+      }))
+    }
+    window.__gedeeld = []
+    Object.defineProperty(navigator, 'share', { value: async (d) => { window.__gedeeld.push({ ...d, files: d.files?.map((f) => f.name) }) } })
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+  }, weide)
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/diploma/wereld-weide/`, { waitUntil: 'networkidle' })
+  meld('wereld-diploma: naam en wereld staan erop', (await p.getByText('Femkeziet').count()) > 0 && (await p.getByRole('heading', { name: /Diploma De Weide/ }).count()) > 0)
+
+  const bewaar = p.getByRole('button', { name: 'Bewaar als afbeelding' })
+  await bewaar.waitFor({ timeout: 3000 }).catch(() => {})
+  await p.waitForFunction(() => ![...document.querySelectorAll('button')].find((b) => b.textContent === 'Bewaar als afbeelding')?.disabled, null, { timeout: 5000 }).catch(() => {})
+  const [download] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), bewaar.click().catch(() => {})])
+  let grootte = 0, png = false
+  if (download) {
+    const pad = await download.path()
+    const { readFileSync } = await import('node:fs')
+    const buf = readFileSync(pad)
+    grootte = buf.length
+    png = buf.subarray(1, 4).toString() === 'PNG'
+  }
+  meld('wereld-diploma: bewaren geeft een echte PNG', grootte > 10_000 && png, `${download?.suggestedFilename() ?? 'geen download'}, ${grootte} bytes`)
+
+  await p.getByRole('button', { name: 'Delen' }).click().catch(() => {})
+  await p.waitForTimeout(200)
+  const gedeeld = await p.evaluate(() => window.__gedeeld)
+  meld(
+    'wereld-diploma: delen stuurt het plaatje, en de tekst heeft geen naam',
+    gedeeld.length === 1 && /\.png$/.test(gedeeld[0].files?.[0] ?? '') && !String(gedeeld[0].text).includes('Femkeziet') && !String(gedeeld[0].title).includes('Femkeziet'),
+    JSON.stringify(gedeeld).slice(0, 160),
+  )
+
+  await p.emulateMedia({ media: 'print' })
+  const pdf = (await p.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })).toString('latin1')
+  const paginas = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  meld('wereld-diploma: printen past op één A4', paginas === 1, `${paginas} pagina's`)
+  await p.emulateMedia({ media: 'screen' })
+
+  await p.goto(`${URL}/diploma/wereld-toren/`, { waitUntil: 'networkidle' })
+  meld('wereld-diploma: dicht zolang de wereld niet af is', (await p.getByRole('heading', { name: 'Nog even doorzetten' }).count()) > 0 && (await p.getByRole('button', { name: /Printen/ }).count()) === 0)
+
+  await p.goto(`${URL}/kaart/`, { waitUntil: 'networkidle' })
+  meld('kaart: link naar het diploma van een afgemaakte wereld', (await p.locator('a[href="/diploma/wereld-weide/"]').count()) > 0)
+
+  await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
+  await losRekenslot(p)
+  await p.waitForTimeout(300)
+  const kinderen = await p.locator('[data-kind]').allInnerTexts()
+  const femke = kinderen.find((t) => t.includes('Femkeziet')) ?? ''
+  const broer = kinderen.find((t) => t.includes('Broertje')) ?? ''
+  meld(
+    'ouderscherm: elk kind met werelden, lessen en waar het nu is',
+    kinderen.length === 2 && /1 van \d+ werelden af/.test(femke) && /0 van \d+ werelden af, nu bij De Weide/.test(broer) && /Volgende les:/.test(broer),
+    kinderen.map((t) => t.replace(/\s+/g, ' ')).join(' | ').slice(0, 200),
+  )
+  meld('ouderscherm: diploma van het getoonde kind te openen', (await p.locator('a[href="/diploma/wereld-weide/"]').count()) > 0)
+  await ctx.close()
+}
+
+// De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
+// die pas op als de ouder tikt.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await ctx.addInitScript(() => {
+    window.__gevraagd = 0
+    window.addEventListener('load', () => {
+      const e = new Event('beforeinstallprompt', { cancelable: true })
+      e.prompt = async () => { window.__gevraagd++ }
+      e.userChoice = Promise.resolve({ outcome: 'dismissed' })
+      window.dispatchEvent(e)
+    })
+  })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/over/`, { waitUntil: 'networkidle' })
+  const knop = p.getByRole('button', { name: 'Zet Pip op je beginscherm' })
+  const er = (await knop.count()) > 0
+  if (er) await knop.click()
+  await p.waitForTimeout(200)
+  const gevraagd = await p.evaluate(() => window.__gevraagd)
+  meld('installatieknop: verschijnt na de vraag van de browser en vraagt pas bij een tik', er && gevraagd === 1, `knop ${er}, gevraagd ${gevraagd}`)
   await ctx.close()
 }
 

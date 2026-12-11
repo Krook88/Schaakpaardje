@@ -143,5 +143,8 @@ Meng ze niet. Een opgave die met schaak te maken heeft, hoort een `regelZet` te 
   info@schaakmaatje.nl. En een tweede, ook van Kaj (oktober 2026): live spelen met een
   vriendje (`public/live/`), waar de server een dag lang alleen de zetten, twee plaatjes
   en een sleutel per kant bewaart. Daar komt nooit iets bij wat een kind intypt.
+  Geen uitzondering maar wel een besluit van Kaj (december 2026): het diploma met de naam
+  wordt op het apparaat getekend en mag via het deelmenu van het apparaat gedeeld worden.
+  Dat doet de ouder zelf; de app stuurt het nergens heen.
 - Iets toevoegen wat geld kost (een dienst, een abonnement) zonder het eerst aan Kaj
   voor te leggen.

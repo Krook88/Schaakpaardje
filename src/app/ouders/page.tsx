@@ -12,6 +12,7 @@ import { Sterren } from '@/ui/Sterren'
 import { KOFFIE } from '@/seo'
 import { tel, tellenAan, zetTellen } from '@/progress/tellen'
 import { WERELDEN } from '@/content'
+import { DIPLOMAS, wereldDiplomaPad } from '@/content/diplomas'
 import {
   useGespeeld,
   useOefendagen,
@@ -21,6 +22,7 @@ import {
   useProfielStore,
   useVoortgang,
   modusVoorLeeftijd,
+  overzichtVan,
   type Instellingen,
   type Modus,
 } from '@/progress/store'
@@ -75,6 +77,8 @@ function OuderPaneel() {
   const herstelInstellingen = useProfielStore((s) => s.herstelInstellingen)
   const verwijderProfiel = useProfielStore((s) => s.verwijderProfiel)
   const profielen = useProfielStore((s) => s.profielen)
+  const alleVoortgang = useProfielStore((s) => s.voortgang)
+  const kiesProfiel = useProfielStore((s) => s.kiesProfiel)
   const router = useRouter()
   const gespeeld = useGespeeld()
   const oefendagen = useOefendagen()
@@ -146,19 +150,35 @@ function OuderPaneel() {
             plusje tikt, heeft zo vijf profielen. */}
         <section className="card stack">
           <h2>Kinderen op dit apparaat</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            {profielen.length > 1 ? (
-              <>
-                Hieronder zie je <Maatje emoji={profiel.avatar} maat={24} /> {profiel.naam}. Een ander kind kies je op de
-                startpagina bij &ldquo;Wie speelt er?&rdquo;.
-              </>
-            ) : (
-              <>
-                Elk kind krijgt een eigen profiel, met een eigen niveau en eigen sterren.
-                Hieronder zie je <Maatje emoji={profiel.avatar} maat={24} /> {profiel.naam}.
-              </>
-            )}
-          </p>
+          {/* Per kind een korte stand, zodat een ouder met twee kinderen niet hoeft te
+              wisselen om te zien waar elk kind is. De details hieronder horen bij één kind. */}
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
+            {profielen.map((p) => {
+              const o = overzichtVan(alleVoortgang[p.id] ?? {}, p.modus)
+              const getoond = p.id === profiel.id
+              return (
+                <li key={p.id} className="stack" style={{ gap: 4 }} data-kind={p.naam}>
+                  <strong>
+                    <Maatje emoji={p.avatar} maat={24} /> {p.naam}
+                    {getoond && profielen.length > 1 && <span className="muted"> (hieronder)</span>}
+                  </strong>
+                  <span className="muted">
+                    {o.wereldenAf} van {o.werelden} werelden af
+                    {o.allesAf ? ', alles gehaald' : <>, nu bij {o.nuBij.naam}</>}
+                  </span>
+                  <span className="muted">
+                    {o.lessenAf} van {o.lessen} lessen gedaan
+                    {!o.allesAf && <>. Volgende les: {o.volgendeLes.titel}</>}
+                  </span>
+                  {!getoond && (
+                    <button type="button" className="btn" onClick={() => kiesProfiel(p.id)}>
+                      Bekijk {p.naam}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
           {/* Het huidige kind blijft actief tot het nieuwe er is. Zo kan niemand een les
               spelen terwijl er geen kind is om de sterren voor te bewaren. */}
           <button type="button" className="btn" onClick={() => router.push('/#nieuw-kind')}>
@@ -209,6 +229,35 @@ function OuderPaneel() {
             })}
             {gedaan === 0 && <li className="muted">Nog niets gedaan. De eerste les staat klaar.</li>}
           </ul>
+          {(() => {
+            const o = overzichtVan(voortgang, profiel.modus)
+            const links = [
+              ...o.wereldDiplomas.map((id) => {
+                const w = WERELDEN.find((x) => x.id === id)!
+                return { href: wereldDiplomaPad(id), naam: `Diploma ${w.naam}` }
+              }),
+              ...o.hoefijzers.map((soort) => ({
+                href: `/diploma/${soort}/`,
+                naam: DIPLOMAS.find((d) => d.soort === soort)!.naam,
+              })),
+            ]
+            if (!links.length) return null
+            return (
+              <>
+                <h3 style={{ margin: 0 }}>Diploma&apos;s</h3>
+                <p className="muted" style={{ margin: 0 }}>
+                  Om te printen of te bewaren. Ze worden op dit apparaat gemaakt.
+                </p>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="btn">{l.naam}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
+          })()}
         </section>
 
         {/* De leeftijdsmodus doet nu iets, dus hoort hij hier te staan.
