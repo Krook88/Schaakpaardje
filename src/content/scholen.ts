@@ -16,7 +16,8 @@ export const SCHOLEN = {
     wie: '[PLACEHOLDER: wie het zei, bijvoorbeeld "leerkracht groep 3, Utrecht"]',
   },
   /** Wie scholen kunnen benaderen. Het algemene adres staat er altijd. */
-  contactpersoon: '[PLACEHOLDER: naam van wie scholen te woord staat, of leeg laten voor alleen info@schaakmaatje.nl]',
+  // Kaj zelf (december 2026).
+  contactpersoon: 'Je mailt met Kaj, die Schaakmaatje maakt.',
   /** Tips voor de klas, voor de lesbrief. */
   klastips: [
     '[PLACEHOLDER: tip voor de klas, bijvoorbeeld hoe je groepjes maakt]',
