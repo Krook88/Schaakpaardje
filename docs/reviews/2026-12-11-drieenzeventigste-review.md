@@ -84,5 +84,48 @@ Voor het kind verandert er niets: de stellingen, de opgaven en de volgorde zijn 
 - IP-hash: alleen de tekst eerlijker maken, of ook de server aanpassen (opruimen in `teller/index.php`, het zout niet op schijf)?
 - Komen er twee tellingen bij voor de naamlink en de hoofdknop (punt 28)? Dat mag binnen de privacyafspraak, als losse tellingen in beide vaste lijsten.
 
+## Besluiten van Kaj (11 december 2026)
+Kaj volgde het advies op alle vier:
+- /over-schaakmaatje/ blijft verborgen tot zijn tekst er is;
+- contactberichten blijven op de website tot ongeveer een jaar, met een eigen termijn voor de mailbox;
+- bij het IP-adres alleen de tekst eerlijker, de server later;
+- geen extra tellingen nu, dat hoort bij fase 4.
+
 ## Afhandeling
-*Nog te doen.*
+Eerst de blokkerende, daarna de belangrijke en daarna de kleine punten. Na afloop: `npm run check` groen (779 tests), doorloop 90 van de 90, Lighthouse 100/100 voor toegankelijkheid en SEO op start, over, privacy, contact en lessen, mobiel en desktop. /over-schaakmaatje/ scoort 66 op SEO, en dat is de bedoeling: de pagina staat op noindex.
+
+1. **Gedaan.**
+   - `scripts/hosting-klaar.ts` heeft nu `controleerPlaceholders()`. `npm run build` faalt zodra er "PLACEHOLDER" (hoofdlettergevoelig, dus niet het attribuut `placeholder=`) in een gebouwde HTML-pagina staat.
+   - `npm run check` bouwt met `SCHAAKMAATJE_CONCEPT=1`, waardoor het daar een luide waarschuwing is in plaats van een fout. Zo kan er verder gewerkt worden tot Kaj de tekst aanlevert.
+   - Getest in `tests/vertrouwen.test.ts`.
+   - Het verhaal van de maker staat nu in `src/content/maker.ts`. Zolang dat leeg is, gebeurt het volgende met /over-schaakmaatje/: de pagina toont geen placeholders, staat op noindex en staat niet in de voet of in `vindbaar.ts` (en dus ook niet in de sitemap). Is de tekst er, dan verschijnt de pagina vanzelf overal.
+   - **Nog open, voor Kaj:** /privacy/ heeft drie placeholders (wie verantwoordelijk is, wat TransIP logt, en de termijn en aanbieder van de mailbox). Zolang die er staan, faalt `npm run build`, en dat is de bedoeling.
+2. **Gedaan.** Eén zin op één plek: `BELOFTE` in `Voet.tsx`, "Naam, leeftijd en voortgang van je kind blijven op dit apparaat." Die staat in de voet, in Welkom en op /privacy/. Op /over/ staat "niets over je kind online", en op /over-schaakmaatje/ dezelfde belofte. "Nooit de voortgang" is "nooit iets waarmee het aan je kind te koppelen is" geworden.
+3. **Gedaan.** De uitleg per telling staat in `src/content/tellingen.ts` en verschijnt als complete lijst op /privacy/, met "het uur en de dag". Een test vergelijkt de lijst met `TELLINGEN` in `opslag.php`: een nieuwe telling zonder uitleg laat de test falen.
+4. **Gedaan.** "Op de website tot ongeveer een jaar. In de mailbox: [PLACEHOLDER]". TransIP wordt bij naam genoemd. De aanbieder van de mailbox is een placeholder, want die weet ik niet. "Niet naar een ander bedrijf" is "er kijkt geen ander bedrijf mee" geworden.
+5. **Gedaan, alleen de tekst (besluit Kaj).** Er staat nu dat de code en de sleutel samen op de server staan, dat het IP-adres terug te rekenen is, en dat het opruimen gebeurt bij het eerstvolgende bericht of de eerstvolgende partij die minstens twee uur later komt. De server aanpassen staat open voor later.
+6. **Gedaan.** De regel gebruikt nu twee aparte contexten en controleert dat de pagina echt geladen is. Nagemeten: zonder het effect in `Thuis.tsx` faalt hij ("koud binnen met #beginnen false"), met het effect slaagt hij.
+7. **Gedaan.** `Voet` heeft een prop `breedte` en volgt daarmee de kolom van de pagina: 1004 voor de ouderpagina's, 760 voor start en lessen, 640 voor contact. Gemeten op 1280: de voet begint op dezelfde x als de h1 (260, 138, 260, 320). Op 390: 18 px.
+8. **Gedaan.** Onderaan /privacy/ staat "Zin om te beginnen?" met "Probeer de eerste les".
+9. **Gedaan.** "Gewist als er 24 uur niemand meer keek, zodra er een nieuwe partij begint." De server bewaart ook de vorige partij en wanneer elke kant keek, en dat staat er nu bij. Ook genoemd: wie de link heeft kan meekijken, en de afstandslink bevat de twee plaatjes.
+10. **Gedaan.** "Wat voor bericht het is (een fout, een idee, een vraag of iets anders)."
+11. **Gedaan, in de code én de tekst.** `nederlandseStem()` kiest eerst een stem met `localService`. /privacy/ legt uit dat de browser zonder zo'n stem een onlinestem kan gebruiken, en dat dat altijd vaste zinnen zijn, nooit de naam. Nagelopen: de naam van het kind wordt alleen getoond, nooit uitgesproken.
+12. **Gedaan, alleen de tekst.** "Eén kind wissen kan op het ouderscherm. Alles wissen doe je in je browser." De code wist nog steeds alleen het profiel. Ook de afstandsregels met dat profiel-id opruimen staat open voor later.
+13. **Gedaan.** Op / staat de voet nu buiten `<main>`, in een fragment, met dezelfde kolom van 760.
+14. **Gedaan.** `naarBoven()` haalt `#beginnen` met `replaceState` uit de adresbalk zodra er een naam is gekozen.
+15. **Gedaan.** De viewporttest pakt nu het hele blok met een regex. De CSS-test zoekt `touch-action: manipulation` in een regel met `html`, los van opmaak en commentaar. Het letterlijk vergelijken van de linknamen is weg.
+16. **Gedaan.** Het filter weigert ook `TODO`, `[` en `]`, met tests.
+17. **Niet gedaan.** Het dashboard is Kajs eigen gereedschap. Of hij deze pagina's apart wil zien, past beter bij fase 4 (meten).
+18. **Niet gedaan.** Een gedeelde `StukKop` raakt vijf pagina's buiten deze fase. Dat is netjes maar niet nodig, en past beter bij een volgende opruimronde.
+19. **Gedaan.** Op / staat de voet zonder belofte (`belofte={false}`): de alinea en het formulier noemen hem al.
+20. **Gedaan.** `a:focus-visible` krijgt dezelfde ring van 3 px als `.btn`.
+21. **Niet gedaan.** Met "Over Schaakmaatje" voorlopig weg staan er drie links, en die passen op 390 en op 320 op één regel (gemeten). `aria-current` vraagt een clientcomponent of een prop per pagina. Dat kan mee als de vierde link terugkomt.
+22. **Gedaan.** De maillink is `inline-block` met 10 px boven en onder.
+23. **Niet gedaan.** De 404 is niet te herleiden en kwam niet terug in de tweede doorloop van de layoutreviewer, en ook niet in de volledige doorloop na de reparaties.
+24. **Gedaan.** De titel is "Voor ouders: schaken leren voor kinderen van 3 tot 10" (53 tekens) en de omschrijving is 150 tekens.
+25. **Gedaan.** `title: { absolute: ... }`.
+26. **Niet gedaan, bewust.** Acceptabel volgens conversie. Komt er een foto, dan kijken we opnieuw.
+27. **Gedaan.** De knop gaat nu naar `/les/weide-1/`.
+28. **Niet gedaan (besluit Kaj).** Dit hoort bij fase 4.
+
+**Nog steeds niet getest:** knijpen en dubbeltikken op een echte telefoon. Headless Chromium zoomt niet, ook niet bij knijpen.

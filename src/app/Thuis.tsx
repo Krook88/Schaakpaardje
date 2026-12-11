@@ -45,6 +45,9 @@ import {
  * 430×930 scheelde het maar 65 pixels, daarom viel het niet op.
  */
 function naarBoven() {
+  // Kwam het kind binnen via #beginnen, dan hoort dat hekje niet meer in de adresbalk
+  // zodra er een naam is (73e review).
+  if (window.location.hash === '#beginnen') window.history.replaceState(null, '', window.location.pathname)
   window.scrollTo(0, 0)
 }
 
@@ -96,10 +99,14 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
   // daarna drie regels tekst; nu de hele landingspagina met schermafbeeldingen.
   if (!geladen) {
     return (
-      <main className="page">
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>{welkom}</div>
-        <Voet />
-      </main>
+      <>
+        <main className="page">
+          <div style={{ maxWidth: 760, margin: '0 auto' }}>{welkom}</div>
+        </main>
+        {/* Buiten <main>, net als op de andere pagina's: dan is het een voettekst voor
+            een schermlezer (73e review). Zonder belofte: die staat er al twee keer. */}
+        <Voet breedte={760} belofte={false} />
+      </>
     )
   }
 
@@ -131,6 +138,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
 
   if (!profiel) {
     return (
+      <>
       <main className="page">
         <div className="stack" style={{ maxWidth: 760, margin: '0 auto', gap: 26 }}>
           {welkom}
@@ -148,9 +156,10 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             }}
           />
         </div>
-        {/* Onder het formulier, zodat "Kies een naam" niet tussen de voet en de rest valt. */}
-        <Voet />
       </main>
+      {/* Onder het formulier, zodat "Kies een naam" niet tussen de voet en de rest valt. */}
+      <Voet breedte={760} belofte={false} />
+      </>
     )
   }
 

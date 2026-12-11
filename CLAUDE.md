@@ -46,6 +46,10 @@ npm run audio:render     # Pip inspreken (vereist ELEVENLABS_API_KEY)
 npm run live             # staat op schaakmaatje.nl wat je gebouwd hebt? (na npm run build)
 ```
 
+`npm run build` faalt zolang er ergens `[PLACEHOLDER: ...]` op een pagina staat: zo'n pagina
+mag niet live. `npm run check` bouwt met `SCHAAKMAATJE_CONCEPT=1` en waarschuwt dan alleen.
+Placeholders vult Kaj zelf in; verzin ze nooit.
+
 ### Waarom er twee controles zijn
 
 `npm run check` kijkt naar types, content en losse functies. Dat vangt veel — de

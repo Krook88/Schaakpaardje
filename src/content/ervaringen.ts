@@ -18,7 +18,7 @@ export type Ervaring = { tekst: string; wie: string }
 
 export const ERVARINGEN: Ervaring[] = []
 
-/** Een ervaring die nog een placeholder bevat, telt niet mee: die mag nooit live. */
+/** Een ervaring met een placeholder, TODO of blokhaken telt niet mee: die mag nooit live. */
 export function echteErvaringen(lijst: Ervaring[] = ERVARINGEN): Ervaring[] {
-  return lijst.filter((e) => e.tekst.trim() && e.wie.trim() && !/PLACEHOLDER/i.test(e.tekst + e.wie))
+  return lijst.filter((e) => e.tekst.trim() && e.wie.trim() && !/PLACEHOLDER|TODO|\[|\]/i.test(e.tekst + e.wie))
 }

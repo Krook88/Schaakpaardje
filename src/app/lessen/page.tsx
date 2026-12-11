@@ -105,14 +105,15 @@ export default function Lessen() {
             je kind hoeft nog niet te kunnen lezen.
           </p>
           <p>
-            <Link href="/" className="btn btn--primary btn--big">
+            {/* Rechtstreeks naar de les, niet via de startpagina (73e review). */}
+            <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big">
               Naar de eerste les →
             </Link>
           </p>
         </section>
       </article>
     </main>
-    <Voet />
+    <Voet breedte={760} />
     </>
   )
 }

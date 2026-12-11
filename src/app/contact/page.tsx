@@ -39,7 +39,10 @@ export default function Contact() {
           </p>
           <p style={{ margin: 0 }}>
             Liever zelf mailen? Dat kan naar{' '}
-            <a href="mailto:info@schaakmaatje.nl">info@schaakmaatje.nl</a>.
+            <a href="mailto:info@schaakmaatje.nl" style={{ display: 'inline-block', paddingBlock: 10 }}>
+              info@schaakmaatje.nl
+            </a>
+            .
           </p>
         </header>
         <section className="card stack">
@@ -47,7 +50,7 @@ export default function Contact() {
         </section>
       </article>
     </main>
-    <Voet />
+    <Voet breedte={640} />
     </>
   )
 }

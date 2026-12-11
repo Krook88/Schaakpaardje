@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { SITE, deelkaart } from '@/seo'
+import { MAKER, makerKlaar } from '@/content/maker'
 import s from '../over/Over.module.css'
 import { Voet } from '@/ui/Voet'
 
@@ -11,15 +12,18 @@ import { Voet } from '@/ui/Voet'
  * vertrouwen bij ouders en leerkrachten. /over/ blijft de uitleg voor ouders over hoe de
  * app werkt; deze pagina gaat over de maker.
  *
- * Alles wat over de maker gaat, levert Kaj zelf aan. Tot die tijd staan er placeholders,
- * en met die placeholders mag de pagina niet live.
+ * Alles wat over de maker gaat, levert Kaj zelf aan in `src/content/maker.ts`. Tot die
+ * tijd toont de pagina alleen wat vaststaat, en staat hij op noindex, buiten de voet en
+ * buiten de sitemap (73e review: er stonden zichtbare placeholders).
  */
 
 const OMSCHRIJVING =
   'Wie maakt Schaakmaatje, en waarom? Een gratis Nederlandse schaakapp voor kinderen van 3 tot 10, zonder reclame en zonder account.'
 
 export const metadata: Metadata = {
-  title: 'Over Schaakmaatje: wie maakt het en waarom',
+  // absolute: anders zette het sjabloon de merknaam er nog eens achter (73e review).
+  title: { absolute: 'Over Schaakmaatje: wie maakt het en waarom' },
+  ...(makerKlaar() ? {} : { robots: { index: false, follow: true } }),
   description: OMSCHRIJVING,
   alternates: { canonical: `${SITE}/over-schaakmaatje/` },
   ...deelkaart({
@@ -45,6 +49,7 @@ function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
 }
 
 export default function OverSchaakmaatje() {
+  const klaar = makerKlaar()
   return (
     <>
     <main className={s.pagina}>
@@ -61,20 +66,26 @@ export default function OverSchaakmaatje() {
         </h1>
         <p className={s.lead} style={{ maxWidth: '46ch' }}>
           Schaakmaatje wordt door één persoon gemaakt, in de avonduren.
-          [PLACEHOLDER: één of twee zinnen over de maker, bijvoorbeeld wie je bent en wat je met
-          schaken hebt.]
+          {klaar && <> {MAKER.kort}</>}
         </p>
-        {/* [PLACEHOLDER: foto van de maker, met een alt-tekst die zegt wie erop staat.
-            Geen foto van een kind.] */}
+        {klaar && MAKER.foto && (
+          <figure className={s.scherm} style={{ margin: '22px 0 0' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- statische export */}
+            <img src={MAKER.foto.pad} alt={MAKER.foto.alt} />
+          </figure>
+        )}
       </section>
 
-      <section>
-        <Kop stuk="♘">Waarom Schaakmaatje?</Kop>
-        <div className={s.tekst}>
-          <p>[PLACEHOLDER: het verhaal achter de app. Hoe is het begonnen?]</p>
-          <p>[PLACEHOLDER: wat je kinderen gunt, en waarom je dat met een app probeert.]</p>
-        </div>
-      </section>
+      {klaar && (
+        <section>
+          <Kop stuk="♘">Waarom Schaakmaatje?</Kop>
+          <div className={s.tekst}>
+            {MAKER.verhaal.map((alinea) => (
+              <p key={alinea}>{alinea}</p>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <Kop stuk="♔">Wat zeker zo blijft</Kop>
@@ -83,7 +94,7 @@ export default function OverSchaakmaatje() {
             <li>Er komt geen reclame in de app.</li>
             <li>Je hebt geen account nodig, en er valt in de app niets te kopen.</li>
             <li>
-              Wat je kind doet, blijft op het apparaat. Lees op de{' '}
+              Naam, leeftijd en voortgang van je kind blijven op het apparaat. Lees op de{' '}
               <Link href="/privacy/">privacypagina</Link> precies wat er wel en niet naar
               internet gaat.
             </li>

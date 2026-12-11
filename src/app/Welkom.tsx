@@ -8,6 +8,7 @@ import { HeldSpel } from './HeldSpel'
 import { Beginscherm } from '@/ui/Beginscherm'
 import { Icoon, type IcoonNaam } from '@/ui/beelden'
 import { echteErvaringen } from '@/content/ervaringen'
+import { BELOFTE } from '@/ui/Voet'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
@@ -222,8 +223,8 @@ export function Welkom() {
       </section>
 
       <p className="muted" style={{ margin: 0, fontSize: '0.95rem' }}>
-        Geen reclame, geen account, geen aankopen in de app. Wat je kind doet, blijft op
-        dit apparaat. <Link href="/privacy/">Zo gaan we om met privacy</Link>. Na het eerste bezoek kun je de eerste lessen ook zonder
+        Geen reclame, geen account, geen aankopen in de app. {BELOFTE}{' '}
+        <Link href="/privacy/">Zo gaan we om met privacy</Link>. Na het eerste bezoek kun je de eerste lessen ook zonder
         internet spelen, bijvoorbeeld in de auto.{' '}
         <Link href="/over/">Lees meer voor ouders</Link> of bekijk{' '}
         <Link href="/lessen/">alle {lessen} lessen</Link>. Klaar voor het echte bord?{' '}

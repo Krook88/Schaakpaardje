@@ -122,6 +122,32 @@ function main() {
   controleerDeelplaatjes()
   controleerSitemap()
   controleerHoofdkoppen()
+  controleerPlaceholders()
+}
+
+/**
+ * Staat er nog een [PLACEHOLDER: ...] in de gebouwde site? Dan mag hij niet live
+ * (73e review: /privacy/ en /over-schaakmaatje/ toonden ze zichtbaar). De build die je
+ * uploadt faalt dan. `npm run check` zet SCHAAKMAATJE_CONCEPT=1: daar is het een
+ * waarschuwing, zodat er verder gewerkt kan worden tot Kaj de tekst aanlevert.
+ */
+export function placeholderPaginas(uit: string): string[] {
+  return alleBestanden(uit)
+    // Hoofdlettergevoelig: het attribuut placeholder="..." van een invoerveld is geen placeholder.
+    .filter((b) => b.endsWith('.html') && /PLACEHOLDER/.test(readFileSync(b, 'utf8')))
+    .map((b) => b.slice(uit.length).replace(/index\.html$/, ''))
+}
+
+function controleerPlaceholders() {
+  const paginas = placeholderPaginas(UIT)
+  if (!paginas.length) return console.log('Hosting-klaar: geen placeholders in de gebouwde site.')
+  const melding = `Hosting-klaar: ${paginas.length} pagina('s) met een placeholder, nog niet klaar om live te gaan: ${paginas.join(', ')}`
+  if (process.env.SCHAAKMAATJE_CONCEPT === '1') {
+    console.warn(`\n⚠ ${melding}\n  (alleen een waarschuwing, want SCHAAKMAATJE_CONCEPT=1; npm run build faalt hierop)\n`)
+    return
+  }
+  console.error(melding)
+  process.exit(1)
 }
 
 /**

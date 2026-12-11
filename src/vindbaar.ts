@@ -1,5 +1,6 @@
 import { WERELDEN } from '@/content'
 import { SCHAAKREGELS } from '@/content/schaakregels'
+import { makerKlaar } from '@/content/maker'
 
 /**
  * Alle pagina's die gevonden mogen worden, op één plek.
@@ -16,7 +17,8 @@ export type Vindbaar = { pad: string; naam: string }
 export const VOOR_OUDERS: Vindbaar[] = [
   { pad: '/', naam: 'Schaakmaatje: schaken leren voor kinderen' },
   { pad: '/over/', naam: 'Voor ouders: zo werkt Schaakmaatje' },
-  { pad: '/over-schaakmaatje/', naam: 'Over Schaakmaatje: wie maakt het' },
+  // Pas als het verhaal van de maker er is (maker.ts); tot dan noindex.
+  ...(makerKlaar() ? [{ pad: '/over-schaakmaatje/', naam: 'Over Schaakmaatje: wie maakt het' }] : []),
   { pad: '/privacy/', naam: 'Privacy' },
   { pad: '/lessen/', naam: 'Alle lessen' },
   { pad: '/schaakclub/', naam: 'Een schaakclub voor je kind vinden' },

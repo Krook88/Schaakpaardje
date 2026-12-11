@@ -12,7 +12,7 @@ import { Voet } from '@/ui/Voet'
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
 const OVER_OMSCHRIJVING =
-  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, wat je kind doet blijft op het apparaat.'
+  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, niets over je kind online.'
 
 /**
  * De uitlegpagina, voor ouders en voor zoekmachines.
@@ -31,12 +31,13 @@ const OVER_OMSCHRIJVING =
  * kind naar internet.
  */
 export const metadata: Metadata = {
-  // absolute: de merknaam staat er al in, het sjabloon zette hem er nog eens achter.
-  title: { absolute: 'Schaakmaatje voor ouders: schaken leren voor kinderen van 3 tot 10' },
+  // absolute: zonder merknaam erachter blijft hij onder de 60 tekens, en Google toont de
+  // sitenaam toch al (73e review). Met "| Schaakmaatje" viel "3 tot 10" eraf.
+  title: { absolute: 'Voor ouders: schaken leren voor kinderen van 3 tot 10' },
   description: OVER_OMSCHRIJVING,
   alternates: { canonical: `${SITE}/over/` },
   ...deelkaart({
-    titel: 'Schaakmaatje voor ouders: schaken leren voor kinderen van 3 tot 10',
+    titel: 'Voor ouders: schaken leren voor kinderen van 3 tot 10 | Schaakmaatje',
     omschrijving: OVER_OMSCHRIJVING,
     url: `${SITE}/over/`,
   }),

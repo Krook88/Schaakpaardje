@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import sitemap from '@/app/sitemap'
 import { ALLE_LESSEN } from '@/content'
 import { SCHAAKREGELS } from '@/content/schaakregels'
+import { makerKlaar } from '@/content/maker'
 
 /**
  * Kan Google alles vinden? De sitemap moet elke pagina met inhoud noemen, precies één
@@ -30,7 +31,9 @@ describe('de sitemap', () => {
     const mappen = readdirSync('src/app').filter(
       (n) => statSync(join('src/app', n)).isDirectory() && existsSync(join('src/app', n, 'page.tsx')),
     )
-    for (const map of mappen.filter((m) => !APP_SCHERMEN.includes(m))) {
+    // /over-schaakmaatje/ staat op noindex zolang het verhaal van de maker er niet is.
+    const nogNiet = makerKlaar() ? [] : ['over-schaakmaatje']
+    for (const map of mappen.filter((m) => !APP_SCHERMEN.includes(m) && !nogNiet.includes(m))) {
       expect(urls, map).toContain(`https://schaakmaatje.nl/${map}/`)
     }
   })

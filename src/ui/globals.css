@@ -120,6 +120,8 @@ a { color: inherit; }
 }
 .btn:active { transform: translateY(2px); }
 .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* Ook tekstlinks een duidelijke focusring, niet de dunne van de browser (73e review). */
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn--big { min-height: var(--tap); font-size: 1.15rem; padding: 0 28px; }
 .btn--ghost { background: transparent; box-shadow: none; }

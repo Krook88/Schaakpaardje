@@ -1,25 +1,33 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { ALLE_LESSEN } from '@/content'
+import { TELLING_UITLEG } from '@/content/tellingen'
 import { KOFFIE, SITE, deelkaart } from '@/seo'
+import { BELOFTE, Voet } from '@/ui/Voet'
 import s from '../over/Over.module.css'
-import { Voet } from '@/ui/Voet'
 
 /**
  * Privacy: wat Schaakmaatje bewaart, waar, en wat er het apparaat verlaat.
  *
- * Geschreven vanuit de code, niet vanuit de belofte (december 2026). Elke zin hier moet
- * terug te vinden zijn in de bron:
+ * Geschreven vanuit de code, niet vanuit de belofte (december 2026), en in de 73e review
+ * regel voor regel nagelopen. Elke zin hier moet terug te vinden zijn in de bron:
  * - op het apparaat: `src/progress/store.ts` (sleutel schaakmaatje-v1), `tellen.ts`,
  *   `play/live.ts`, `play/AfstandScherm.tsx`, `play/LiveScherm.tsx` en `public/sw.js`;
- * - tellingen: `src/progress/tellen.ts` en `public/teller/opslag.php` (400 dagen);
- * - contact: `public/teller/bericht.php` (berichten elf maanden, IP-hash twee uur);
- * - live spelen: `public/live/index.php` (24 uur).
+ * - tellingen: `src/progress/tellen.ts` en `public/teller/opslag.php` (400 dagen, per
+ *   dag een bestand, per telling het uur); de uitleg per telling in `content/tellingen.ts`;
+ * - contact: `public/teller/bericht.php` (maandbestanden, weg na de maand van elf
+ *   maanden terug; IP-code met dagzout, opgeruimd bij een volgend bericht);
+ * - live spelen: `public/live/index.php` (24 uur zonder zet of bezoek);
+ * - de stem: `src/audio/voice.ts` (eerst een stem van het apparaat zelf).
  * Verandert daar iets, dan verandert deze pagina mee.
+ *
+ * De drie placeholders hieronder kan alleen Kaj invullen. Zolang ze er staan, faalt
+ * `npm run build` (scripts/hosting-klaar.ts): deze pagina mag zo niet live.
  */
 
 const OMSCHRIJVING =
-  'Wat Schaakmaatje op je apparaat bewaart, wat er naar onze eigen server gaat, en wat nooit. Zonder account, zonder cookies, zonder reclame.'
+  'Wat Schaakmaatje op je apparaat bewaart, wat er naar de eigen website gaat, en wat nooit. Zonder account, zonder cookies, zonder reclame.'
 
 export const metadata: Metadata = {
   title: 'Privacy',
@@ -51,25 +59,26 @@ function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
 const NAAR_SERVER: [string, string, string, string][] = [
   [
     'Anonieme tellingen',
-    'Welk scherm open is. Welke les begint, stopt of af is (met sterren), en waar een opgave lastig was. Of er op dit apparaat al eerder geoefend is. De uitslag van een partij of minispel. Speelduur en geoefende dagen in grove klassen. Of er een kind bij kwam, en hoeveel lessen er toen al af waren. Hoe Pip klonk (opname of stem van het apparaat), of zijn uitleg werd uitgeluisterd, en of het geluid aan of uit ging. Of er iets gedeeld werd. En bij het eerste scherm de site waar je vandaan kwam, alleen de naam, zoals google.com.',
-    'Onze eigen teller op schaakmaatje.nl',
+    'Losse tellingen, zoals "les toren-1 is begonnen", met het uur en de dag waarop ze binnenkwamen. Hieronder staat precies welke.',
+    'De teller op schaakmaatje.nl',
     '400 dagen',
   ],
   [
     'Een bericht via het contactformulier',
-    'Je bericht, het onderwerp en, alleen als je antwoord wilt, je e-mailadres.',
-    'Per mail naar info@schaakmaatje.nl, en bewaard op onze eigen server',
-    'Ongeveer elf maanden',
+    'Je bericht, wat voor bericht het is (een fout, een idee, een vraag of iets anders) en, alleen als je antwoord wilt, je e-mailadres.',
+    'Op schaakmaatje.nl, en per mail naar info@schaakmaatje.nl',
+    'Op de website tot ongeveer een jaar. In de mailbox: [PLACEHOLDER: hoe lang je mails in de mailbox bewaart]',
   ],
   [
     'Live spelen met een vriendje',
-    'De zetten van de partij, de twee plaatjes van de maatjes en een geheime sleutel per kant. Geen naam.',
-    'Onze eigen server op schaakmaatje.nl',
-    'Weg na 24 uur zonder zet',
+    'De zetten, ook van de vorige partij, de twee plaatjes van de maatjes, een geheime sleutel per kant, en wanneer elke kant voor het laatst keek. Geen naam.',
+    'Op schaakmaatje.nl',
+    'Gewist als er 24 uur niemand meer keek, zodra er een nieuwe partij begint',
   ],
 ]
 
 export default function Privacy() {
+  const tellingen = Object.values(TELLING_UITLEG)
   return (
     <>
     <main className={s.pagina}>
@@ -83,9 +92,8 @@ export default function Privacy() {
         <p className={s.oogje}>Voor ouders</p>
         <h1 style={{ fontSize: 'clamp(1.9rem, 6.2vw, 3rem)', lineHeight: 1.05 }}>Privacy</h1>
         <p className={s.lead} style={{ maxWidth: '46ch' }}>
-          Wat je kind in Schaakmaatje doet, blijft op dit apparaat. Je hoeft geen account te
-          maken. Er zijn geen cookies, geen reclame en geen diensten van andere bedrijven die
-          meekijken.
+          {BELOFTE} Je hoeft geen account te maken. Er zijn geen cookies, geen reclame en geen
+          diensten van andere bedrijven die meekijken.
         </p>
         <ul className={s.feiten}>
           <li>Geen account</li>
@@ -112,9 +120,9 @@ export default function Privacy() {
             internet werkt. Daar staat niets van je kind in.
           </p>
           <p>
-            Wissen kan op het ouderscherm, met de knop <strong>Profiel wissen</strong>. Wis je
-            de gegevens van deze website in je browser, dan is alles weg. Wij hebben er geen
-            kopie van, dus terughalen kan dan ook niet.
+            Eén kind wissen kan op het ouderscherm, met de knop <strong>Profiel wissen</strong>.
+            Alles wissen doe je door in je browser de gegevens van deze website te wissen. Wij
+            hebben er geen kopie van, dus terughalen kan dan niet.
           </p>
         </div>
       </section>
@@ -123,9 +131,9 @@ export default function Privacy() {
         <Kop stuk="♘">Wat het apparaat verlaat</Kop>
         <div className={s.tekst}>
           <p>
-            Drie dingen gaan naar internet. Alle drie naar onze eigen server op
-            schaakmaatje.nl, niet naar een ander bedrijf. De app stuurt nooit de naam, de
-            leeftijd of de voortgang van je kind mee.
+            Drie dingen gaan naar internet, alle drie naar de website van Schaakmaatje zelf.
+            Die staat bij hostingbedrijf TransIP. Er kijkt geen ander bedrijf mee, en er gaat
+            nooit iets mee waarmee het aan je kind te koppelen is.
           </p>
         </div>
         <ul className={s.tegels} style={{ marginTop: 18 }}>
@@ -147,10 +155,16 @@ export default function Privacy() {
           <p>
             Zo zie ik bij welke les kinderen stoppen, en kan ik die les beter maken. Elke
             telling staat los. Er zit geen naam, leeftijd, cookie of ID bij. In wat de teller
-            bewaart, zijn twee tellingen dus niet aan elkaar of aan een kind te koppelen. De teller bewaart geen
-            IP-adres en weigert alles wat niet op een vaste lijst staat. Een zelf ingetypt
-            adres wordt bijvoorbeeld niet bewaard.
+            bewaart, zijn twee tellingen dus niet aan elkaar of aan een kind te koppelen. De
+            teller bewaart geen IP-adres en weigert alles wat niet op een vaste lijst staat.
+            Een zelf ingetypt adres wordt bijvoorbeeld niet bewaard.
           </p>
+          <p>Dit is de hele lijst. Bij elke telling komen ook het uur en de dag mee.</p>
+          <ul>
+            {tellingen.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
           <p>
             De tellingen staan standaard aan. Je zet ze uit op het ouderscherm, bij{' '}
             <strong>Anoniem meetellen</strong>. Dat geldt dan voor het hele apparaat.
@@ -163,12 +177,15 @@ export default function Privacy() {
         <div className={s.tekst}>
           <p>
             Een e-mailadres is niet verplicht. Laat je het leeg, dan kan ik niet antwoorden,
-            maar lees ik je bericht wel. Noem liever geen naam van je kind.
+            maar lees ik je bericht wel. Noem liever geen naam van je kind. De mail komt binnen
+            bij [PLACEHOLDER: de aanbieder van de mailbox van info@schaakmaatje.nl].
           </p>
           <p>
             Tegen spam telt de server hoeveel berichten er van één afzender komen. Daarvoor
-            maakt hij van je IP-adres een onleesbare code met een sleutel die elke dag
-            wisselt. Het IP-adres zelf wordt niet bewaard, en de code is na twee uur weg.
+            maakt hij van je IP-adres een code, met een sleutel die elke dag wisselt. Het
+            IP-adres zelf wordt niet bewaard. De code en de sleutel staan wel samen op de
+            server, dus wie bij de server kan, kan het IP-adres terugrekenen. Ze worden
+            weggegooid bij het eerstvolgende bericht dat minstens twee uur later komt.
           </p>
         </div>
       </section>
@@ -177,15 +194,17 @@ export default function Privacy() {
         <Kop stuk="♙">Spelen met een vriendje</Kop>
         <div className={s.tekst}>
           <p>
-            <strong>Live spelen</strong> gaat via onze eigen server. Die bewaart alleen de
-            zetten, de twee plaatjes en een sleutel per kant. Gebeurt er 24 uur niets, dan is
-            de partij weg. Ook hier telt de server even met een onleesbare code van het
-            IP-adres, zodat niemand de server kan volgooien. Die code is na twee uur weg.
+            <strong>Live spelen</strong> gaat via de website. Die bewaart alleen wat in het
+            overzicht hierboven staat. Heeft er 24 uur niemand meer naar de partij gekeken, dan
+            wordt hij gewist zodra er een nieuwe partij begint. Wie de link heeft, kan
+            meekijken. Ook hier maakt de server een code van het IP-adres, zodat niemand hem
+            kan volgooien. Die code gaat weg bij de eerste nieuwe partij die minstens twee uur
+            later begint.
           </p>
           <p>
-            <strong>Spelen op afstand</strong> gaat helemaal zonder onze server. De zetten
-            staan in de link die je zelf deelt, bijvoorbeeld via WhatsApp. Wie de link heeft,
-            kan de partij zien.
+            <strong>Spelen op afstand</strong> gaat helemaal zonder de website. De zetten en de
+            twee plaatjes staan in de link die je zelf deelt, bijvoorbeeld via WhatsApp. Wie de
+            link heeft, kan de partij zien.
           </p>
         </div>
       </section>
@@ -195,12 +214,15 @@ export default function Privacy() {
         <div className={s.tekst}>
           <p>
             Schaakmaatje laadt niets van andere websites: geen lettertypen, geen scripts en
-            geen filmpjes. De stem van Pip komt van onze eigen server.
+            geen filmpjes. De ingesproken stem van Pip komt van de eigen website. Heeft een zin
+            nog geen opname, dan leest het apparaat hem voor. De app kiest dan eerst een stem
+            die op het apparaat zelf draait. Heeft het apparaat die niet, dan kan de browser
+            een stem via internet gebruiken, zoals die van Google in Chrome. Dan gaat de zin
+            naar dat bedrijf. Dat zijn altijd vaste zinnen van Pip, nooit de naam van je kind.
           </p>
           <p>
-            Zoals elke webserver ziet de server van onze hosting je IP-adres als je de site
-            opent. [PLACEHOLDER: wat de hosting (TransIP) in haar serverlogboeken bewaart, en
-            hoe lang.]
+            Zoals elke website ziet de server van TransIP je IP-adres als je de site opent.
+            [PLACEHOLDER: wat TransIP in haar serverlogboeken bewaart, en hoe lang.]
           </p>
           <p>
             Er zijn twee links naar buiten, en die openen alleen als je erop tikt: de
@@ -218,6 +240,14 @@ export default function Privacy() {
           </p>
           <p className="muted">Laatst bijgewerkt: december 2026.</p>
         </div>
+      </section>
+
+      {/* Een ouder die tot hier gelezen heeft, is klaar om te beginnen (73e review). */}
+      <section className={s.slot}>
+        <h2>Zin om te beginnen?</h2>
+        <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big">
+          <span aria-hidden="true">▶︎</span> Probeer de eerste les
+        </Link>
       </section>
     </main>
     <Voet />

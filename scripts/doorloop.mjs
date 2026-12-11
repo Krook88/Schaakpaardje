@@ -1027,26 +1027,33 @@ async function uitlegTeltEenKeer() {
  * ------------------------------------------------------------------ */
 async function naamKiezenLandtBijFormulier() {
   const naam = '"Kies een naam voor je kind" landt bij "Hoe heet je?"'
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  const p = await ctx.newPage()
-  const inBeeld = () =>
+  const inBeeld = (p) =>
     p.getByText('Hoe heet je?').evaluate((el) => {
       const r = el.getBoundingClientRect()
       return r.top >= 0 && r.bottom <= innerHeight
     })
+  // Elk deel in een eigen context. Een goto naar dezelfde URL met hekje laadt niet
+  // opnieuw, en dan testte het tweede deel niets (73e review, B2).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
   try {
+    const p = await ctx.newPage()
     await p.goto(URL, { waitUntil: 'networkidle' })
     await p.getByRole('link', { name: /kies eerst een naam voor je kind/i }).click()
     await p.waitForTimeout(600)
-    const naTik = await inBeeld()
-    await p.goto(`${URL}/#beginnen`, { waitUntil: 'networkidle' })
-    await p.waitForTimeout(800)
-    const vroeg = await inBeeld()
-    meld(naam, naTik && vroeg, `na tik ${naTik}, binnen met #beginnen ${vroeg}`)
+    const naTik = await inBeeld(p)
+    // Koud binnenkomen op /#beginnen: zo ziet een tik vóór het laden eruit. Het
+    // formulier bestaat dan nog niet; Thuis moet er na het laden zelf heen springen.
+    const p2 = await ctx2.newPage()
+    const antwoord = await p2.goto(`${URL}/#beginnen`, { waitUntil: 'networkidle' })
+    await p2.waitForTimeout(800)
+    const vroeg = antwoord !== null && (await inBeeld(p2))
+    meld(naam, naTik && vroeg, `na tik ${naTik}, koud binnen met #beginnen ${vroeg}`)
   } catch (e) {
     meld(naam, false, e.message.split('\n')[0])
   }
   await ctx.close()
+  await ctx2.close()
 }
 
 const ALLEEN = process.env.DOORLOOP_ALLEEN ? new RegExp(process.env.DOORLOOP_ALLEEN, 'i') : null

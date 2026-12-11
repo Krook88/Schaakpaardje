@@ -1,7 +1,8 @@
 .voet {
-  max-width: 940px;
+  /* max-width komt uit de prop `breedte`: de kolom van de pagina erboven. */
   margin: 32px auto 0;
   padding: 20px 18px 40px;
+  box-sizing: border-box;
   border-top: 2px solid var(--line);
   color: var(--muted);
   font-size: 0.95rem;
