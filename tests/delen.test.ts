@@ -25,7 +25,7 @@ describe('overzicht voor de ouder', () => {
     const een = Object.fromEntries(WERELDEN[0].lessen.map((l) => [l.id, goed(1)]))
     const o = overzichtVan(een)
     expect(o.wereldenAf).toBe(0)
-    expect(o.lessenAf).toBe(WERELDEN[0].lessen.length)
+    expect(o.lessenAf).toBe(0)
   })
 
   it('geeft een diploma per afgemaakte wereld en het brons na wereld 6', () => {

@@ -19,7 +19,7 @@ export const wereld9: World = {
   emoji: '⚡',
   toon: 55,
   belofte: 'Pas op de koning! Hier leer je schaak.',
-  kunnen: 'schaak en uit schaak',
+  kunnen: 'schaak geven en uit schaak komen',
   minLeeftijd: 7,
   minispel: 'schaak-alarm',
   lessen: [

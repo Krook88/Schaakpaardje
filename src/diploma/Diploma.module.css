@@ -79,6 +79,22 @@
 }
 @page { size: A4 portrait; margin: 12mm; }
 
+/* Het getekende diploma, alleen op papier: dezelfde maten als het plaatje dat een ouder
+   bewaart. Is het er niet (tekenen mislukt), dan print de oorkonde hierboven. */
+.printBeeld { display: none; }
+@media print {
+  .heeftPrintBeeld .oorkonde { display: none !important; }
+  .heeftPrintBeeld .printBeeld {
+    display: block;
+    width: 100%;
+    height: 268mm;
+    object-fit: contain;
+    break-inside: avoid;
+  }
+}
+.adres { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.naamLink { display: inline-block; padding-block: 14px; }
+
 /* Het vergrendelde diploma: de oorkonde vaag erachter, het slot en de voortgang ervoor. */
 .voorproef { position: relative; display: grid; padding-bottom: 160px; }
 .voorproef > * { grid-area: 1 / 1; }

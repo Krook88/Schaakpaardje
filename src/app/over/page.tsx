@@ -478,8 +478,7 @@ export default function Over() {
         <h2>Zin om te beginnen?</h2>
         <p style={{ maxWidth: '40ch', margin: 0 }}>
           Een voornaam, een leeftijd en een maatje. Geen e-mailadres. Bij een kleuter is het
-          handig om dat eerste stukje samen te doen. Op een telefoon of tablet zet je
-          Schaakmaatje via het deelmenu van je browser op het beginscherm.
+          handig om dat eerste stukje samen te doen.
         </p>
         <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big">
           <span aria-hidden="true">▶︎</span> Probeer de eerste les

@@ -19,7 +19,7 @@ type InstallVraag = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 
 // De installatievraag komt één keer per paginalading, vaak vóór dit scherm er is (een
 // ouder landt op / en gaat naar /ouders). Daarom op moduleniveau opvangen; dit bestand
-// wordt via de startpagina en het ouderscherm geladen (codebase-review).
+// wordt via de startpagina, /over/ en het ouderscherm geladen (codebase-review).
 let bewaard: InstallVraag | null = null
 const luisteraars = new Set<(v: InstallVraag | null) => void>()
 if (typeof window !== 'undefined') {
@@ -32,6 +32,8 @@ if (typeof window !== 'undefined') {
 
 /**
  * Welke iOS-browser uitleg krijgt: Safari, of Chrome en Edge (iOS 16.4 en later).
+ * Chrome in desktopmodus meldt zich als Safari op een Mac en krijgt dus de Safari-uitleg;
+ * alleen de plek van de Deel-knop klopt dan niet helemaal.
  * Firefox en andere browsers op iOS krijgen niets: daar weten we niet zeker dat het kan.
  */
 export function iosBrowser(ua: string, aanraakpunten: number): 'safari' | 'chrome' | null {
@@ -73,8 +75,9 @@ export function Beginscherm({ tekst = 'Zet Pip op je beginscherm', kaart = false
 
   if (klaar || (!vraag && !ios)) return null
 
+  // Los (op /over/): niet breder dan de hoofdknop erboven (74e review).
   const knop = (
-    <div className="stack" style={{ gap: 8 }}>
+    <div className="stack" style={{ gap: 8, ...(kaart ? {} : { alignSelf: 'center', maxWidth: 360 }) }}>
       <button
         type="button"
         className="btn"
@@ -102,7 +105,7 @@ export function Beginscherm({ tekst = 'Zet Pip op je beginscherm', kaart = false
         {tekst}
       </button>
       {ios && uitleg && (
-        <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 1.5 }}>
+        <ol style={{ margin: 0, paddingLeft: 22, lineHeight: 1.5, textAlign: 'left' }}>
           <li>
             {iosChrome ? (
               <>Tik op <strong>Deel</strong> (het vierkantje met het pijltje omhoog, rechts in de adresbalk).</>
@@ -114,6 +117,14 @@ export function Beginscherm({ tekst = 'Zet Pip op je beginscherm', kaart = false
             Kies <strong>Zet op beginscherm</strong> en tik op <strong>Voeg toe</strong>.
           </li>
         </ol>
+      )}
+      {/* Op iOS heeft de app op het beginscherm een eigen opslag, los van de browser
+          (74e review). Wie later installeert, begint daar opnieuw. */}
+      {ios && uitleg && (
+        <p className="muted" style={{ margin: 0, textAlign: 'left' }}>
+          Wat je kind al in de browser deed, staat niet in de app op je beginscherm. Zet hem er
+          dus het liefst op vóór de eerste les.
+        </p>
       )}
     </div>
   )

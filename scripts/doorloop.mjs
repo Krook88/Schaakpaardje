@@ -1516,10 +1516,15 @@ for (const [pad, lat] of [['/', 48], ['/les/weide-1/', 64], ['/kaart/', 64]]) {
   })
   await ctx.setOffline(true)
   const resultaten = []
-  for (const pad of ['/les/loper-2/', '/spel/torenjacht/', '/kaart/']) {
+  // Ook het diploma van wereld 0–2: daar tikt een kind heen vanaf het feestscherm, en
+  // offline stond er de offlinepagina (74e review).
+  for (const pad of ['/les/loper-2/', '/spel/torenjacht/', '/diploma/wereld-weide/', '/kaart/']) {
     const ok = await p.goto(`${URL}${pad}`, { waitUntil: 'load' }).then(() => true).catch(() => false)
     await p.waitForTimeout(800)
-    const iets = pad === '/kaart/' ? await p.locator('[data-hier]').count() : await p.locator('[data-square]').count()
+    const iets =
+      pad === '/kaart/' ? await p.locator('[data-hier]').count()
+      : pad.startsWith('/diploma/') ? (/\/offline\/$/.test(p.url()) ? 0 : await p.getByText(/Diploma De Weide/).count())
+      : await p.locator('[data-square]').count()
     // Ook de tekeningen: offline was Pip een lege cirkel (37e review). Alleen wat in
     // beeld is en dus geladen hoort te zijn (lazy plaatjes eronder tellen niet).
     const kapot = await p.evaluate(() =>
@@ -1795,6 +1800,12 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   if (w === 393) {
     const href = await p.getByRole('link', { name: /Je diploma/ }).getAttribute('href').catch(() => null)
     meld('wereld af: een knop naar het diploma van deze wereld', href === '/diploma/wereld-weide/', `href ${href}`)
+    // Terug vanaf het diploma mag de net afgemaakte les niet opnieuw beginnen (74e review).
+    await p.getByRole('link', { name: /Je diploma/ }).click()
+    await p.waitForURL(/\/diploma\/wereld-weide\/$/, { timeout: 5000 }).catch(() => {})
+    await p.goBack().catch(() => {})
+    await p.waitForTimeout(500)
+    meld('wereld af → diploma → terug: niet opnieuw in de les', !/\/les\/weide-1\/$/.test(p.url()), p.url())
   }
   await ctx.close()
 }
@@ -1859,10 +1870,15 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   await p.emulateMedia({ media: 'screen' })
 
   await p.goto(`${URL}/diploma/wereld-toren/`, { waitUntil: 'networkidle' })
-  meld('wereld-diploma: dicht zolang de wereld niet af is', (await p.getByRole('heading', { name: 'Nog even doorzetten' }).count()) > 0 && (await p.getByRole('button', { name: /Printen/ }).count()) === 0)
+  meld(
+    'wereld-diploma: dicht zolang de wereld niet af is, met een knop naar de volgende les',
+    (await p.getByRole('heading', { name: 'Nog even doorzetten' }).count()) > 0 && (await p.getByRole('button', { name: /Printen/ }).count()) === 0 &&
+      /^\/les\//.test((await p.getByRole('link', { name: 'Naar de volgende les' }).getAttribute('href').catch(() => '')) ?? ''),
+  )
 
   await p.goto(`${URL}/kaart/`, { waitUntil: 'networkidle' })
-  meld('kaart: link naar het diploma van een afgemaakte wereld', (await p.locator('a[href="/diploma/wereld-weide/"]').count()) > 0)
+  // Zichtbaar, niet alleen in de DOM: in een dichtgeklapte wereld zag niemand hem (74e review).
+  meld('kaart: link naar het diploma van een afgemaakte wereld, in beeld te krijgen', await p.locator('a[href="/diploma/wereld-weide/"]').first().isVisible().catch(() => false))
 
   await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
   await losRekenslot(p)
@@ -1872,10 +1888,35 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   const broer = kinderen.find((t) => t.includes('Broertje')) ?? ''
   meld(
     'ouderscherm: elk kind met werelden, lessen en waar het nu is',
-    kinderen.length === 2 && /1 van \d+ werelden af/.test(femke) && /0 van \d+ werelden af, nu bij De Weide/.test(broer) && /Volgende les:/.test(broer),
+    kinderen.length === 2 && /1 van \d+ werelden af/.test(femke) && /speelt nu/.test(femke) && /0 van \d+ werelden af/.test(broer) && /Volgende les: .*\(De Weide\)/.test(broer),
     kinderen.map((t) => t.replace(/\s+/g, ' ')).join(' | ').slice(0, 200),
   )
   meld('ouderscherm: diploma van het getoonde kind te openen', (await p.locator('a[href="/diploma/wereld-weide/"]').count()) > 0)
+  // Wisselen zegt wat het doet: "Bekijk" zette stil een ander kind aan het spel (74e review).
+  const wissel = p.getByRole('button', { name: 'Laat Broertje spelen' })
+  const heeftWissel = (await wissel.count()) === 1 && (await p.getByRole('button', { name: /^Bekijk/ }).count()) === 0
+  if (heeftWissel) await wissel.click()
+  await p.waitForTimeout(300)
+  const status = await p.locator('[role=status]').filter({ hasText: 'speelt nu' }).innerText().catch(() => '')
+  const focus = await p.evaluate(() => document.activeElement?.textContent ?? '')
+  const actief = await p.evaluate(() => JSON.parse(localStorage.getItem('schaakmaatje-v1')).state.actiefId)
+  meld(
+    'ouderscherm: wisselen heet "Laat … spelen", meldt het, en zet de focus op het kind',
+    heeftWissel && /Broertje speelt nu/.test(status) && /Wat kan Broertje nu/.test(focus) && actief === 'b',
+    `knop ${heeftWissel}, status "${status}", focus "${focus}", actief ${actief}`,
+  )
+  await ctx.close()
+}
+
+// Een gedeelde diplomalink, geopend door iemand die Schaakmaatje nog niet kent: zeg wat
+// het is en wijs in één tik naar de eerste les (74e review).
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/diploma/wereld-toren/`, { waitUntil: 'networkidle' })
+  const href = await p.getByRole('link', { name: 'Probeer de eerste les' }).getAttribute('href').catch(() => null)
+  const uitleg = (await p.getByRole('heading', { name: 'Een diploma van Schaakmaatje' }).count()) > 0
+  meld('diplomalink voor een nieuwe bezoeker: uitleg en de eerste les in één tik', uitleg && href === '/les/weide-1/', `kop ${uitleg}, href ${href}`)
   await ctx.close()
 }
 

@@ -40,14 +40,37 @@ function tekst(ctx: CanvasRenderingContext2D, t: string, y: number, px: number, 
   ctx.fillText(t, BREED / 2, y)
 }
 
+/** Het adres onderaan, op het plaatje en op de print. */
+export const ADRES = 'schaakmaatje.nl'
+
+/**
+ * Een plaatje tekenen dat mag mislukken: een SVG zonder eigen maat kan in sommige
+ * browsers weigeren, en dan moet de rest van het diploma er gewoon staan (74e review).
+ */
+function teken(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, maat: number) {
+  if (!img) return
+  try {
+    ctx.drawImage(img, x, y, maat, maat)
+  } catch {
+    // Dan zonder dit plaatje.
+  }
+}
+
 export async function tekenDiploma(inhoud: DiplomaInhoud): Promise<Blob | null> {
   const canvas = document.createElement('canvas')
   canvas.width = BREED
   canvas.height = HOOG
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  await document.fonts?.ready
   const font = getComputedStyle(document.body).fontFamily || 'sans-serif'
+  // fonts.ready wacht alleen op wat de pagina al gebruikt; gewicht 800 staat misschien
+  // nog nergens, en dan kwam de naam in het reservelettertype (74e review).
+  try {
+    await Promise.all([700, 800].map((g) => document.fonts?.load(`${g} 100px ${font}`)))
+  } catch {
+    // Dan maar met wat er is.
+  }
+  await document.fonts?.ready
   const [wapen, pip] = await Promise.all([laad(inhoud.wapen), laad(inhoud.pip)])
 
   // Papier en een dubbele rand in het groen van de kaart.
@@ -61,20 +84,29 @@ export async function tekenDiploma(inhoud: DiplomaInhoud): Promise<Blob | null> 
 
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  tekst(ctx, 'S C H A A K M A A T J E', 230, 34, 700, '#6b6357', font)
-  if (wapen) ctx.drawImage(wapen, (BREED - 360) / 2, 290, 360, 360)
-  tekst(ctx, 'Diploma', 780, 64, 700, '#22201b', font)
-  tekst(ctx, inhoud.wereldNaam, 880, 96, 800, '#22201b', font)
-  tekst(ctx, 'is uitgereikt aan', 1000, 44, 400, '#6b6357', font)
-  tekst(ctx, inhoud.naam, 1130, 110, 800, '#22201b', font, 900)
+  // Alles iets hoger dan eerst: onderaan zat Pip krap tegen de rand, en daar staat nu
+  // ook het adres (74e review). Alleen het kale adres: niets per kind.
+  tekst(ctx, 'S C H A A K M A A T J E', 190, 34, 700, '#6b6357', font)
+  teken(ctx, wapen, (BREED - 360) / 2, 240, 360)
+  tekst(ctx, 'Diploma', 730, 64, 700, '#22201b', font)
+  tekst(ctx, inhoud.wereldNaam, 830, 96, 800, '#22201b', font)
+  tekst(ctx, 'is uitgereikt aan', 950, 44, 400, '#6b6357', font)
+  tekst(ctx, inhoud.naam, 1080, 110, 800, '#22201b', font, 900)
   ctx.fillStyle = '#ded3bf'
-  ctx.fillRect(220, 1170, BREED - 440, 5)
-  tekst(ctx, `Geleerd: ${inhoud.kunnen}`, 1270, 44, 600, '#22201b', font)
-  if (inhoud.datum) tekst(ctx, inhoud.datum, 1350, 36, 400, '#6b6357', font)
-  if (pip) ctx.drawImage(pip, (BREED - 180) / 2, 1420, 180, 180)
-  tekst(ctx, 'Pip het schaakpaardje', 1650, 40, 700, '#22201b', font)
+  ctx.fillRect(220, 1120, BREED - 440, 5)
+  tekst(ctx, `Kan nu: ${inhoud.kunnen}`, 1220, 44, 600, '#22201b', font)
+  if (inhoud.datum) tekst(ctx, inhoud.datum, 1300, 36, 400, '#6b6357', font)
+  teken(ctx, pip, (BREED - 180) / 2, 1350, 180)
+  tekst(ctx, 'Pip het schaakpaardje', 1580, 40, 700, '#22201b', font)
+  tekst(ctx, ADRES, 1636, 30, 400, '#6b6357', font)
 
-  return new Promise((klaar) => canvas.toBlob((b) => klaar(b), 'image/png'))
+  return new Promise((klaar) => {
+    try {
+      canvas.toBlob((b) => klaar(b), 'image/png')
+    } catch {
+      klaar(null)
+    }
+  })
 }
 
 /** Een bestandsnaam zonder rare tekens: schaakmaatje-diploma-torenburcht.png. */

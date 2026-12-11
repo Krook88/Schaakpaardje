@@ -636,7 +636,8 @@ export function overzichtVan(voortgang: Record<string, LesResultaat>, modus: Mod
   return {
     wereldenAf: af.length,
     werelden: WERELDEN.length,
-    lessenAf: ALLE_LESSEN.filter((l) => voortgang[l.id]).length,
+    // Af = twee sterren of meer, net als bij wereld af en de volgende les (74e review).
+    lessenAf: ALLE_LESSEN.filter((l) => (voortgang[l.id]?.sterren ?? 0) >= 2).length,
     lessen: ALLE_LESSEN.length,
     nuBij: { id: wereld.id, naam: wereld.naam },
     volgendeLes: { id: volgende.id, titel: volgende.titel },

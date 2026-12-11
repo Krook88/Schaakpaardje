@@ -79,6 +79,12 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(laatste.v).toBe('google.com')
   })
 
+  it('het diploma van een wereld komt binnen onder zijn eigen pad', async () => {
+    expect((await stuur({ name: 'pageview', url: '/diploma/wereld-weide/' })).status).toBe(204)
+    expect(bewaard().at(-1)!.p).toBe('/diploma/wereld-weide/')
+    expect((await stuur({ name: 'Gedeeld', url: '/diploma/wereld-weide/', props: { hoe: 'bewaard', waar: 'diploma' } })).status).toBe(204)
+  })
+
   // Let op: `php -S` leest geen .htaccess. De 403 hieronder komt van de eigen controle in
   // opslag.php; of Apache de map dichthoudt, controleert de publiceer-workflow op de echte site.
   it('alleen POST, en opslag.php is niet los te openen', async () => {

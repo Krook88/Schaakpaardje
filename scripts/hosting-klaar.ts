@@ -356,6 +356,9 @@ function vooraadOffline() {
     'kaart/',
     ...werelden.flatMap((w) => w.lessen.map((l) => `les/${l.id}/`)),
     ...werelden.flatMap((w) => (w.minispel ? [`spel/${w.minispel}/`] : [])),
+    // Het diploma op het feestscherm hoort bij de wereld: offline stond daar de
+    // offlinepagina (74e review).
+    ...werelden.map((w) => `diploma/wereld-${w.id}/`),
   ]
   const basis = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/^\/|\/$/g, '')
   const relatief = (url: string) => {

@@ -720,14 +720,16 @@ export function LessonPlayer({
             <Link href="/kaart/" className="btn">
               Naar de kaart
             </Link>
+            {/* Het diploma van deze wereld (fase 2): na "Volgende les", zodat de hoofdknop
+                de hoofdknop blijft, maar in dezelfde rij: eronder viel hij onder de vouw
+                (74e review). Met replace: terug vanaf het diploma begon anders deze les
+                opnieuw, want het feestscherm heeft geen eigen adres. */}
+            {wereldKlaar && (
+              <Link href={wereldDiplomaPad(wereld.id)} replace className="btn">
+                <WereldWapen id={wereld.id} maat={28} /> Je diploma
+              </Link>
+            )}
           </div>
-          {/* Het diploma van deze wereld (fase 2): onder "Volgende les", niet ervoor, zodat
-              de hoofdknop de hoofdknop blijft. */}
-          {wereldKlaar && (
-            <Link href={wereldDiplomaPad(wereld.id)} className="btn" style={{ alignSelf: 'center' }}>
-              <WereldWapen id={wereld.id} maat={28} /> Je diploma
-            </Link>
-          )}
           {wereldKlaar && <DeelKnop waar="wereld" plaatje={`/og/wereld-${wereld.id}.png`} />}
           {/* Voor de ouder, en ónder de knoppen: als grote kaart erboven duwde hij
               "Volgende les" op een telefoon onder de vouw, en een kind dat niet leest

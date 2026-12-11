@@ -145,6 +145,7 @@ Meng ze niet. Een opgave die met schaak te maken heeft, hoort een `regelZet` te 
   en een sleutel per kant bewaart. Daar komt nooit iets bij wat een kind intypt.
   Geen uitzondering maar wel een besluit van Kaj (december 2026): het diploma met de naam
   wordt op het apparaat getekend en mag via het deelmenu van het apparaat gedeeld worden.
-  Dat doet de ouder zelf; de app stuurt het nergens heen.
+  De app stuurt het nergens heen. Ook een kind kan op "Delen" tikken: Kaj koos bewust
+  voor geen rekenslot ervoor (74e review); het deelmenu vraagt altijd om een ontvanger.
 - Iets toevoegen wat geld kost (een dienst, een abonnement) zonder het eerst aan Kaj
   voor te leggen.

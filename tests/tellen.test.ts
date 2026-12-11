@@ -91,6 +91,8 @@ describe('anoniem tellen', () => {
     expect(pad('/schaakclub/')).toBe('/schaakclub/')
     expect(pad('/sitemap/')).toBe('/sitemap/')
     expect(pad('/privacy/')).toBe('/privacy/')
+    // Het diploma per wereld (fase 2) leunt op de bestaande regel voor /diploma/<slug>/.
+    expect(pad('/diploma/wereld-weide/')).toBe('/diploma/wereld-weide/')
     expect(pad('/over-schaakmaatje/')).toBe('/over-schaakmaatje/')
     expect(pad('/schaakregels/en-passant/')).toBe('/schaakregels/en-passant/')
     expect(pad('/mijn-naam-is-daan/')).toBe('/onbekend/')
@@ -159,7 +161,7 @@ describe('wat er geteld wordt, ligt vast', () => {
     'Profiel gemaakt': ['na'],
     'Eerste opgave': ['les'],
     'Opgave lastig': ['les', 'opgave', 'hulp'],
-    // Alleen óf de knop iets doet: gedeeld/gekopieerd, op wereld af of diploma.
+    // Alleen óf de knop iets doet: gedeeld/gekopieerd/bewaard, op wereld af of diploma.
     Gedeeld: ['hoe', 'waar'],
     // Alleen óf het paard op de startpagina iemand naar de les brengt.
     'Held naar les': [],

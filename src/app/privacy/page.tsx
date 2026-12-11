@@ -121,7 +121,9 @@ export default function Privacy() {
           </p>
           <p>
             Diploma&apos;s met de naam van je kind worden op dit apparaat gemaakt, ook de
-            afbeelding. Ze gaan alleen ergens heen als jij ze printt, bewaart of zelf deelt.
+            afbeelding. Ze gaan alleen ergens heen als iemand ze bewaart of deelt via het
+            deelmenu van het apparaat. Ook je kind kan op Delen tikken; het deelmenu vraagt
+            dan altijd aan wie.
           </p>
           <p>
             Eén kind wissen kan op het ouderscherm, met de knop <strong>Profiel wissen</strong>.

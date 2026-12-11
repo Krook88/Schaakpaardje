@@ -233,6 +233,21 @@ export default function Kaart() {
                 </span>
               </div>
 
+              {/* Buiten de uitklap: een wereld die af is klapt dicht, en daarbinnen zag
+                  niemand het diploma staan (74e review). */}
+              {af && (
+                <div className={styles.diplomaKnoppen}>
+                  <Link href={wereldDiplomaPad(wereld.id)} className="btn">
+                    <WereldWapen id={wereld.id} maat={26} /> Je diploma {wereld.naam}
+                  </Link>
+                  {wereld.diploma && (
+                    <Link href={`/diploma/${wereld.diploma}/`} className="btn btn--primary">
+                      <Icoon naam="sticker" maat={26} /> Bekijk je hoefijzer {wereld.diploma}
+                    </Link>
+                  )}
+                </div>
+              )}
+
               {/* Een wereld die af is en waar Pip niet meer staat, klapt dicht: anders
                   stonden er drie volle paden vol sterren boven de les van vandaag. Tik
                   op de regel en hij gaat weer open, om een les over te doen. */}
@@ -315,17 +330,6 @@ export default function Kaart() {
                   )
                 })}
               </ol>
-
-              {af && (
-                <Link href={wereldDiplomaPad(wereld.id)} className="btn">
-                  <WereldWapen id={wereld.id} maat={26} /> Je diploma {wereld.naam}
-                </Link>
-              )}
-              {wereld.diploma && af && (
-                <Link href={`/diploma/${wereld.diploma}/`} className="btn btn--primary">
-                  <Icoon naam="sticker" maat={26} /> Bekijk je hoefijzer {wereld.diploma}
-                </Link>
-              )}
               </div>
               </Uitklap>
               {/* De kaartstrook van deze wereld (getekend), in plaats van drie CSS-heuvels:

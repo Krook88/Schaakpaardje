@@ -22,7 +22,7 @@ export const TELLING_UITLEG: Record<string, string> = {
   'Profiel gemaakt': 'Dat er een kind bij kwam, en hoeveel lessen er toen al af waren, in klassen. Niet de naam of leeftijd.',
   Stem: 'Of Pip klonk met de ingesproken stem of met de stem van het apparaat.',
   Geluid: 'Of het geluid aan- of uitgezet werd, en of het kind of de ouder dat deed.',
-  Gedeeld: 'Of er een diploma of afgeronde wereld gedeeld of gekopieerd werd.',
+  Gedeeld: 'Of er een diploma of afgeronde wereld gedeeld, gekopieerd of als afbeelding bewaard werd.',
   'Held naar les': 'Of iemand vanaf het springende paard op de startpagina naar de eerste les ging.',
   'Regel naar les': 'Of iemand van een pagina met schaakregels naar een les ging, met welke knop, en of het apparaat nieuw was.',
 }

@@ -53,4 +53,69 @@ hoefijzerdiploma had dit al met 91). SEO 66 op diploma en ouders komt van de bew
 
 ## Afhandeling
 
-Volgt na akkoord van Kaj.
+Keuzes van Kaj: B11 geen rekenslot, tekst eerlijk maken. B12 tellen met de bestaande
+telling Gedeeld, geen nieuwe telling voor de installknop. B9 "mat met dame en met toren",
+en "Kan nu:" in plaats van "Geleerd:".
+
+Na afhandeling: `npm run check` groen (788 tests), doorloop 103/103.
+
+### Belangrijk
+- **B1** Gedaan. De knop heet "Laat {naam} spelen", het actieve kind krijgt "speelt nu", een
+  statusregel meldt de wissel en de focus gaat naar "Wat kan {naam} nu?". Doorloopregel.
+  Geen lokale kijkkeuze: alle instellingen hieronder werken op het actieve profiel, en een
+  tweede "getoond kind" ernaast zou die stil van een ander kind maken.
+- **B2** Gedaan. Diploma en hoefijzer staan onder de sterrenbalk, buiten de uitklap, niet
+  breder dan nodig. Doorloopregel controleert nu `isVisible()`.
+- **B3** Gedaan. `diploma/wereld-<id>/` van wereld 0–2 zit in de offline-voorraad. De
+  offline-doorloop opent het diploma zonder internet.
+- **B4** Gedaan. `replace` op de diplomaknop van het feestscherm. Doorloopregel: terug
+  vanaf het diploma is niet de les.
+- **B5** Gedaan. Bij printen staat het getekende plaatje op de hele A4; lukt tekenen niet,
+  dan print de oorkonde zoals eerst. Doorloop: nog steeds één pagina.
+- **B6** Gedaan. De knop staat in de rij van "Volgende les" en "Naar de kaart". Geen apart
+  oorkonde-pictogram: dat bestaat niet in de iconenset, en het wereldwapen is precies het
+  beeld dat groot op het diploma staat.
+- **B7** Gedaan. "schaakmaatje.nl" onderaan op het plaatje en de oorkonde.
+- **B8** Gedaan. Zonder profiel en zonder voortgang: "Een diploma van Schaakmaatje", één zin
+  wat het is, en "Probeer de eerste les". Met voortgang: "Naar de volgende les"
+  (`volgendeOpenLes`), de kaart als tweede knop. Doorloopregel.
+- **B9** Gedaan. Wereld 14: "mat met dame en met toren".
+- **B10** Gedaan. Elk plaatje los in `try`, `toBlob` in `try`, het effect met `catch`. Lukt het
+  niet, dan verdwijnt de bewaarknop en zegt het scherm dat printen wel kan. Niet getest in
+  Firefox en Safari zelf: geen van beide draait hier.
+- **B11** Gedaan volgens Kaj. CLAUDE.md, de privacypagina en het commentaar zeggen nu dat ook
+  een kind op Delen kan tikken, en dat het deelmenu altijd om een ontvanger vraagt.
+- **B12** Gedaan volgens Kaj. Delen telt `Gedeeld {hoe: gedeeld, waar: diploma}`, bewaren
+  `{hoe: bewaard, waar: diploma}`. Geen nieuwe telling of eigenschap; uitleg in
+  `TELLING_UITLEG` bijgewerkt; PHP-test stuurt de nieuwe waarde.
+
+### Klein
+1. Gedaan: "Kan nu:" op het plaatje en de oorkonde.
+2. Gedaan: "schaak geven en uit schaak komen".
+3. Gedaan: "lessen af" telt nu vanaf twee sterren; "nu bij" is weg, de wereld staat tussen
+   haakjes achter de volgende les.
+4. Gedaan: de balk boven het behaalde diploma zegt "Je diploma"; `hyphens: auto` in de Kop.
+5. Gedaan: installknop los niet breder dan 360 px, iOS-stappen links uitgelijnd, dubbele
+   zin op /over/ weg.
+6. Gedaan: lesbolletjes op het vergrendelde diploma.
+7. Gedaan: lijn tussen de kinderen.
+8. Gedaan: alles 50 px hoger, adres onderaan.
+9. Gedaan: emoji in `aria-hidden`.
+10. Gedaan: zie B2.
+11. Gedaan: pad vastgelegd in `tests/tellen.test.ts` en `tests/teller-php.test.ts`.
+12. Gedaan: `document.fonts.load` voor gewicht 700 en 800.
+13. Deels. De IIFE is een component `DiplomaLinks` geworden. Een gedeelde `Oorkonde` met
+    DiplomaScherm niet: de twee verschillen in voortgangsblok, rand en knoppen, en een
+    gedeelde component zou nu vooral uitzonderingen krijgen. Opnieuw bekijken als er een
+    derde soort diploma komt.
+14. Gedaan: beide commentaren.
+15. Gedaan: één zin onder de iOS-stappen.
+16. Gedaan: "Zet de naam van je kind op het diploma" voor een gast, naar het formulier.
+17. Gedaan voor het kind dat speelt. Bij een ander kind geen link: de les zou dan op het
+    profiel van het spelende kind gespeeld worden.
+18. Niet gedaan in deze fase: bestond al vóór fase 2 (kaart op 320, schakelaars 44 px).
+    Komt in de volgende layoutronde.
+
+Lighthouse vóór de afhandeling: diploma 96 (contrast in de wazige, aria-hidden voorproef,
+zoals bij het hoefijzerdiploma). Niet aangepast: het is decoratie die schermlezers overslaan,
+en scherp maken haalt het "nog niet"-gevoel weg.
