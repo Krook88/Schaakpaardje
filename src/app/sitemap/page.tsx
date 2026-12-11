@@ -7,6 +7,7 @@ import { Gegevens } from '@/ui/Gegevens'
 import { LESSEN_PER_WERELD, REGELS, VOOR_OUDERS } from '@/vindbaar'
 import s from '../over/Over.module.css'
 import k from './Sitemap.module.css'
+import { Voet } from '@/ui/Voet'
 
 /**
  * Alle pagina's op één leesbare pagina: voor een ouder die iets zoekt, en voor Google.
@@ -55,6 +56,7 @@ const GEGEVENS = {
 
 export default function Sitemap() {
   return (
+    <>
     <main className={s.pagina}>
       <Gegevens data={GEGEVENS} />
       <p style={{ margin: 0 }}>
@@ -125,5 +127,7 @@ export default function Sitemap() {
         </Link>
       </p>
     </main>
+    <Voet />
+    </>
   )
 }

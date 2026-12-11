@@ -1,0 +1,24 @@
+.voet {
+  max-width: 940px;
+  margin: 32px auto 0;
+  padding: 20px 18px 40px;
+  border-top: 2px solid var(--line);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+/* Ruim raakvlak: een ouder tikt dit met de duim. */
+.links a {
+  display: inline-block;
+  padding: 12px 0;
+  min-height: 48px;
+  font-weight: 600;
+}
+.belofte { margin: 8px 0 0; }

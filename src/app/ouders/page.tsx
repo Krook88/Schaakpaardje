@@ -330,7 +330,8 @@ function OuderPaneel() {
             Alles staat op dit apparaat: een voornaam, een leeftijd en de voortgang. Daarvan
             gaat niets naar internet. Er zijn geen advertenties, geen chat en geen account.
             Speelt je kind live met een vriendje, dan staan alleen de zetten en twee plaatjes
-            een dag op onze eigen server, zonder naam.
+            een dag op onze eigen server, zonder naam.{' '}
+            <Link href="/privacy/">Alles over privacy</Link>.
           </p>
           <TellenSchakel />
           {/* Achter het rekenslot, dus geen kind komt hier per ongeluk. Een regel tekst
@@ -371,7 +372,10 @@ function OuderPaneel() {
             Contact
           </Link>
           <Link href="/over/" className="btn">
-            Over Schaakmaatje
+            Zo werkt Schaakmaatje
+          </Link>
+          <Link href="/privacy/" className="btn">
+            Privacy
           </Link>
         </section>
 

@@ -6,12 +6,13 @@ import { ALLE_LESSEN, WERELDEN } from '@/content'
 import { MINISPELLEN } from '@/play/minispellen'
 import { KOFFIE, SITE, deelkaart } from '@/seo'
 import s from './Over.module.css'
+import { Voet } from '@/ui/Voet'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
 const OVER_OMSCHRIJVING =
-  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, alles blijft op het apparaat.'
+  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, wat je kind doet blijft op het apparaat.'
 
 /**
  * De uitlegpagina, voor ouders en voor zoekmachines.
@@ -31,11 +32,11 @@ const OVER_OMSCHRIJVING =
  */
 export const metadata: Metadata = {
   // absolute: de merknaam staat er al in, het sjabloon zette hem er nog eens achter.
-  title: { absolute: 'Over Schaakmaatje: schaken leren voor kinderen van 3 tot 10' },
+  title: { absolute: 'Schaakmaatje voor ouders: schaken leren voor kinderen van 3 tot 10' },
   description: OVER_OMSCHRIJVING,
   alternates: { canonical: `${SITE}/over/` },
   ...deelkaart({
-    titel: 'Over Schaakmaatje: schaken leren voor kinderen van 3 tot 10',
+    titel: 'Schaakmaatje voor ouders: schaken leren voor kinderen van 3 tot 10',
     omschrijving: OVER_OMSCHRIJVING,
     url: `${SITE}/over/`,
   }),
@@ -125,6 +126,7 @@ export default function Over() {
   const spellen = MINISPELLEN.map((m) => m.naam)
 
   return (
+    <>
     <main className={s.pagina}>
       <script
         type="application/ld+json"
@@ -164,7 +166,7 @@ export default function Over() {
         <figure className={s.scherm} style={{ margin: 0 }}>
           <img
             src={`${BASIS}/schermen/les.png`}
-            alt="Een les: Pip legt uit hoe de toren loopt, en het bord laat de velden zien waar hij heen kan."
+            alt="De eerste les: op een leeg bord zijn twee donkere velden onderaan aangetikt en krijgen een vinkje. Pip zegt: Ja! Precies die."
             width={400}
             height={640}
           />
@@ -482,5 +484,7 @@ export default function Over() {
         </Link>
       </section>
     </main>
+    <Voet />
+    </>
   )
 }

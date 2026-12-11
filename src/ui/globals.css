@@ -85,6 +85,10 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
+/* Geen dubbeltik-zoom: een kind tikt snel twee keer op een veld of knop, en dan zoomde
+   de pagina in (sinds maximum-scale=1 weg is, december 2026). touch-action werkt door
+   naar alles eronder. Knijpen om te zoomen en scrollen blijven gewoon werken. */
+html, body { touch-action: manipulation; }
 body {
   background: var(--ground);
   color: var(--ink);

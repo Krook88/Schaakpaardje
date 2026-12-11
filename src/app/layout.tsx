@@ -56,10 +56,12 @@ export const metadata: Metadata = {
   verification: { google: '6CXFPUgzbTPIMzBI-UpGnp4hfkB25KwvvITfUPIdLUI' },
 }
 
+// Geen maximumScale: met maximum-scale=1 kon een slechtziende ouder of leerkracht niet
+// inzoomen (WCAG 1.4.4). Dat een dubbele tik op het bord niet zoomt, regelt
+// `touch-action: manipulation` in globals.css; knijpen om te zoomen blijft werken.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   themeColor: '#4e7a54',
 }
 

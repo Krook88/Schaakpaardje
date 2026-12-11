@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
 import { SITE, deelkaart } from '@/seo'
 import s from '../over/Over.module.css'
+import { Voet } from '@/ui/Voet'
 
 /**
  * Van Pip naar de schaakclub: voor ouders.
@@ -60,6 +61,7 @@ export default function Schaakclub() {
   const mat = WERELDEN.findIndex((w) => w.id === 'mat')
 
   return (
+    <>
     <main className={s.pagina}>
       <p style={{ margin: 0 }}>
         <Link href="/" className={s.terug}>
@@ -190,5 +192,7 @@ export default function Schaakclub() {
         </div>
       </section>
     </main>
+    <Voet />
+    </>
   )
 }

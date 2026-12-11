@@ -15,7 +15,9 @@ export type Vindbaar = { pad: string; naam: string }
 
 export const VOOR_OUDERS: Vindbaar[] = [
   { pad: '/', naam: 'Schaakmaatje: schaken leren voor kinderen' },
-  { pad: '/over/', naam: 'Over Schaakmaatje, voor ouders' },
+  { pad: '/over/', naam: 'Voor ouders: zo werkt Schaakmaatje' },
+  { pad: '/over-schaakmaatje/', naam: 'Over Schaakmaatje: wie maakt het' },
+  { pad: '/privacy/', naam: 'Privacy' },
   { pad: '/lessen/', naam: 'Alle lessen' },
   { pad: '/schaakclub/', naam: 'Een schaakclub voor je kind vinden' },
   { pad: '/contact/', naam: 'Contact' },

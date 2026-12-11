@@ -11,6 +11,7 @@ import { bouwBeelden } from '@/uitleg/beelden'
 import { Beeldmerk } from '../Beeldmerk'
 import s from '../Schaakregels.module.css'
 import { OefenKnop } from './OefenKnop'
+import { Voet } from '@/ui/Voet'
 
 /**
  * Eén schaakregel, uitgelegd met een bord dat het voordoet.
@@ -97,6 +98,7 @@ export default async function Onderwerp({ params }: { params: Promise<{ onderwer
   }
 
   return (
+    <>
     <main className={s.pagina}>
       <Gegevens data={gegevens} />
       <nav className={s.kruimels} aria-label="Kruimelpad">
@@ -208,5 +210,7 @@ export default async function Onderwerp({ params }: { params: Promise<{ onderwer
         </ul>
       </section>
     </main>
+    <Voet />
+    </>
   )
 }

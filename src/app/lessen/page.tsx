@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Icoon, WereldWapen, lesIcoon } from '@/ui/beelden'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
 import { SITE, deelkaart } from '@/seo'
+import { Voet } from '@/ui/Voet'
 
 /**
  * Alle lessen op één statische pagina.
@@ -41,11 +42,12 @@ const LEEFTIJD: Record<number, string> = {
 
 export default function Lessen() {
   return (
+    <>
     <main className="page">
       <article className="stack" style={{ maxWidth: 760, margin: '0 auto' }}>
         <header className="stack" style={{ gap: 8 }}>
           <p className="muted" style={{ margin: 0 }}>
-            <Link href="/">← Naar de app</Link> · <Link href="/over/">Over Schaakmaatje</Link> ·{' '}
+            <Link href="/">← Naar de app</Link> · <Link href="/over/">Voor ouders</Link> ·{' '}
             <Link href="/schaakregels/">Schaakregels</Link> ·{' '}
             <Link href="/contact/">Contact</Link>
           </p>
@@ -110,5 +112,7 @@ export default function Lessen() {
         </section>
       </article>
     </main>
+    <Voet />
+    </>
   )
 }

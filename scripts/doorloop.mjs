@@ -1017,11 +1017,44 @@ async function uitlegTeltEenKeer() {
   await b.close()
 }
 
+/* ------------------------------------------------------------------
+ * "Kies een naam voor je kind" landt bij het formulier.
+ *
+ * Het anker #beginnen stond onderaan de landingspagina, maar het formulier verschijnt
+ * pas na het laden: wie vroeg tikte, kreeg niets, en wie later tikte landde op Pip en
+ * zijn uitleg in plaats van op "Hoe heet je?" (december 2026). Beide gevallen: tikken
+ * na het laden, en binnenkomen met #beginnen (zo ziet een tik vóór het laden eruit).
+ * ------------------------------------------------------------------ */
+async function naamKiezenLandtBijFormulier() {
+  const naam = '"Kies een naam voor je kind" landt bij "Hoe heet je?"'
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  const inBeeld = () =>
+    p.getByText('Hoe heet je?').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return r.top >= 0 && r.bottom <= innerHeight
+    })
+  try {
+    await p.goto(URL, { waitUntil: 'networkidle' })
+    await p.getByRole('link', { name: /kies eerst een naam voor je kind/i }).click()
+    await p.waitForTimeout(600)
+    const naTik = await inBeeld()
+    await p.goto(`${URL}/#beginnen`, { waitUntil: 'networkidle' })
+    await p.waitForTimeout(800)
+    const vroeg = await inBeeld()
+    meld(naam, naTik && vroeg, `na tik ${naTik}, binnen met #beginnen ${vroeg}`)
+  } catch (e) {
+    meld(naam, false, e.message.split('\n')[0])
+  }
+  await ctx.close()
+}
+
 const ALLEEN = process.env.DOORLOOP_ALLEEN ? new RegExp(process.env.DOORLOOP_ALLEEN, 'i') : null
 // nieuwProfiel draait altijd mee: de regels erna gaan uit van dat profiel.
 let gedraaid = 0
 for (const regel of [
   pipZwijgtBijBinnenkomst,
+  naamKiezenLandtBijFormulier,
   nieuwProfiel,
   opdrachtKomtTerug,
   minispelEindigt,

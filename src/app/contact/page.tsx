@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SITE, deelkaart } from '@/seo'
 import { ContactFormulier } from './ContactFormulier'
+import { Voet } from '@/ui/Voet'
 
 /**
  * Contact: een bericht aan de maker. Voor ouders, maar bewust niet achter het rekenslot:
@@ -23,11 +24,12 @@ export const metadata: Metadata = {
 
 export default function Contact() {
   return (
+    <>
     <main className="page">
       <article className="stack" style={{ maxWidth: 640, margin: '0 auto' }}>
         <header className="stack" style={{ gap: 8 }}>
           <p className="muted" style={{ margin: 0 }}>
-            <Link href="/">← Naar de app</Link> · <Link href="/over/">Over Schaakmaatje</Link> ·{' '}
+            <Link href="/">← Naar de app</Link> · <Link href="/over/">Voor ouders</Link> ·{' '}
             <Link href="/lessen/">Alle lessen</Link>
           </p>
           <h1 style={{ fontSize: '1.9rem', margin: 0 }}>Contact</h1>
@@ -35,11 +37,17 @@ export default function Contact() {
             Een fout gezien, een idee, of loopt je kind ergens vast? Laat het weten. Schaakmaatje
             wordt door één persoon gemaakt, en elk bericht wordt gelezen.
           </p>
+          <p style={{ margin: 0 }}>
+            Liever zelf mailen? Dat kan naar{' '}
+            <a href="mailto:info@schaakmaatje.nl">info@schaakmaatje.nl</a>.
+          </p>
         </header>
         <section className="card stack">
           <ContactFormulier />
         </section>
       </article>
     </main>
+    <Voet />
+    </>
   )
 }

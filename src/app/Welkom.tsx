@@ -7,6 +7,7 @@ import { bouwBeelden } from '@/uitleg/beelden'
 import { HeldSpel } from './HeldSpel'
 import { Beginscherm } from '@/ui/Beginscherm'
 import { Icoon, type IcoonNaam } from '@/ui/beelden'
+import { echteErvaringen } from '@/content/ervaringen'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
@@ -32,20 +33,23 @@ const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
  * nagetekend. Ze verouderen dus zichtbaar, en dat is de bedoeling.
  */
 
-const SCHERMEN: { bron: string; titel: string; uitleg: string }[] = [
+const SCHERMEN: { bron: string; titel: string; uitleg: string; alt: string }[] = [
   {
     bron: `${BASIS}/schermen/les.png`,
     titel: 'Pip legt uit, jij doet mee',
+    alt: 'Schermafbeelding van de eerste les: op een leeg bord zijn twee donkere velden onderaan aangetikt en krijgen een vinkje. Pip zegt: Ja! Precies die.',
     uitleg: 'Hij vertelt wat je moet doen en het bord laat het zien. Goed? Dan zegt hij het.',
   },
   {
     bron: `${BASIS}/schermen/kaart.png`,
     titel: 'Een pad met halteplaatsen',
+    alt: 'Schermafbeelding van de kaart bij wereld 0, De Weide: een pad met een rondje voor elke les. Pip staat bij de eerste les, Licht en donker, met de knop Begin hier.',
     uitleg: 'Elke bol is een les. Je ziet altijd waar je bent en wat er hierna komt.',
   },
   {
     bron: `${BASIS}/schermen/partij.png`,
     titel: 'Echte partijtjes',
+    alt: 'Schermafbeelding van een partij tegen Mila de Muis: een bord met alleen pionnen en koningen. Pip zegt: Kijk goed wat je tegenstander doet.',
     uitleg: 'Tegen zeven maatjes, van eentje die maar wat doet tot eentje die goed nadenkt.',
   },
 ]
@@ -60,6 +64,7 @@ export function Welkom() {
   const lessen = ALLE_LESSEN.length
   const werelden = WERELDEN.length
   const paard = onderwerpMet('paard')!.delen[0].animatie!
+  const ervaringen = echteErvaringen()
 
   return (
     <div className="stack" style={{ gap: 22 }}>
@@ -96,11 +101,18 @@ export function Welkom() {
         <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big" style={{ marginTop: 4 }}>
           <span aria-hidden="true">▶︎</span> Probeer de eerste les
         </Link>
-        {/* Een gewone ankerlink naar het formulier, dus hij werkt ook zonder
-            JavaScript en ook in de gebouwde HTML. */}
-        <a href="#beginnen" style={{ fontSize: '1rem', display: 'inline-block', padding: '12px 6px', minHeight: 48 }}>
-          Of maak eerst een profiel voor je kind
-        </a>
+        {/* Een gewone ankerlink naar het formulier. Hier stond "Of maak eerst een
+            profiel voor je kind", en "profiel" las naast "Geen account" als een account
+            (december 2026). Het is een voornaam, en die blijft hier. Komt de tik vóór
+            het formulier er staat, dan springt Thuis er alsnog heen. */}
+        <p style={{ margin: 0 }}>
+          <a href="#beginnen" style={{ fontSize: '1rem', display: 'inline-block', padding: '12px 6px', minHeight: 48 }}>
+            Of kies eerst een naam voor je kind
+          </a>
+          <span className="muted" style={{ display: 'block', fontSize: '0.92rem', paddingLeft: 6, marginTop: -6 }}>
+            De naam blijft op dit apparaat.
+          </span>
+        </p>
       </header>
       <div className={styles.heldBord}>
         {/* Zelf proberen in plaats van kijken: zie HeldSpel. */}
@@ -115,7 +127,7 @@ export function Welkom() {
           <li key={s.bron} className="stack" style={{ gap: 10 }}>
             <img
               src={s.bron}
-              alt={s.titel}
+              alt={s.alt}
               width={400}
               height={640}
               // Lui: sinds de held met het speelbord staan ze ver onder de vouw, en met
@@ -146,6 +158,27 @@ export function Welkom() {
           </li>
         ))}
       </ul>
+
+      {/* Ervaringen van ouders en scholen. Alleen als er echte zijn: zie ervaringen.ts. */}
+      {ervaringen.length > 0 && (
+        <section className="stack" style={{ gap: 12 }} aria-labelledby="ervaringen-kop">
+          <h2 id="ervaringen-kop" style={{ margin: 0, fontSize: '1.35rem' }}>
+            Wat ouders en scholen zeggen
+          </h2>
+          <ul className={styles.ervaringen}>
+            {ervaringen.map((e) => (
+              <li key={e.tekst} className="card">
+                <blockquote style={{ margin: 0 }}>
+                  <p style={{ margin: 0 }}>&ldquo;{e.tekst}&rdquo;</p>
+                  <footer className="muted" style={{ marginTop: 8, fontSize: '0.92rem' }}>
+                    {e.wie}
+                  </footer>
+                </blockquote>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Onder de beloftes, niet in het eerste scherm: daar gaan de les en het bord voor.
           Verschijnt alleen waar het kan (Android, Chrome, Edge; iPhone met uitleg). */}
@@ -189,8 +222,8 @@ export function Welkom() {
       </section>
 
       <p className="muted" style={{ margin: 0, fontSize: '0.95rem' }}>
-        Geen reclame, geen account, geen aankopen in de app. Alles blijft op dit
-        apparaat staan. Na het eerste bezoek kun je de eerste lessen ook zonder
+        Geen reclame, geen account, geen aankopen in de app. Wat je kind doet, blijft op
+        dit apparaat. <Link href="/privacy/">Zo gaan we om met privacy</Link>. Na het eerste bezoek kun je de eerste lessen ook zonder
         internet spelen, bijvoorbeeld in de auto.{' '}
         <Link href="/over/">Lees meer voor ouders</Link> of bekijk{' '}
         <Link href="/lessen/">alle {lessen} lessen</Link>. Klaar voor het echte bord?{' '}
@@ -198,13 +231,6 @@ export function Welkom() {
         <Link href="/sitemap/">alle pagina&apos;s</Link>.
       </p>
 
-      {/* Het doel van "Beginnen →". Het stond op het formulier, maar dat is een
-          client-component en bestaat pas na hydratie: in de gebouwde HTML kwam het nul
-          keer voor. Wie meteen tikte, kreeg niets, en pas bij de tweede tik werkte het.
-          Hier staat het vanaf de eerste verf, ook zonder JavaScript. En het landt nu
-          op "Speel je weer verder?" als die er is, in plaats van eroverheen naar een
-          tweede profiel. */}
-      <span id="beginnen" style={{ scrollMarginTop: 16 }} />
     </div>
   )
 }
