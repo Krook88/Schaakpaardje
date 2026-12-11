@@ -44,11 +44,14 @@ npm run doorloop         # de app spelen als kind (vereist een draaiende `npx se
 npm run validate:content # alle stellingen en opgaven controleren
 npm run audio:render     # Pip inspreken (vereist ELEVENLABS_API_KEY)
 npm run live             # staat op schaakmaatje.nl wat je gebouwd hebt? (na npm run build)
+npm run lesbrief:pdf     # de lesbrief als pdf in public/ (na npm run build; daarna nog eens bouwen)
 ```
 
 `npm run build` faalt zolang er ergens `[PLACEHOLDER: ...]` op een pagina staat: zo'n pagina
 mag niet live. `npm run check` bouwt met `SCHAAKMAATJE_CONCEPT=1` en waarschuwt dan alleen.
 Placeholders vult Kaj zelf in; verzin ze nooit.
+Tekst die op Kaj wacht maar een pagina niet hoeft tegen te houden (scholen, artikelen),
+staat in `src/content/` en verschijnt pas als hij ingevuld is; zie `src/content/invullen.ts`.
 
 ### Waarom er twee controles zijn
 

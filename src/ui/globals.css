@@ -170,4 +170,7 @@ img[src*="/illustraties/werelden/"] { vertical-align: middle; flex: 0 0 auto; }
    een tweede A4 (fase 2, december 2026). */
 @media print {
   .page { padding: 0 !important; max-width: none !important; }
+  /* Papier is wit: de beige achtergrond van het scherm kwam mee in de pdf van de
+     lesbrief (fase 3). Ook in het donkere thema. */
+  html, body { background: #fff !important; color: #000; }
 }

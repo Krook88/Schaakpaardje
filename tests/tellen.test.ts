@@ -93,6 +93,9 @@ describe('anoniem tellen', () => {
     expect(pad('/privacy/')).toBe('/privacy/')
     // Het diploma per wereld (fase 2) leunt op de bestaande regel voor /diploma/<slug>/.
     expect(pad('/diploma/wereld-weide/')).toBe('/diploma/wereld-weide/')
+    expect(pad('/scholen/')).toBe('/scholen/')
+    expect(pad('/scholen/lesbrief/')).toBe('/scholen/lesbrief/')
+    expect(pad('/artikelen/schaken-leren-met-een-kleuter/')).toBe('/artikelen/schaken-leren-met-een-kleuter/')
     expect(pad('/over-schaakmaatje/')).toBe('/over-schaakmaatje/')
     expect(pad('/schaakregels/en-passant/')).toBe('/schaakregels/en-passant/')
     expect(pad('/mijn-naam-is-daan/')).toBe('/onbekend/')

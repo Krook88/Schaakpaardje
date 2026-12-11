@@ -4,9 +4,11 @@ import { pipBeeld } from '@/ui/beelden'
 import Link from 'next/link'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
 import { MINISPELLEN } from '@/play/minispellen'
-import { KOFFIE, SITE, deelkaart } from '@/seo'
+import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import s from './Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { Gegevens } from '@/ui/Gegevens'
+import { klareArtikelen } from '@/content/artikelen'
 import { Beginscherm } from '@/ui/Beginscherm'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
@@ -130,6 +132,7 @@ export default function Over() {
   return (
     <>
     <main className={s.pagina}>
+      <Gegevens data={{ '@context': 'https://schema.org', ...kruimels([{ naam: 'Schaakmaatje', url: `${SITE}/` }, { naam: 'Voor ouders', url: `${SITE}/over/` }]) }} />
       <script
         type="application/ld+json"
         // Eigen constante hierboven, geen invoer van buiten.
@@ -468,6 +471,24 @@ export default function Over() {
             </details>
           ))}
         </div>
+      </section>
+
+      {/* Voor de leerkracht, en de artikelen zodra die er zijn (fase 3). */}
+      <section>
+        <Kop stuk="♖">Meer lezen</Kop>
+        <ul className={s.tekst} style={{ paddingLeft: 22, margin: 0 }}>
+          <li>
+            Op school of de BSO? <Link href="/scholen/">Schaken op school en de BSO</Link>, met een lesbrief.
+          </li>
+          <li>
+            Klaar voor de volgende stap? <Link href="/schaakclub/">Een schaakclub voor je kind vinden</Link>.
+          </li>
+          {klareArtikelen().map((a) => (
+            <li key={a.slug}>
+              <Link href={`/artikelen/${a.slug}/`}>{a.titel}</Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className={s.slot}>

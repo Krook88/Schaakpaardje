@@ -13,7 +13,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 4px 16px;
 }
 /* Ruim raakvlak: een ouder tikt dit met de duim. */
 .links a {

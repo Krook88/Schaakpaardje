@@ -14,6 +14,7 @@ import styles from './Voet.module.css'
 export const VOET_LINKS: { pad: string; naam: string }[] = [
   ...(makerKlaar() ? [{ pad: '/over-schaakmaatje/', naam: 'Over Schaakmaatje' }] : []),
   { pad: '/over/', naam: 'Voor ouders' },
+  { pad: '/scholen/', naam: 'Scholen' },
   { pad: '/privacy/', naam: 'Privacy' },
   { pad: '/contact/', naam: 'Contact' },
 ]

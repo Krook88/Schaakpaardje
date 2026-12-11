@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
-import { SITE, deelkaart } from '@/seo'
+import { SITE, deelkaart, kruimels } from '@/seo'
 import s from '../over/Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { Gegevens } from '@/ui/Gegevens'
 
 /**
  * Van Pip naar de schaakclub: voor ouders.
@@ -63,6 +64,7 @@ export default function Schaakclub() {
   return (
     <>
     <main className={s.pagina}>
+      <Gegevens data={{ '@context': 'https://schema.org', ...kruimels([{ naam: 'Schaakmaatje', url: `${SITE}/` }, { naam: 'Een schaakclub vinden', url: `${SITE}/schaakclub/` }]) }} />
       <p style={{ margin: 0 }}>
         <Link href="/" className={s.terug}>
           ← Naar de app

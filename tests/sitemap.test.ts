@@ -1,3 +1,4 @@
+import { klareArtikelen } from '@/content/artikelen'
 import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -32,7 +33,8 @@ describe('de sitemap', () => {
       (n) => statSync(join('src/app', n)).isDirectory() && existsSync(join('src/app', n, 'page.tsx')),
     )
     // /over-schaakmaatje/ staat op noindex zolang het verhaal van de maker er niet is.
-    const nogNiet = makerKlaar() ? [] : ['over-schaakmaatje']
+    // /artikelen/ ook, zolang er geen artikel af is (artikelen.ts).
+    const nogNiet = [...(makerKlaar() ? [] : ['over-schaakmaatje']), ...(klareArtikelen().length ? [] : ['artikelen'])]
     for (const map of mappen.filter((m) => !APP_SCHERMEN.includes(m) && !nogNiet.includes(m))) {
       expect(urls, map).toContain(`https://schaakmaatje.nl/${map}/`)
     }

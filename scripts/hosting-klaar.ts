@@ -122,6 +122,7 @@ function main() {
   controleerDeelplaatjes()
   controleerSitemap()
   controleerHoofdkoppen()
+  controleerGegevens()
   controleerPlaceholders()
 }
 
@@ -234,6 +235,76 @@ function controleerHoofdkoppen() {
     process.exit(1)
   }
   console.log('Hosting-klaar: elke pagina heeft precies één hoofdkop.')
+}
+
+/**
+ * De gestructureerde gegevens (schema.org) op elke pagina, zoals Google ze leest (fase 3).
+ *
+ * Een fout hierin ziet niemand: de pagina werkt gewoon, alleen Google slaat het blok
+ * over. Daarom rekenen we na wat een validator ook zou zeggen:
+ *   - elk blok is geldige JSON met @context https://schema.org;
+ *   - elk ding heeft een @type;
+ *   - een verwijzing ({ "@id": … }) wijst naar iets wat op dezelfde pagina staat;
+ *   - een kruimelpad wijst naar pagina's die echt bestaan, met posities 1, 2, 3;
+ *   - een Article heeft een kop, een beschrijving en een datum.
+ */
+export function gegevensFouten(uit: string, site = 'https://schaakmaatje.nl'): string[] {
+  const fouten: string[] = []
+  for (const html of alleBestanden(uit).filter((b) => b.endsWith('.html'))) {
+    const pagina = html.slice(uit.length).replace(/index\.html$/, '')
+    const blokken = [...readFileSync(html, 'utf8').matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+    const dingen: Record<string, unknown>[] = []
+    for (const blok of blokken) {
+      let data: Record<string, unknown>
+      try {
+        data = JSON.parse(blok)
+      } catch {
+        fouten.push(`${pagina}: JSON-LD is geen geldige JSON`)
+        continue
+      }
+      if (data['@context'] !== 'https://schema.org') fouten.push(`${pagina}: @context is niet https://schema.org`)
+      const graaf = Array.isArray(data['@graph']) ? (data['@graph'] as Record<string, unknown>[]) : [data]
+      dingen.push(...graaf)
+    }
+    const ids = new Set(dingen.map((d) => d['@id']).filter(Boolean))
+    const verwijzingen: string[] = []
+    const loop = (x: unknown) => {
+      if (Array.isArray(x)) return x.forEach(loop)
+      if (x && typeof x === 'object') {
+        const o = x as Record<string, unknown>
+        if (Object.keys(o).length === 1 && typeof o['@id'] === 'string') verwijzingen.push(o['@id'])
+        Object.values(o).forEach(loop)
+      }
+    }
+    for (const d of dingen) {
+      if (!d['@type']) fouten.push(`${pagina}: een ding zonder @type`)
+      Object.entries(d).forEach(([k, v]) => k !== '@id' && loop(v))
+      if (d['@type'] === 'BreadcrumbList') {
+        const items = (d.itemListElement ?? []) as { position: number; item: string }[]
+        items.forEach((it, i) => {
+          if (it.position !== i + 1) fouten.push(`${pagina}: kruimel ${i + 1} heeft positie ${it.position}`)
+          const doel = it.item?.startsWith(site) ? it.item.slice(site.length) : null
+          if (doel === null || !existsSync(join(uit, doel, 'index.html'))) fouten.push(`${pagina}: kruimel naar ${it.item} bestaat niet`)
+        })
+      }
+      if (d['@type'] === 'Article' && !(d.headline && d.description && d.datePublished)) {
+        fouten.push(`${pagina}: Article zonder kop, beschrijving of datum`)
+      }
+    }
+    for (const id of verwijzingen) if (!ids.has(id)) fouten.push(`${pagina}: verwijzing naar ${id} die niet op de pagina staat`)
+  }
+  return fouten
+}
+
+function controleerGegevens() {
+  const fouten = gegevensFouten(UIT, process.env.NEXT_PUBLIC_SITE_URL ?? 'https://schaakmaatje.nl')
+  if (fouten.length) {
+    console.error('Fouten in de gestructureerde gegevens (JSON-LD):')
+    fouten.slice(0, 10).forEach((f) => console.error(`  ${f}`))
+    if (fouten.length > 10) console.error(`  … en ${fouten.length - 10} meer`)
+    process.exit(1)
+  }
+  console.log('Hosting-klaar: gestructureerde gegevens gecontroleerd, verwijzingen en kruimels kloppen.')
 }
 
 function controleerSitemap() {

@@ -1920,6 +1920,56 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   await ctx.close()
 }
 
+// Fase 3: de pagina voor scholen, de lesbrief en het artikelsjabloon. Wie hier via
+// Google binnenkomt, moet zonder scrollen bij de eerste les kunnen, en de lesbrief
+// moet op A4 passen zonder dat er iets opzij wegvalt.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/scholen/`, { waitUntil: 'networkidle' })
+  const knop = p.getByRole('link', { name: /Probeer de eerste les/ }).first()
+  const onder = await knop.evaluate((e) => e.getBoundingClientRect().bottom).catch(() => 9999)
+  const href = await knop.getAttribute('href').catch(() => null)
+  const lesbrief = (await p.locator('a[href="/scholen/lesbrief/"]').count()) > 0
+  meld('scholen: eerste les boven de vouw, en de lesbrief te vinden', href === '/les/weide-1/' && onder <= 844 && lesbrief, `href ${href}, onderkant ${Math.round(onder)}`)
+
+  await p.goto(`${URL}/scholen/lesbrief/`, { waitUntil: 'networkidle' })
+  const breed = await p.evaluate(() => document.documentElement.scrollWidth)
+  await p.emulateMedia({ media: 'print' })
+  const pdf = (await p.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })).toString('latin1')
+  const paginas = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  const knoppenOpPapier = await p.evaluate(() => [...document.querySelectorAll('button, footer')].filter((e) => e.getBoundingClientRect().height > 0).length)
+  await p.emulateMedia({ media: 'screen' })
+  meld(
+    'lesbrief: past op het scherm en op hooguit drie A4, zonder knoppen op papier',
+    breed <= 390 && paginas >= 1 && paginas <= 3 && knoppenOpPapier === 0,
+    `breedte ${breed}, ${paginas} pagina's, ${knoppenOpPapier} knoppen of voet op papier`,
+  )
+
+  // Het artikelsjabloon, in de conceptbuild van npm run check: met placeholders, maar
+  // op noindex, met de eerste les vroeg op de pagina en links naar passende lessen.
+  await p.goto(`${URL}/artikelen/schaken-leren-met-een-kleuter/`, { waitUntil: 'networkidle' })
+  const robots = await p.locator('meta[name=robots]').getAttribute('content').catch(() => '')
+  const h1 = await p.locator('h1').innerText().catch(() => '')
+  const les = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
+  const lesLinks = await p.locator('main a[href^="/les/"]').count()
+  meld(
+    'artikel: titel, eerste les boven de vouw, links naar lessen, en noindex zolang het niet af is',
+    h1 === 'Schaken leren met een kleuter' && les[0] === '/les/weide-1/' && les[1] <= 844 && lesLinks >= 3 && /noindex/.test(robots ?? ''),
+    `h1 "${h1}", les ${les.join(' @ ')}, ${lesLinks} leslinks, robots ${robots}`,
+  )
+
+  // De voet met "Scholen" erbij: één regel op 360 breed (de gangbare Android-maat). Op
+  // 320 zijn het twee nette regels; vier links van 48 px hoog passen daar niet naast elkaar.
+  const smal = await browser.newContext({ viewport: { width: 360, height: 640 } })
+  const q = await smal.newPage()
+  await q.goto(`${URL}/over/`, { waitUntil: 'networkidle' })
+  const rijen = await q.evaluate(() => new Set([...document.querySelectorAll('footer nav li')].map((li) => Math.round(li.getBoundingClientRect().top))).size)
+  meld('voet: de links passen op één regel op 360 breed', rijen === 1, `${rijen} regels`)
+  await smal.close()
+  await ctx.close()
+}
+
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
 // die pas op als de ouder tikt.
 {

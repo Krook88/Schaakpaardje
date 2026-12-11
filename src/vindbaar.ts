@@ -1,6 +1,7 @@
 import { WERELDEN } from '@/content'
 import { SCHAAKREGELS } from '@/content/schaakregels'
 import { makerKlaar } from '@/content/maker'
+import { klareArtikelen } from '@/content/artikelen'
 
 /**
  * Alle pagina's die gevonden mogen worden, op één plek.
@@ -22,6 +23,12 @@ export const VOOR_OUDERS: Vindbaar[] = [
   { pad: '/privacy/', naam: 'Privacy' },
   { pad: '/lessen/', naam: 'Alle lessen' },
   { pad: '/schaakclub/', naam: 'Een schaakclub voor je kind vinden' },
+  { pad: '/scholen/', naam: 'Voor scholen en BSO' },
+  { pad: '/scholen/lesbrief/', naam: 'Lesbrief voor scholen en BSO' },
+  // Alleen artikelen die af zijn, en het overzicht pas als er één is (artikelen.ts).
+  ...(klareArtikelen().length
+    ? [{ pad: '/artikelen/', naam: 'Artikelen voor ouders' }, ...klareArtikelen().map((a) => ({ pad: `/artikelen/${a.slug}/`, naam: a.titel }))]
+    : []),
   { pad: '/contact/', naam: 'Contact' },
   { pad: '/sitemap/', naam: "Alle pagina's" },
 ]

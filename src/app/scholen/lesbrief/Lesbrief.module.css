@@ -1,0 +1,30 @@
+/* De lesbrief: op het scherm een rustige pagina, op papier A4 zonder knoppen en voet. */
+.blad { max-width: 860px; margin: 0 auto; padding: 18px 18px 96px; display: flex; flex-direction: column; gap: 28px; }
+.kopregel { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabel { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+.tabel th, .tabel td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.tabel th[scope='row'] { white-space: nowrap; }
+.tabel thead th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tabel ul { margin: 0; padding-left: 1.1em; }
+.nr { color: var(--muted); font-weight: 800; }
+.stappen { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.voetregel { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 10px; }
+
+/* Smal scherm: de tabel als blokken onder elkaar, anders scrolt hij opzij. */
+@media (max-width: 560px) {
+  .tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabel tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .tabel th, .tabel td { display: block; border: 0; padding: 2px 0; }
+}
+
+@page { size: A4 portrait; margin: 14mm; }
+@media print {
+  .scherm { display: none !important; }
+  .blad { max-width: none; padding: 0; gap: 14px; color: #000; }
+  .tabel { font-size: 10.5pt; }
+  .tabel th, .tabel td { padding: 5px 6px; border-bottom-color: #bbb; }
+  .tabel tr { break-inside: avoid; page-break-inside: avoid; }
+  .tabel thead th, .nr, .voetregel { color: #444; }
+  .blad h1 { font-size: 20pt; }
+  .blad h2 { font-size: 13pt; break-after: avoid; }
+}

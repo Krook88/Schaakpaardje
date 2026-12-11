@@ -3,7 +3,7 @@ import '@/ui/globals.css'
 import { Instellingen } from '@/ui/Instellingen'
 import { ServiceWorker } from '@/ui/ServiceWorker'
 import { Tellingen } from '@/ui/Tellingen'
-import { NAAM, OMSCHRIJVING, SITE, SLOGAN, deelkaart } from '@/seo'
+import { NAAM, OMSCHRIJVING, ORGANISATIE, SITE, SLOGAN, deelkaart } from '@/seo'
 
 /** Zelfde afspraak als in voice.ts en ServiceWorker.tsx: leeg = domeinwortel. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
@@ -76,6 +76,7 @@ export const viewport: Viewport = {
 const GEGEVENS = {
   '@context': 'https://schema.org',
   '@graph': [
+    ORGANISATIE,
     {
       '@type': 'WebSite',
       '@id': `${SITE}/#site`,
@@ -84,6 +85,7 @@ const GEGEVENS = {
       url: SITE,
       inLanguage: 'nl-NL',
       description: OMSCHRIJVING,
+      publisher: { '@id': ORGANISATIE['@id'] },
     },
     {
       '@type': 'SoftwareApplication',
@@ -107,6 +109,7 @@ const GEGEVENS = {
         suggestedMaxAge: 10,
       },
       educationalUse: 'Schaakles',
+      publisher: { '@id': ORGANISATIE['@id'] },
       teaches: 'Schaken: het bord, de stukken, schaak, mat, rokade, notatie en eindspel',
     },
   ],

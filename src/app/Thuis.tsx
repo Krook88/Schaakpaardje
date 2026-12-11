@@ -680,6 +680,7 @@ function NieuwProfiel({
           <p style={{ fontSize: '1rem', margin: 0, lineHeight: 2 }}>
             {/* Voor ouders en Contact staan sinds december 2026 in de voet hieronder. */}
             <Link href="/lessen/">Alle lessen</Link> · <Link href="/schaakclub/">Schaakclub</Link> ·{' '}
+            <Link href="/scholen/">Scholen</Link> ·{' '}
             <Link href="/sitemap/">Alle pagina&apos;s</Link>
           </p>
         )}

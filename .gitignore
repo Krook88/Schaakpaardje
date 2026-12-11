@@ -43,3 +43,4 @@ scripts/_*.mjs
 
 # Werkkopieën van agents (Claude Code); horen niet in de repo.
 .claude/worktrees/
+public/lesbrief.pdf

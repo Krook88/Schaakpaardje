@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { TELLING_UITLEG } from '@/content/tellingen'
-import { KOFFIE, SITE, deelkaart } from '@/seo'
+import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
+import { Gegevens } from '@/ui/Gegevens'
 import { BELOFTE, Voet } from '@/ui/Voet'
 import s from '../over/Over.module.css'
 
@@ -82,6 +83,7 @@ export default function Privacy() {
   return (
     <>
     <main className={s.pagina}>
+      <Gegevens data={{ '@context': 'https://schema.org', ...kruimels([{ naam: 'Schaakmaatje', url: `${SITE}/` }, { naam: 'Privacy', url: `${SITE}/privacy/` }]) }} />
       <p style={{ margin: 0 }}>
         <Link href="/" className={s.terug}>
           ← Naar de app
