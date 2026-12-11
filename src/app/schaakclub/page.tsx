@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ALLE_LESSEN, WERELDEN } from '@/content'
+import { EERSTE_LES, WERELDEN } from '@/content'
 import { SITE, deelkaart, kruimels } from '@/seo'
 import s from '../over/Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { StukKop } from '@/ui/StukKop'
 import { Gegevens } from '@/ui/Gegevens'
 
 /**
@@ -24,7 +24,6 @@ import { Gegevens } from '@/ui/Gegevens'
 const CLUBZOEKER = 'https://schaakbond.nl/spelers/volwassenen/zoek-een-schaakclub/'
 
 /** Waar "Probeer eerst Schaakmaatje" heen gaat: de eerste les, ook zonder profiel. */
-const EERSTE_LES = `/les/${ALLE_LESSEN[0].id}/`
 
 const OMSCHRIJVING =
   'Wanneer is je kind klaar voor een schaakclub, hoe vind je een club met jeugd bij jou in de buurt, en wat vraag je bij de eerste keer? Voor ouders.'
@@ -39,21 +38,6 @@ export const metadata: Metadata = {
     url: `${SITE}/schaakclub/`,
     beeld: { pad: '/og/schaakclub.png', alt: 'Een schaakclub voor je kind vinden' },
   }),
-}
-
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
 }
 
 export default function Schaakclub() {
@@ -95,7 +79,7 @@ export default function Schaakclub() {
       </section>
 
       <section>
-        <Kop stuk="♙">Waarom een club?</Kop>
+        <StukKop stuk="♙">Waarom een club?</StukKop>
         <div className={s.tekst}>
           <p>
             Op een club speelt je kind tegen andere kinderen, aan een echt bord. Het leert
@@ -113,7 +97,7 @@ export default function Schaakclub() {
       </section>
 
       <section>
-        <Kop stuk="♔">Wanneer is je kind eraan toe?</Kop>
+        <StukKop stuk="♔">Wanneer is je kind eraan toe?</StukKop>
         <div className={s.tekst}>
           <p>
             Er is geen vaste leeftijd. Veel clubs hebben een jeugdgroep vanaf een jaar of vijf
@@ -143,7 +127,7 @@ export default function Schaakclub() {
       </section>
 
       <section>
-        <Kop stuk="♘">Een club in de buurt vinden</Kop>
+        <StukKop stuk="♘">Een club in de buurt vinden</StukKop>
         <div className={s.tekst}>
           <p>
             De schaakbond (KNSB) heeft een{' '}
@@ -163,7 +147,7 @@ export default function Schaakclub() {
       </section>
 
       <section>
-        <Kop stuk="♗">Wat vraag je bij de club?</Kop>
+        <StukKop stuk="♗">Wat vraag je bij de club?</StukKop>
         <ul className={s.tekst} style={{ paddingLeft: 22 }}>
           <li>Is er een jeugdgroep, en op welke dag en hoe laat?</li>
           <li>Mag mijn kind een paar keer meedoen voor we lid worden?</li>
@@ -175,7 +159,7 @@ export default function Schaakclub() {
       </section>
 
       <section>
-        <Kop stuk="♕">En thuis?</Kop>
+        <StukKop stuk="♕">En thuis?</StukKop>
         <div className={s.tekst}>
           <p>
             Blijf ook thuis spelen. Een kind dat tussen twee clubavonden een partijtje speelt,

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { pipBeeld } from '@/ui/beelden'
 import Link from 'next/link'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
@@ -7,6 +6,7 @@ import { MINISPELLEN } from '@/play/minispellen'
 import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import s from './Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { StukKop, T } from '@/ui/StukKop'
 import { Gegevens } from '@/ui/Gegevens'
 import { klareArtikelen } from '@/content/artikelen'
 import { Beginscherm } from '@/ui/Beginscherm'
@@ -100,9 +100,6 @@ const VRAGEN_LD = {
   })),
 }
 
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
 /** De beginstelling, van a8 tot h1. 'w' ervoor is een wit stuk. */
 const OPSTELLING = [
   ...'♜♞♝♛♚♝♞♜'.split(''),
@@ -111,18 +108,6 @@ const OPSTELLING = [
   ...Array(8).fill('w♟'),
   ...'♜♞♝♛♚♝♞♜'.split('').map((g) => 'w' + g),
 ]
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
-}
 
 export default function Over() {
   const lessen = ALLE_LESSEN.length
@@ -179,7 +164,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♞">De eerste les, voor een kind van vier</Kop>
+        <StukKop stuk="♞">De eerste les, voor een kind van vier</StukKop>
         <div className={s.tekst}>
           <p>
             De eerste les gaat nog helemaal niet over schaken. Pip zegt: &ldquo;Hoi! Ik ben
@@ -223,7 +208,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♙">Voor welke leeftijd?</Kop>
+        <StukKop stuk="♙">Voor welke leeftijd?</StukKop>
         <p className={s.tekst} style={{ marginBottom: 18 }}>
           Een kind van drie en een kind van tien hebben weinig gemeen. Daarom vraagt de app
           bij het begin hoe oud je kind is, en past daar een paar dingen op aan. In het
@@ -273,7 +258,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♗">Hoe lang per dag?</Kop>
+        <StukKop stuk="♗">Hoe lang per dag?</StukKop>
         <div className={s.duur}>
           <b>Een paar minuten per les</b>
           <div className={s.tekst}>
@@ -353,7 +338,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♖">En de Stappenmethode?</Kop>
+        <StukKop stuk="♖">En de Stappenmethode?</StukKop>
         <div className={s.tekst}>
           <p>
             Op de meeste Nederlandse schaakclubs leren kinderen schaken met de
@@ -379,7 +364,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♕">Wat zit erin?</Kop>
+        <StukKop stuk="♕">Wat zit erin?</StukKop>
         <ul className={s.tegels}>
           <li>
             <span aria-hidden="true" className={s.ico}>
@@ -436,7 +421,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♜">Wat kost het, en waar blijven de gegevens?</Kop>
+        <StukKop stuk="♜">Wat kost het, en waar blijven de gegevens?</StukKop>
         <div className={s.nullen}>
           <div className={s.nul}>
             <b>Geen reclame</b>
@@ -462,7 +447,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♚">Veelgestelde vragen</Kop>
+        <StukKop stuk="♚">Veelgestelde vragen</StukKop>
         <div className={s.vragen}>
           {VRAGEN.map(([vraag, antwoord]) => (
             <details key={vraag}>
@@ -475,7 +460,7 @@ export default function Over() {
 
       {/* Voor de leerkracht, en de artikelen zodra die er zijn (fase 3). */}
       <section>
-        <Kop stuk="♖">Meer lezen</Kop>
+        <StukKop stuk="♖">Meer lezen</StukKop>
         <ul className={s.tekst} style={{ paddingLeft: 22, margin: 0 }}>
           <li>
             Op school of de BSO? <Link href="/scholen/">Schaken op school en de BSO</Link>, met een lesbrief.

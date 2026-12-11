@@ -24,7 +24,7 @@
  */
 import { chromium } from 'playwright'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
@@ -1847,7 +1847,6 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   let grootte = 0, png = false
   if (download) {
     const pad = await download.path()
-    const { readFileSync } = await import('node:fs')
     const buf = readFileSync(pad)
     grootte = buf.length
     png = buf.subarray(1, 4).toString() === 'PNG'
@@ -1934,11 +1933,20 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   meld('scholen: eerste les boven de vouw, en de lesbrief te vinden', href === '/les/weide-1/' && onder <= 844 && lesbrief, `href ${href}, onderkant ${Math.round(onder)}`)
 
   await p.goto(`${URL}/scholen/lesbrief/`, { waitUntil: 'networkidle' })
+  // Wie via Google op de lesbrief binnenkomt, moet ook hier zonder scrollen naar de les
+  // kunnen (75e review: de enige grote knop was printen).
+  const lesbriefLes = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
+  const lesbriefLinks = await p.locator('main table a[href^="/les/"]').count()
+  meld(
+    'lesbrief: eerste les boven de vouw, en de lessen in de tabel aan te tikken',
+    lesbriefLes[0] === '/les/weide-1/' && lesbriefLes[1] <= 844 && lesbriefLinks > 10,
+    `les ${lesbriefLes.join(' @ ')}, ${lesbriefLinks} leslinks in de tabel`,
+  )
   const breed = await p.evaluate(() => document.documentElement.scrollWidth)
   await p.emulateMedia({ media: 'print' })
   const pdf = (await p.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })).toString('latin1')
   const paginas = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
-  const knoppenOpPapier = await p.evaluate(() => [...document.querySelectorAll('button, footer')].filter((e) => e.getBoundingClientRect().height > 0).length)
+  const knoppenOpPapier = await p.evaluate(() => [...document.querySelectorAll('button, footer, .btn')].filter((e) => e.getBoundingClientRect().height > 0).length)
   await p.emulateMedia({ media: 'screen' })
   meld(
     'lesbrief: past op het scherm en op hooguit drie A4, zonder knoppen op papier',
@@ -1946,18 +1954,50 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
     `breedte ${breed}, ${paginas} pagina's, ${knoppenOpPapier} knoppen of voet op papier`,
   )
 
-  // Het artikelsjabloon, in de conceptbuild van npm run check: met placeholders, maar
-  // op noindex, met de eerste les vroeg op de pagina en links naar passende lessen.
-  await p.goto(`${URL}/artikelen/schaken-leren-met-een-kleuter/`, { waitUntil: 'networkidle' })
-  const robots = await p.locator('meta[name=robots]').getAttribute('content').catch(() => '')
-  const h1 = await p.locator('h1').innerText().catch(() => '')
-  const les = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
-  const lesLinks = await p.locator('main a[href^="/les/"]').count()
-  meld(
-    'artikel: titel, eerste les boven de vouw, links naar lessen, en noindex zolang het niet af is',
-    h1 === 'Schaken leren met een kleuter' && les[0] === '/les/weide-1/' && les[1] <= 844 && lesLinks >= 3 && /noindex/.test(robots ?? ''),
-    `h1 "${h1}", les ${les.join(' @ ')}, ${lesLinks} leslinks, robots ${robots}`,
-  )
+  // Elk artikel, in de vorm die het in deze build heeft. Eerst hing deze regel aan één
+  // artikel in de conceptbuild, en faalde hij op de gewone build die live gaat (75e review).
+  //   "komt binnenkort" (gewone build, niet af): geen placeholder, noindex, geen canonical,
+  //     en de eerste les boven de vouw;
+  //   volledig (concept, of af): de eerste les boven de vouw en minstens drie leslinks;
+  //     noindex precies zolang er geen canonical is (dus zolang het niet af is), en een
+  //     artikel dat af is, heeft geen placeholder.
+  const slugs = [...readFileSync(join(import.meta.dirname, '..', 'src', 'content', 'artikelen.ts'), 'utf8').matchAll(/slug: '([^']+)'/g)].map((m) => m[1])
+  for (const slug of slugs) {
+    await p.goto(`${URL}/artikelen/${slug}/`, { waitUntil: 'networkidle' })
+    const html = await p.content()
+    const robots = (await p.locator('meta[name=robots]').getAttribute('content').catch(() => '')) ?? ''
+    const canonical = (await p.locator('link[rel=canonical]').count()) > 0
+    const h1 = await p.locator('h1').innerText().catch(() => '')
+    const les = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
+    const lesLinks = await p.locator('main a[href^="/les/"]').count()
+    const binnenkort = /Dit artikel komt binnenkort/.test(html)
+    const placeholder = /PLACEHOLDER/.test(html)
+    const vooraan = h1 !== '' && les[0] === '/les/weide-1/' && les[1] <= 844
+    if (binnenkort) {
+      meld(
+        `artikel ${slug}: "komt binnenkort" zonder placeholder, op noindex, met de eerste les`,
+        vooraan && !placeholder && /noindex/.test(robots) && !canonical,
+        `h1 "${h1}", les ${les.join(' @ ')}, placeholder ${placeholder}, robots ${robots}, canonical ${canonical}`,
+      )
+    } else {
+      // Een spelletjestegel is helemaal aan te tikken, niet alleen de titel (75e review).
+      const tegel = p.locator('main li:has(a[href^="/spel/"])').first()
+      let heelTik = true
+      if (await tegel.count()) {
+        await tegel.scrollIntoViewIfNeeded()
+        // Tik onderaan de tegel, op de uitleg: daar zat eerst geen link.
+        heelTik = await tegel.evaluate((li) => {
+          const r = li.getBoundingClientRect()
+          return document.elementFromPoint(r.left + r.width / 2, r.bottom - 6)?.closest('a[href^="/spel/"]') != null
+        })
+      }
+      meld(
+        `artikel ${slug}: eerste les boven de vouw, leslinks, noindex zolang niet af, tegels heel tikbaar`,
+        vooraan && lesLinks >= 3 && /noindex/.test(robots) === !canonical && !(canonical && placeholder) && heelTik,
+        `h1 "${h1}", les ${les.join(' @ ')}, ${lesLinks} leslinks, robots ${robots}, canonical ${canonical}, placeholder ${placeholder}, tegel heel tikbaar ${heelTik}`,
+      )
+    }
+  }
 
   // De voet met "Scholen" erbij: één regel op 360 breed (de gangbare Android-maat). Op
   // 320 zijn het twee nette regels; vier links van 48 px hoog passen daar niet naast elkaar.

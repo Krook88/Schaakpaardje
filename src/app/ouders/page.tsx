@@ -43,7 +43,7 @@ const MODI: { id: Modus; naam: string; uitleg: string }[] = [
   },
   {
     id: 'ontdekker',
-    naam: 'Ontdekker · 6-8',
+    naam: 'Ontdekker · 6-7',
     uitleg:
       'De Weide, Torenburcht en Loperbos staan meteen open, dus wachten hoeft niet. Vijf tegenstanders in beeld.',
   },

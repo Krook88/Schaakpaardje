@@ -26,6 +26,9 @@ export const WERELDEN: World[] = [
 
 export const ALLE_LESSEN: Lesson[] = WERELDEN.flatMap((w) => w.lessen)
 
+/** Waar een nieuwe bezoeker heen gaat: de eerste les, zonder profiel. */
+export const EERSTE_LES = `/les/${ALLE_LESSEN[0].id}/`
+
 export function wereldMet(id: string): World | undefined {
   return WERELDEN.find((w) => w.id === id)
 }

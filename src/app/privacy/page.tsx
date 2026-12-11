@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { TELLING_UITLEG } from '@/content/tellingen'
@@ -7,6 +6,7 @@ import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import { Gegevens } from '@/ui/Gegevens'
 import { BELOFTE, Voet } from '@/ui/Voet'
 import s from '../over/Over.module.css'
+import { StukKop } from '@/ui/StukKop'
 
 /**
  * Privacy: wat Schaakmaatje bewaart, waar, en wat er het apparaat verlaat.
@@ -39,21 +39,6 @@ export const metadata: Metadata = {
     omschrijving: OMSCHRIJVING,
     url: `${SITE}/privacy/`,
   }),
-}
-
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
 }
 
 /** Wat het apparaat verlaat: wat, waarheen, hoe lang. */
@@ -106,7 +91,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♔">Wat op dit apparaat blijft</Kop>
+        <StukKop stuk="♔">Wat op dit apparaat blijft</StukKop>
         <div className={s.tekst}>
           <p>Dit staat in de opslag van je browser, op dit apparaat. Het gaat nergens heen:</p>
           <ul>
@@ -136,7 +121,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♘">Wat het apparaat verlaat</Kop>
+        <StukKop stuk="♘">Wat het apparaat verlaat</StukKop>
         <div className={s.tekst}>
           <p>
             Drie dingen gaan naar internet, alle drie naar de website van Schaakmaatje zelf.
@@ -158,7 +143,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♗">De anonieme tellingen</Kop>
+        <StukKop stuk="♗">De anonieme tellingen</StukKop>
         <div className={s.tekst}>
           <p>
             Zo zie ik bij welke les kinderen stoppen, en kan ik die les beter maken. Elke
@@ -181,7 +166,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♖">Het contactformulier</Kop>
+        <StukKop stuk="♖">Het contactformulier</StukKop>
         <div className={s.tekst}>
           <p>
             Een e-mailadres is niet verplicht. Laat je het leeg, dan kan ik niet antwoorden,
@@ -199,7 +184,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♙">Spelen met een vriendje</Kop>
+        <StukKop stuk="♙">Spelen met een vriendje</StukKop>
         <div className={s.tekst}>
           <p>
             <strong>Live spelen</strong> gaat via de website. Die bewaart alleen wat in het
@@ -218,7 +203,7 @@ export default function Privacy() {
       </section>
 
       <section>
-        <Kop stuk="♕">Wat je verder moet weten</Kop>
+        <StukKop stuk="♕">Wat je verder moet weten</StukKop>
         <div className={s.tekst}>
           <p>
             Schaakmaatje laadt niets van andere websites: geen lettertypen, geen scripts en

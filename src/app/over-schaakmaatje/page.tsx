@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { SITE, deelkaart } from '@/seo'
 import { MAKER, makerKlaar } from '@/content/maker'
 import s from '../over/Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { StukKop } from '@/ui/StukKop'
 
 /**
  * Over Schaakmaatje: wie maakt het, en waarom. Gevraagd door Kaj (december 2026), om
@@ -31,21 +31,6 @@ export const metadata: Metadata = {
     omschrijving: OMSCHRIJVING,
     url: `${SITE}/over-schaakmaatje/`,
   }),
-}
-
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
 }
 
 export default function OverSchaakmaatje() {
@@ -78,7 +63,7 @@ export default function OverSchaakmaatje() {
 
       {klaar && (
         <section>
-          <Kop stuk="♘">Waarom Schaakmaatje?</Kop>
+          <StukKop stuk="♘">Waarom Schaakmaatje?</StukKop>
           <div className={s.tekst}>
             {MAKER.verhaal.map((alinea) => (
               <p key={alinea}>{alinea}</p>
@@ -88,7 +73,7 @@ export default function OverSchaakmaatje() {
       )}
 
       <section>
-        <Kop stuk="♔">Wat zeker zo blijft</Kop>
+        <StukKop stuk="♔">Wat zeker zo blijft</StukKop>
         <div className={s.tekst}>
           <ul>
             <li>Er komt geen reclame in de app.</li>
@@ -107,7 +92,7 @@ export default function OverSchaakmaatje() {
       </section>
 
       <section>
-        <Kop stuk="♖">Een vraag of een idee?</Kop>
+        <StukKop stuk="♖">Een vraag of een idee?</StukKop>
         <div className={s.tekst}>
           <p>
             Elk bericht wordt gelezen. Stuur er een via de{' '}

@@ -52,6 +52,8 @@ mag niet live. `npm run check` bouwt met `SCHAAKMAATJE_CONCEPT=1` en waarschuwt 
 Placeholders vult Kaj zelf in; verzin ze nooit.
 Tekst die op Kaj wacht maar een pagina niet hoeft tegen te houden (scholen, artikelen),
 staat in `src/content/` en verschijnt pas als hij ingevuld is; zie `src/content/invullen.ts`.
+Een artikel dat niet af is, meldt de build met wat er mist. De lesbrief-pdf staat niet in
+git; de build weigert hem als hij niet meer bij de lesbrief hoort (opnieuw `lesbrief:pdf`).
 
 ### Waarom er twee controles zijn
 

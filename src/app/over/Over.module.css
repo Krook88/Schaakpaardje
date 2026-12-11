@@ -7,7 +7,7 @@
 /* Ritme: secties ademen met 56px, binnen een sectie 16px. Niet elke sectie is een kaart:
    kaarten zijn voor dingen die je naast elkaar vergelijkt. */
 .pagina { max-width: 1040px; margin: 0 auto; padding: 18px 18px 96px; display: flex; flex-direction: column; gap: clamp(40px, 7vw, 72px); }
-.terug { color: var(--muted); font-size: 0.95rem; display: inline-block; padding-block: 12px; }
+.terug { color: var(--muted); font-size: 0.95rem; display: inline-block; padding-block: 12px; min-height: 48px; }
 
 /* 1. Opening: tekst en een echt scherm naast elkaar */
 .held { display: grid; gap: 28px; align-items: center; }
@@ -69,6 +69,18 @@
 .tegels li { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .tegels .ico { font-size: 28px; display: block; margin-bottom: 6px; }
 .tegels strong { display: block; }
+/* Een tegel die er tikbaar uitziet, is het ook helemaal: de link rekt over de hele
+   tegel uit (75e review: alleen de titel van 27 px reageerde). */
+.heelTik { position: relative; }
+.heelTik a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+.heelTik a:focus-visible { outline: none; }
+.heelTik:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.heelTik:hover { border-color: var(--accent); }
+/* Losse links in een lijstje: groot genoeg voor een duim. */
+.lijstLinks { margin: 0; padding-left: 22px; }
+.lijstLinks a { display: inline-block; padding-block: 11px; }
+/* Een pictogram en het eerste woord breken niet los van elkaar af op 320. */
+.samen { white-space: nowrap; }
 
 /* Privacy: twee grote nullen */
 .nullen { display: grid; gap: 14px; }

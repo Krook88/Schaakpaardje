@@ -45,17 +45,9 @@ import { eenKeer, maakLastigMelder, maakStopMelder, maakUitlegMelder } from './l
 import { apparaatKlasse, hoogsteOefendagen, isBinnenkomst, tel } from '@/progress/tellen'
 import { useMediaQuery } from '@/ui/useMediaQuery'
 import styles from './LessonPlayer.module.css'
+import { FASE_NAAM, type Fase } from './fasen'
 
-type Fase = 'kijken' | 'meedoen' | 'zelf' | 'toets' | 'beloning'
 const VOLGORDE: Fase[] = ['kijken', 'meedoen', 'zelf', 'toets', 'beloning']
-
-const FASE_NAAM: Record<Fase, string> = {
-  kijken: 'Kijken',
-  meedoen: 'Meedoen',
-  zelf: 'Zelf doen',
-  toets: 'Laat maar zien',
-  beloning: 'Klaar!',
-}
 
 /** Dezelfde vier fasen, maar dan zonder woorden. De volgorde is altijd deze. */
 const FASE_BEELD: Record<Fase, IcoonNaam> = {

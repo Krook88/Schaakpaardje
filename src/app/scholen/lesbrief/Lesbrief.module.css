@@ -7,6 +7,12 @@
 .tabel thead th { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .tabel ul { margin: 0; padding-left: 1.1em; }
 .nr { color: var(--muted); font-weight: 800; }
+.vanaf { white-space: nowrap; }
+.smalLabel { display: none; }
+.knoppen { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.samen { white-space: nowrap; }
+/* Op papier en op het scherm: een leslink is gewone tekst met een streepje eronder. */
+.tabel a { color: inherit; }
 .stappen { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
 .voetregel { color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 10px; }
 
@@ -15,6 +21,10 @@
   .tabel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .tabel tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .tabel th, .tabel td { display: block; border: 0; padding: 2px 0; }
+  .smalLabel { display: inline; }
+  .vanaf { color: var(--muted); }
+  /* Leslinks op smal scherm: groot genoeg om te tikken. */
+  .tabel li a { display: inline-block; padding-block: 8px; }
 }
 
 @page { size: A4 portrait; margin: 14mm; }
@@ -25,6 +35,7 @@
   .tabel th, .tabel td { padding: 5px 6px; border-bottom-color: #bbb; }
   .tabel tr { break-inside: avoid; page-break-inside: avoid; }
   .tabel thead th, .nr, .voetregel { color: #444; }
+  .tabel a { text-decoration: none; color: #000; }
   .blad h1 { font-size: 20pt; }
   .blad h2 { font-size: 13pt; break-after: avoid; }
 }

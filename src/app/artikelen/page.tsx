@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ALLE_LESSEN } from '@/content'
+import { EERSTE_LES } from '@/content'
 import { ARTIKELEN, artikelKlaar, klareArtikelen } from '@/content/artikelen'
 import { concept } from '@/content/invullen'
 import { SITE, deelkaart, kruimels } from '@/seo'
@@ -16,7 +16,6 @@ import s from '../over/Over.module.css'
 
 const TITEL = 'Artikelen over schaken met kinderen'
 const OMSCHRIJVING = 'Voor ouders: vanaf welke leeftijd een kind kan schaken, hoe je begint met een kleuter, en spelletjes om mee te oefenen.'
-const EERSTE_LES = `/les/${ALLE_LESSEN[0].id}/`
 
 export const metadata: Metadata = {
   title: { absolute: `${TITEL} | Schaakmaatje` },
@@ -51,7 +50,7 @@ export default function Artikelen() {
           {lijst.length ? (
             <ul className={s.tegels} style={{ marginTop: 22 }}>
               {lijst.map((a) => (
-                <li key={a.slug} className={s.band}>
+                <li key={a.slug} className={`${s.band} ${s.heelTik}`}>
                   <Link href={`/artikelen/${a.slug}/`}>
                     <strong>{a.titel}</strong>
                   </Link>
@@ -66,7 +65,12 @@ export default function Artikelen() {
         <section className={s.slot}>
           <h2>Liever meteen beginnen?</h2>
           <Link href={EERSTE_LES} className="btn btn--primary btn--big">
-            <span aria-hidden="true">▶︎</span> Probeer de eerste les
+            <span>
+              <span className={s.samen}>
+                <span aria-hidden="true">▶︎</span> Probeer
+              </span>{' '}
+              de eerste les
+            </span>
           </Link>
         </section>
       </main>

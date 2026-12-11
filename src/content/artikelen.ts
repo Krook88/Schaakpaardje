@@ -14,6 +14,9 @@
  *   lessen:      les-id's die bij het onderwerp passen (getest: ze bestaan)
  *   regels:      slugs van /schaakregels/ die erbij passen; die pagina's linken terug
  *   minispellen: id's van minispellen; de pagina toont naam en uitleg uit de app zelf
+ *   leeftijd:    het jongste kind voor wie het artikel is. Een test weigert een les,
+ *                regel of spel uit een wereld die pas voor oudere kinderen bedoeld is
+ *                (`minLeeftijd`), zoals de pion in een artikel over kleuters (75e review).
  */
 import { ingevuld } from './invullen'
 
@@ -25,6 +28,10 @@ export type Artikel = {
   /** De eerste alinea. */
   intro: string
   secties: { kop: string; tekst: string[] }[]
+  /** Het bovenschrift: voor wie het artikel is. */
+  voor: string
+  /** Het jongste kind voor wie het artikel is, in jaren. */
+  leeftijd: number
   /** Datum van publicatie, JJJJ-MM-DD. Leeg = nog niet gepubliceerd. */
   datum: string
   lessen: string[]
@@ -41,12 +48,17 @@ export const ARTIKELEN: Artikel[] = [
     omschrijving: P('één zin voor Google, hooguit 155 tekens, over de leeftijd waarop een kind kan beginnen met schaken'),
     intro: P('de eerste alinea: het korte antwoord op de vraag'),
     secties: [
-      { kop: 'Kan een kleuter al schaken?', tekst: [P('wat een kind van 3 tot 5 al kan leren, en wat nog niet')] },
-      { kop: 'Wat kan een kind op welke leeftijd?', tekst: [P('wat je ongeveer per leeftijd kunt verwachten')] },
+      { kop: 'Kan een kind van 4 al schaken?', tekst: [P('kort wat een kind van 3 tot 5 al kan leren, en wat nog niet; verwijs voor meer naar het artikel over kleuters')] },
+      {
+        kop: 'Wat kan een kind van 4, 6 of 8 jaar?',
+        tekst: [P('wat je ongeveer per leeftijd kunt verwachten; houd de volgorde van de app aan: eerst de stukken, schaak vanaf ongeveer 7, mat vanaf ongeveer 8 (zie de lesbrief)')],
+      },
       { kop: 'Hoe merk je dat je kind eraan toe is?', tekst: [P('de tekenen dat een kind er zin in heeft')] },
       { kop: 'Zo begin je thuis', tekst: [P('de eerste stappen thuis, aan een echt bord of in de app')] },
       { kop: 'En daarna: een schaakclub?', tekst: [P('wanneer een club de volgende stap is')] },
     ],
+    voor: 'Voor ouders',
+    leeftijd: 3,
     datum: '',
     lessen: ['weide-1', 'toren-1'],
     regels: ['schaakbord-opzetten', 'toren'],
@@ -60,13 +72,20 @@ export const ARTIKELEN: Artikel[] = [
       { kop: 'Begin met één stuk', tekst: [P('waarom je niet met alle stukken tegelijk begint')] },
       { kop: 'Kort en vaak', tekst: [P('hoe lang en hoe vaak je oefent met een kleuter')] },
       { kop: 'Spelletjes in plaats van uitleg', tekst: [P('voorbeelden van spelletjes met een paar stukken')] },
-      { kop: 'Samen aan een echt bord', tekst: [P('hoe je samen speelt, en wanneer je je kind laat winnen')] },
+      {
+        kop: 'Samen aan een echt bord',
+        tekst: [P('hoe je samen speelt met een paar stukken, zoals torenjacht aan een echt bord; een hele partij komt pas als alle stukken bekend zijn')],
+      },
       { kop: 'Wat je beter niet doet', tekst: [P('valkuilen, bijvoorbeeld te veel regels in één keer')] },
     ],
+    voor: 'Voor ouders',
+    leeftijd: 3,
     datum: '',
-    lessen: ['weide-1', 'weide-2', 'toren-1'],
-    regels: ['schaakbord-opzetten', 'toren', 'pion'],
-    minispellen: ['vind-het-veld', 'torenjacht'],
+    // Weide, toren en loper: precies wat de app een kleuter geeft. Niet de pion: die
+    // heeft de meeste regels en komt in wereld 6 (75e review).
+    lessen: ['weide-1', 'weide-2', 'toren-1', 'loper-1'],
+    regels: ['schaakbord-opzetten', 'toren', 'loper'],
+    minispellen: ['vind-het-veld', 'torenjacht', 'vang-de-vlag'],
   },
   {
     slug: 'schaakspelletjes-groep-3',
@@ -79,20 +98,47 @@ export const ARTIKELEN: Artikel[] = [
       { kop: 'Spelletjes in Schaakmaatje', tekst: [P('een korte inleiding op de spelletjes in de app; de lijst eronder komt uit de app zelf')] },
       { kop: 'In de klas of op de BSO', tekst: [P('hoe je dit met een groep doet')] },
     ],
+    voor: 'Voor ouders en leerkrachten',
+    leeftijd: 6,
     datum: '',
-    lessen: ['toren-1', 'loper-1', 'paard-1'],
-    regels: ['toren', 'loper', 'paard', 'pion'],
-    minispellen: ['torenjacht', 'vang-de-vlag', 'hongerig-paardje', 'pionnenspel'],
+    // In de volgorde van de app: toren, loper, dame, paard, pion.
+    lessen: ['toren-1', 'loper-1', 'dame-1', 'paard-1', 'pion-1'],
+    regels: ['toren', 'loper', 'dame', 'paard', 'pion'],
+    minispellen: ['torenjacht', 'vang-de-vlag', 'dame-doolhof', 'hongerig-paardje', 'pionnenspel'],
   },
 ]
 
+/**
+ * Waarom dit artikel nog niet live gaat, per punt. Leeg = klaar.
+ *
+ * De build meldt dit (75e review): een artikel dat bijna af is, met een datum in de
+ * verkeerde vorm of een te lange omschrijving, bleef anders stil op "komt binnenkort",
+ * terwijl de conceptbuild het volledig liet zien.
+ */
+export function nogNietKlaar(a: Artikel): string[] {
+  const mist: string[] = []
+  const velden: [string, string][] = [
+    ['titel', a.titel],
+    ['omschrijving', a.omschrijving],
+    ['intro', a.intro],
+    ['bovenschrift', a.voor],
+    ...a.secties.flatMap((s, i): [string, string][] => [
+      [`kop van sectie ${i + 1}`, s.kop],
+      ...s.tekst.map((t, j): [string, string] => [`sectie "${s.kop}", alinea ${j + 1}`, t]),
+    ]),
+  ]
+  for (const [naam, tekst] of velden) {
+    if (!ingevuld(tekst)) mist.push(`${naam}: ${tekst.trim() === '' ? 'leeg' : 'nog een placeholder, TODO of [ ]'}`)
+  }
+  if (a.datum === '') mist.push('datum: nog leeg')
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(a.datum)) mist.push(`datum: "${a.datum}" moet JJJJ-MM-DD zijn`)
+  if (a.omschrijving.length > 155) mist.push(`omschrijving: ${a.omschrijving.length} tekens, hooguit 155`)
+  return mist
+}
+
 /** Is dit artikel klaar om live te gaan? Alle tekst ingevuld en een datum. */
 export function artikelKlaar(a: Artikel): boolean {
-  return (
-    ingevuld(a.titel, a.omschrijving, a.intro, ...a.secties.flatMap((s) => [s.kop, ...s.tekst])) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(a.datum) &&
-    a.omschrijving.length <= 155
-  )
+  return nogNietKlaar(a).length === 0
 }
 
 /** De artikelen die live staan en gelinkt mogen worden. */

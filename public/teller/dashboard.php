@@ -214,7 +214,7 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
             // Waar komt een nieuw apparaat binnen? Het pad van het eerste scherm, in groepen.
             if ($k === 'nog niet') {
                 $p = $r['p'] ?? '';
-                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen)/#', $p, $m) ? $m[1] : 'overig');
+                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen|scholen|artikelen)/#', $p, $m) ? $m[1] : 'overig');
                 $binnenkomst[$groep] = ($binnenkomst[$groep] ?? 0) + 1;
             }
             break;

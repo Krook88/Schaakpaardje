@@ -18,7 +18,9 @@
 import { readdirSync, renameSync, readFileSync, writeFileSync, existsSync, statSync, rmSync } from 'node:fs'
 import { join, type PlatformPath } from 'node:path'
 import * as pad_ from 'node:path'
+import { createHash } from 'node:crypto'
 import { WERELDEN } from '../src/content'
+import { ARTIKELEN, nogNietKlaar } from '../src/content/artikelen'
 
 const UIT = join(process.cwd(), 'out')
 const TEKSTBESTANDEN = /\.(html|txt|json|webmanifest)$/
@@ -123,6 +125,8 @@ function main() {
   controleerSitemap()
   controleerHoofdkoppen()
   controleerGegevens()
+  meldOnafArtikelen()
+  controleerLesbriefPdf()
   controleerPlaceholders()
 }
 
@@ -133,10 +137,77 @@ function main() {
  * waarschuwing, zodat er verder gewerkt kan worden tot Kaj de tekst aanlevert.
  */
 export function placeholderPaginas(uit: string): string[] {
-  return alleBestanden(uit)
+  const html = alleBestanden(uit)
     // Hoofdlettergevoelig: het attribuut placeholder="..." van een invoerveld is geen placeholder.
     .filter((b) => b.endsWith('.html') && /PLACEHOLDER/.test(readFileSync(b, 'utf8')))
     .map((b) => b.slice(uit.length).replace(/index\.html$/, ''))
+  // Ook de JavaScript en de RSC-bestanden (75e review): zodra een clientcomponent
+  // src/content/scholen.ts of artikelen.ts importeert, staat de placeholdertekst in een
+  // publieke chunk, ook als de pagina hem niet toont. Hier met haak en dubbele punt: het
+  // woord alleen staat in de regex van ingevuld() en makerKlaar(), en dat is geen tekst.
+  const overig = alleBestanden(uit)
+    .filter((b) => /\.(js|txt)$/.test(b) && readFileSync(b, 'utf8').includes('[PLACEHOLDER:'))
+    .map((b) => b.slice(uit.length).replace(/index\.txt$/, ''))
+    .filter((p) => !html.includes(p))
+  return [...html, ...overig]
+}
+
+/**
+ * Een artikel dat niet af is, blijft live "komt binnenkort". Is er geen placeholder meer,
+ * dan zegt verder niets waarom: de datum in de verkeerde vorm, een te lange
+ * omschrijving. Dus hier per artikel wat er nog mist (75e review). Alleen een melding:
+ * een onaf artikel mag gewoon, het gaat alleen niet live.
+ */
+function meldOnafArtikelen() {
+  for (const a of ARTIKELEN) {
+    const mist = nogNietKlaar(a)
+    if (!mist.length) continue
+    // Alleen placeholders nog? Dan is het gewoon nog niet geschreven: één regel is genoeg.
+    const echt = mist.filter((m) => !/placeholder/.test(m) && m !== 'datum: nog leeg')
+    if (!echt.length) {
+      console.log(`Hosting-klaar: artikel /artikelen/${a.slug}/ nog niet geschreven, staat op "komt binnenkort".`)
+      continue
+    }
+    console.warn(`\n⚠ Artikel /artikelen/${a.slug}/ gaat nog niet live, want:\n${mist.map((m) => `  - ${m}`).join('\n')}\n`)
+  }
+}
+
+/**
+ * De vingerafdruk van de lesbrief: de tekst van /scholen/lesbrief/ zoals hij gebouwd is.
+ * `npm run lesbrief:pdf` schrijft hem naast de pdf; de build vergelijkt. Verandert er een
+ * les, een wereld of een tip, dan klopt de pdf niet meer (75e review).
+ */
+export function lesbriefVingerafdruk(html: string): string {
+  const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ''
+  const tekst = main
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;|&#\d+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return createHash('sha256').update(tekst).digest('hex').slice(0, 16)
+}
+
+export const LESBRIEF_PDF = join(process.cwd(), 'public', 'lesbrief.pdf')
+export const LESBRIEF_AFDRUK = join(process.cwd(), '.lesbrief-pdf-vingerafdruk')
+
+function controleerLesbriefPdf() {
+  if (!existsSync(LESBRIEF_PDF)) {
+    console.log('Hosting-klaar: geen public/lesbrief.pdf, dus /scholen/ toont geen pdf-knop (maak hem met npm run lesbrief:pdf).')
+    return
+  }
+  const pagina = join(UIT, 'scholen', 'lesbrief', 'index.html')
+  const nu = existsSync(pagina) ? lesbriefVingerafdruk(readFileSync(pagina, 'utf8')) : ''
+  const toen = existsSync(LESBRIEF_AFDRUK) ? readFileSync(LESBRIEF_AFDRUK, 'utf8').trim() : ''
+  if (nu && nu === toen) return console.log('Hosting-klaar: lesbrief.pdf hoort bij de huidige lesbrief.')
+  const melding =
+    'Hosting-klaar: public/lesbrief.pdf hoort niet (meer) bij de lesbrief zoals hij nu gebouwd is. ' +
+    'Draai npm run lesbrief:pdf en daarna nog eens npm run build, of haal de pdf weg.'
+  if (process.env.SCHAAKMAATJE_CONCEPT === '1') {
+    console.warn(`\n⚠ ${melding}\n`)
+    return
+  }
+  console.error(melding)
+  process.exit(1)
 }
 
 function controleerPlaceholders() {
@@ -252,7 +323,8 @@ export function gegevensFouten(uit: string, site = 'https://schaakmaatje.nl'): s
   const fouten: string[] = []
   for (const html of alleBestanden(uit).filter((b) => b.endsWith('.html'))) {
     const pagina = html.slice(uit.length).replace(/index\.html$/, '')
-    const blokken = [...readFileSync(html, 'utf8').matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+    // Ook als type niet het eerste attribuut is (75e review).
+    const blokken = [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
     const dingen: Record<string, unknown>[] = []
     for (const blok of blokken) {
       let data: Record<string, unknown>
@@ -286,6 +358,9 @@ export function gegevensFouten(uit: string, site = 'https://schaakmaatje.nl'): s
           const doel = it.item?.startsWith(site) ? it.item.slice(site.length) : null
           if (doel === null || !existsSync(join(uit, doel, 'index.html'))) fouten.push(`${pagina}: kruimel naar ${it.item} bestaat niet`)
         })
+        // De laatste kruimel is de pagina zelf.
+        const laatste = items.at(-1)?.item
+        if (laatste && laatste !== `${site}${pagina}`) fouten.push(`${pagina}: laatste kruimel ${laatste} is niet de pagina zelf`)
       }
       if (d['@type'] === 'Article' && !(d.headline && d.description && d.datePublished)) {
         fouten.push(`${pagina}: Article zonder kop, beschrijving of datum`)

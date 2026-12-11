@@ -1,15 +1,16 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import Link from 'next/link'
-import { ALLE_LESSEN, WERELDEN } from '@/content'
+import { ALLE_LESSEN, EERSTE_LES, WERELDEN } from '@/content'
 import { SCHOLEN } from '@/content/scholen'
 import { tonen } from '@/content/invullen'
 import { SITE, deelkaart, kruimels } from '@/seo'
 import { Gegevens } from '@/ui/Gegevens'
+import { vierStappen } from '@/lesson/fasen'
 import s from '../over/Over.module.css'
 import { Voet } from '@/ui/Voet'
+import { StukKop } from '@/ui/StukKop'
 
 /**
  * Voor scholen en BSO (fase 3, december 2026).
@@ -23,34 +24,18 @@ import { Voet } from '@/ui/Voet'
  * niet wat een school daar juridisch mee moet.
  */
 
-const EERSTE_LES = `/les/${ALLE_LESSEN[0].id}/`
 /** De pdf bestaat pas na `npm run lesbrief:pdf`, en alleen als de lesbrief af is. */
 const PDF = existsSync(join(process.cwd(), 'public', 'lesbrief.pdf'))
 
 const TITEL = 'Schaken op school en de BSO, gratis met Pip'
 const OMSCHRIJVING =
-  'Gratis schaaklessen voor kinderen van 3 tot 10, op het digibord of de tablet. Geen account, geen reclame, niets over leerlingen online. Met lesbrief.'
+  'Gratis schaaklessen voor de basisschool en BSO, voor kinderen van 3 tot 10, op digibord of tablet. Geen account, geen reclame. Met lesbrief.'
 
 export const metadata: Metadata = {
   title: { absolute: `${TITEL} | Schaakmaatje` },
   description: OMSCHRIJVING,
   alternates: { canonical: `${SITE}/scholen/` },
   ...deelkaart({ titel: `${TITEL} | Schaakmaatje`, omschrijving: OMSCHRIJVING, url: `${SITE}/scholen/` }),
-}
-
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
 }
 
 export default function Scholen() {
@@ -86,7 +71,12 @@ export default function Scholen() {
           </p>
           <div className={s.knoppen}>
             <Link href={EERSTE_LES} className="btn btn--primary btn--big">
-              <span aria-hidden="true">▶︎</span> Probeer de eerste les
+              <span>
+                <span className={s.samen}>
+                  <span aria-hidden="true">▶︎</span> Probeer
+                </span>{' '}
+                de eerste les
+              </span>
             </Link>
             <Link href="/scholen/lesbrief/" className="btn btn--big">
               Bekijk de lesbrief
@@ -95,26 +85,29 @@ export default function Scholen() {
         </section>
 
         <section>
-          <Kop stuk="♙">Wat leren de kinderen?</Kop>
+          <StukKop stuk="♙">Wat leren de kinderen?</StukKop>
           <div className={s.tekst}>
             <p>
               Er zijn {WERELDEN.length} werelden met samen {ALLE_LESSEN.length} lessen. Eerst het bord, dan
-              één voor één de stukken, daarna slaan, aanvallen en schaak. Mat komt pas in wereld {mat},{' '}
-              {WERELDEN[mat].naam}, als de kinderen de rest goed kennen.
+              één voor één de stukken, en hoe ze slaan. Daarna wat een stuk waard is, hoe je een stuk redt,
+              en schaak. Mat komt pas in wereld {mat}, {WERELDEN[mat].naam}, als de kinderen de rest goed
+              kennen.
             </p>
             <p>
-              Elke les heeft dezelfde vier stappen: kijken, samen doen, zelf doen en een kleine toets. Een
+              Elke les heeft dezelfde vier stappen: {vierStappen()}. Die laatste is een kleine toets. Een
               fout kost niets; Pip geeft een tip en het kind probeert het nog eens. Wie een wereld af
               heeft, krijgt een diploma om te printen.
             </p>
-            <p>
-              <Link href="/lessen/">Alle lessen op een rij</Link>
-            </p>
+            <div className={s.knoppen} style={{ marginTop: 0 }}>
+              <Link href="/lessen/" className="btn">
+                Alle lessen op een rij
+              </Link>
+            </div>
           </div>
         </section>
 
         <section>
-          <Kop stuk="♔">Geen account, niets over leerlingen online</Kop>
+          <StukKop stuk="♔">Geen account, niets over leerlingen online</StukKop>
           <div className={s.tekst}>
             <p>
               Je maakt geen account aan en voert geen gegevens van leerlingen in bij ons. Een kind kiest een
@@ -130,7 +123,7 @@ export default function Scholen() {
         </section>
 
         <section>
-          <Kop stuk="♘">Op het digibord en de tablet</Kop>
+          <StukKop stuk="♘">Op het digibord en de tablet</StukKop>
           <div className={s.tekst}>
             <p>
               Schaakmaatje draait in de browser: open schaakmaatje.nl op het digibord en doe een les
@@ -143,7 +136,7 @@ export default function Scholen() {
               internet, als de site één keer geopend is.
             </p>
             <p>
-              Op het ouderscherm stel je per kind de leeftijd in: Pip (3 tot 5), Ontdekker (6 tot 8) of
+              Op het ouderscherm stel je per kind de leeftijd in: Pip (3 tot 5), Ontdekker (6 en 7) of
               Schaker (8 tot 10). Dat bepaalt waar een kind mag beginnen en hoe Pip praat.
             </p>
             {tonen(SCHOLEN.lesduur) && <p>{SCHOLEN.lesduur}</p>}
@@ -152,7 +145,7 @@ export default function Scholen() {
         </section>
 
         <section>
-          <Kop stuk="♗">De lesbrief</Kop>
+          <StukKop stuk="♗">De lesbrief</StukKop>
           <div className={s.tekst}>
             <p>
               Op één plek: wat er in elke wereld geleerd wordt, welke lessen erbij horen, en hoe je begint op
@@ -192,7 +185,12 @@ export default function Scholen() {
             <Link href="/contact/">contactformulier</Link>.
           </p>
           <Link href={EERSTE_LES} className="btn btn--primary btn--big">
-            <span aria-hidden="true">▶︎</span> Probeer de eerste les
+            <span>
+              <span className={s.samen}>
+                <span aria-hidden="true">▶︎</span> Probeer
+              </span>{' '}
+              de eerste les
+            </span>
           </Link>
         </section>
       </main>

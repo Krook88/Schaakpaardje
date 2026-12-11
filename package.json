@@ -18,7 +18,7 @@
     "doorloop": "node scripts/doorloop.mjs",
     "live": "tsx scripts/live-check.ts",
     "deelbeelden": "tsx scripts/deelbeelden.ts",
-    "lesbrief:pdf": "node scripts/lesbrief-pdf.mjs"
+    "lesbrief:pdf": "tsx scripts/lesbrief-pdf.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
