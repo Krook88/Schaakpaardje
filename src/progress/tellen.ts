@@ -18,9 +18,21 @@ const DOMEIN = 'schaakmaatje.nl'
 const ADRES = '/teller/index.php'
 const UIT_SLEUTEL = 'schaakmaatje-tellen'
 
-/** Mag er geteld worden? Alleen op de echte site, en niet als een ouder het uitzette. */
+/**
+ * Vraagt de browser zelf om niet gevolgd te worden (Global Privacy Control, zoals in
+ * Firefox, Brave en DuckDuckGo)? Dan telt Schaakmaatje niet mee, wat er op het
+ * ouderscherm ook staat (fase 4, december 2026). De teller weigert het ook zelf, op de
+ * kop Sec-GPC.
+ */
+export function browserZegtNee(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+}
+
+/** Mag er geteld worden? Alleen op de echte site, en niet als een ouder of de browser nee zei. */
 export function tellenAan(): boolean {
   if (typeof window === 'undefined') return false
+  if (browserZegtNee()) return false
   try {
     return localStorage.getItem(UIT_SLEUTEL) !== 'uit'
   } catch {

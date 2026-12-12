@@ -120,10 +120,10 @@ describe('scholen', () => {
     expect(readFileSync('src/app/ouders/page.tsx', 'utf8')).toContain("'Ontdekker · 6-7'")
   })
 
-  it('het dashboard deelt binnenkomst op /scholen/ en een artikel in een eigen groep in', () => {
+  it('het dashboard deelt binnenkomst op /scholen/, een artikel en een gedeeld diploma in een eigen groep in', () => {
     const php = readFileSync('public/teller/dashboard.php', 'utf8')
     const groepen = php.match(/preg_match\('#\^\/\(([^)]+)\)/)![1].split('|')
-    expect(groepen).toEqual(expect.arrayContaining(['scholen', 'artikelen']))
+    expect(groepen).toEqual(expect.arrayContaining(['scholen', 'artikelen', 'diploma']))
   })
 
   it('staat in de sitemap en in de voet', () => {

@@ -2010,6 +2010,30 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   await ctx.close()
 }
 
+// Fase 4: vraagt de browser om niet gevolgd te worden (Global Privacy Control), dan telt de
+// app niet mee. Het ouderscherm toont dan geen schakelaar die "aan" zegt maar niets doet:
+// hij staat uit, is niet te bedienen, en de uitleg zegt waarom. En zonder dat signaal
+// is hij gewoon aan en te bedienen.
+{
+  for (const gpc of [true, false]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    if (gpc) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }))
+    const p = await ctx.newPage()
+    await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
+    await losRekenslot(p)
+    const schakel = p.getByRole('checkbox', { name: 'Anoniem meetellen' })
+    const aan = await schakel.isChecked().catch(() => null)
+    const bedienbaar = await schakel.isEnabled().catch(() => null)
+    const uitleg = (await p.getByText('Je browser vraagt om niet gevolgd te worden.').count()) > 0
+    meld(
+      gpc ? 'ouderscherm: browser vraagt om niet volgen, schakelaar uit en uitgelegd' : 'ouderscherm: zonder dat signaal staat meetellen aan en is het te bedienen',
+      gpc ? aan === false && bedienbaar === false && uitleg : aan === true && bedienbaar === true && !uitleg,
+      `aan ${aan}, te bedienen ${bedienbaar}, uitleg ${uitleg}`,
+    )
+    await ctx.close()
+  }
+}
+
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
 // die pas op als de ouder tikt.
 {

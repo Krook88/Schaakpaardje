@@ -10,7 +10,7 @@ import { Kop } from '@/ui/Kop'
 import { Rekenslot } from '@/ui/Rekenslot'
 import { Sterren } from '@/ui/Sterren'
 import { KOFFIE } from '@/seo'
-import { tel, tellenAan, zetTellen } from '@/progress/tellen'
+import { browserZegtNee, tel, tellenAan, zetTellen } from '@/progress/tellen'
 import { WERELDEN } from '@/content'
 import { DIPLOMAS, wereldDiplomaPad } from '@/content/diplomas'
 import styles from './Ouders.module.css'
@@ -450,6 +450,9 @@ function laatsteDag(iso: string): string {
  */
 function TellenSchakel() {
   const [aan, setAan] = useState(tellenAan)
+  // De browser vraagt om niet gevolgd te worden: dan telt er niets, en dat zeggen we eerlijk
+  // in plaats van een schakelaar te tonen die niets doet (fase 4, december 2026).
+  const [browserNee] = useState(browserZegtNee)
   return (
     <label className="row" style={{ justifyContent: 'space-between', gap: 16 }}>
       <span style={{ flex: 1 }}>
@@ -464,14 +467,23 @@ function TellenSchakel() {
           een opgave lastig was, de uitslag van een partij (en of er daarna op &lsquo;Wat zag Pip?&rsquo; getikt werd), en speelduur en geoefende dagen in
           grove klassen. En over Pip: of hij met de ingesproken stem of die van het apparaat
           klonk, of kinderen zijn uitleg uitluisteren (niet per kind), en of het geluid aan of
-          uit werd gezet. En of iemand van een pagina met schaakregels doorklikt naar een les.
+          uit werd gezet. En of iemand van een pagina met schaakregels doorklikt naar een les, en
+          of een diploma gedeeld of bewaard werd.
+          {browserNee && (
+            <>
+              <br />
+              <strong>Je browser vraagt om niet gevolgd te worden.</strong> Daarom telt
+              Schaakmaatje op dit apparaat niet mee, wat hier ook staat.
+            </>
+          )}
         </small>
       </span>
       <input
         type="checkbox"
         aria-label="Anoniem meetellen"
         aria-describedby="uitleg-tellen"
-        checked={aan}
+        checked={aan && !browserNee}
+        disabled={browserNee}
         onChange={(e) => {
           zetTellen(e.target.checked)
           setAan(e.target.checked)

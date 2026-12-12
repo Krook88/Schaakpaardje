@@ -73,6 +73,7 @@ function pagina(string $titel, string $inhoud): void
         . '.s-as{stroke:var(--zacht);stroke-width:1}.s-raster{stroke:var(--rand);stroke-width:1}'
         . '.s-tekst{fill:var(--zacht);font-size:11px}.s-waarde{fill:var(--tekst);font-size:11px;font-weight:600}'
         . '.s-lijn{fill:none;stroke:var(--groen);stroke-width:2;stroke-linejoin:round}'
+        . '.s-versie{stroke:var(--accent);stroke-width:2;stroke-dasharray:3 3}'
         . '.s-stip{fill:var(--groen);stroke:var(--kaart);stroke-width:2}.s-dag:hover .s-stip{fill:var(--accent)}'
         . 'details{margin-top:12px}summary{cursor:pointer}'
         . 'ol.bevindingen{margin:0;padding-left:1.4em}ol.bevindingen li{margin:0 0 12px;line-height:1.45;max-width:75ch}'
@@ -168,6 +169,8 @@ $leeg = ['bezoek' => 0, 'terug' => 0, 'begonnen' => 0, 'speelde' => 0, 'af' => 0
 // Eén moment voor de hele pagina: anders schuift de grens over middernacht UTC heen.
 $nu = time();
 $start = gmdate('Y-m-d', $nu - ($periode - 1) * 86400);
+/** Wanneer er een nieuwe versie online kwam (zie noteerVersie in opslag.php). */
+$versies = versies();
 /**
  * Pijltjes alleen als de vorige periode helemaal na de opschoning valt: anders telt hij
  * maar een paar dagen mee en staat er "↑ 650%" (codebase, 65e review).
@@ -214,7 +217,7 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
             // Waar komt een nieuw apparaat binnen? Het pad van het eerste scherm, in groepen.
             if ($k === 'nog niet') {
                 $p = $r['p'] ?? '';
-                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen|scholen|artikelen)/#', $p, $m) ? $m[1] : 'overig');
+                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen|scholen|artikelen|diploma)/#', $p, $m) ? $m[1] : 'overig');
                 $binnenkomst[$groep] = ($binnenkomst[$groep] ?? 0) + 1;
             }
             break;
@@ -398,7 +401,7 @@ function top(string $titel, array $tellen, int $hoeveel, string $leeg): string
  * een dag beweegt, ziet datum en aantal: het hele dagvak is het raakvlak, niet alleen
  * de staaf, want een dag met 1 bezoek is anders bijna niet te raken.
  */
-function staven(string $titel, array $reeks): string
+function staven(string $titel, array $reeks, array $versies = []): string
 {
     // Ongeveer op ware grootte (een kolom is zo'n 300 px), anders krimpt de tekst mee.
     $b = 320;
@@ -422,6 +425,16 @@ function staven(string $titel, array $reeks): string
             . '</g>';
         $i++;
     }
+    // Een streepje op de dag dat er een nieuwe versie online kwam.
+    $i = 0;
+    foreach ($reeks as $dag => $_) {
+        if (isset($versies[$dag])) {
+            $x = round($i * $vak, 1);
+            $svg .= '<g class="s-dag"><title>' . e($dag) . ': nieuwe versie online</title>'
+                . '<line class="s-versie" x1="' . $x . '" x2="' . $x . '" y1="' . $boven . '" y2="' . ($hoog - $onder) . '"/></g>';
+        }
+        $i++;
+    }
     $dagenLijst = array_keys($reeks);
     $svg .= '<line class="s-as" x1="0" x2="' . $b . '" y1="' . ($hoog - $onder) . '" y2="' . ($hoog - $onder) . '"/>'
         . '<text class="s-tekst" x="0" y="' . ($hoog - 4) . '">' . e(substr((string) reset($dagenLijst), 5)) . '</text>'
@@ -436,7 +449,7 @@ function staven(string $titel, array $reeks): string
  * Een percentage per week (of per dag bij 7 dagen) als lijn met punten. Elk punt draagt
  * zijn waarde: het zijn er hooguit dertien, en het getal is waar het om gaat.
  */
-function lijn(string $titel, array $punten, string $uitleg): string
+function lijn(string $titel, array $punten, string $uitleg, array $versies = []): string
 {
     $b = 320;
     $hoog = 150;
@@ -462,6 +475,12 @@ function lijn(string $titel, array $punten, string $uitleg): string
     $i = 0;
     foreach ($punten as $p) {
         $x = round($links + $i * $stap, 1);
+        // Kwam er in deze week (of op deze dag) een nieuwe versie online? Dan een streepje.
+        $nieuw = array_filter(array_keys($versies), function ($d) use ($p) { return $d >= $p['van'] && $d <= $p['tot']; });
+        if ($nieuw) {
+            $svg .= '<g class="s-dag"><title>' . e(implode(', ', $nieuw)) . ': nieuwe versie online</title>'
+                . '<line class="s-versie" x1="' . $x . '" x2="' . $x . '" y1="' . $boven . '" y2="' . ($hoog - $onder) . '"/></g>';
+        }
         if ($p['pct'] !== null) {
             $y = round($yVan($p['pct']), 1);
             $pad .= ($pad === '' ? 'M' : 'L') . $x . ' ' . $y . ' ';
@@ -481,6 +500,15 @@ function lijn(string $titel, array $punten, string $uitleg): string
         . '<svg viewBox="0 0 ' . $b . ' ' . $hoog . '" role="img" aria-label="' . e($titel) . '">' . $svg . '</svg></div>';
 }
 
+/** Onder de lijnen: welke versies er in deze periode online kwamen, in gewone woorden. */
+function versieRegel(array $versies, string $start): string
+{
+    $hier = array_filter(array_keys($versies), function ($d) use ($start) { return $d >= $start; });
+    if (!$hier) return '<p class="zacht" style="margin:10px 0 0">Geen nieuwe versie in deze periode.</p>';
+    return '<p class="zacht" style="margin:10px 0 0">Nieuwe versie online op ' . e(implode(', ', $hier))
+        . '. Kijk vooral naar de week erna: een verandering die dan begint, kan door die versie komen. Bewijs is het niet.</p>';
+}
+
 /** Dagen samenvoegen tot weken (de laatste week eindigt vandaag), of per dag bij 7 dagen. */
 function perStuk(array $dagen, int $periode, string $teller, string $noemer): array
 {
@@ -496,7 +524,7 @@ function perStuk(array $dagen, int $periode, string $teller, string $noemer): ar
         $sleutels = array_keys($stuk);
         sort($sleutels);
         $label = count($sleutels) > 1 ? 'week tot ' . substr(end($sleutels), 5) : substr($sleutels[0], 5);
-        $uit[] = ['label' => $label, 'pct' => $nn >= 5 ? (int) round($t / $nn * 100) : null, 'teller' => $t, 'noemer' => $nn];
+        $uit[] = ['van' => $sleutels[0], 'tot' => end($sleutels), 'label' => $label, 'pct' => $nn >= 5 ? (int) round($t / $nn * 100) : null, 'teller' => $t, 'noemer' => $nn];
     }
     return $uit;
 }
@@ -814,10 +842,10 @@ $kolom = function (string $k) use ($dagen) {
 };
 $h .= hoofdstuk('gaat', '2 · Hoe gaat het?', 'Groeit het gebruik, en wordt de app beter? Kijk vooral naar de percentages: die worden niet vanzelf hoger in een drukke week.');
 $h .= '<section><h2>Verloop per dag</h2><div class="raster">'
-    . staven('Bezoeken', $kolom('bezoek'))
-    . staven('Lessen afgemaakt', $kolom('af'))
-    . staven('Partijen', $kolom('partij'))
-    . staven('Minispelrondjes', $kolom('rondje'))
+    . staven('Bezoeken', $kolom('bezoek'), $versies)
+    . staven('Lessen afgemaakt', $kolom('af'), $versies)
+    . staven('Partijen', $kolom('partij'), $versies)
+    . staven('Minispelrondjes', $kolom('rondje'), $versies)
     . '</div>';
 $h .= '<details><summary class="zacht">Als tabel</summary><table>';
 foreach (array_reverse($dagen, true) as $dag => $d) {
@@ -828,11 +856,11 @@ $h .= '</table></details></section>';
 
 $per = $periode <= 7 ? 'per dag' : 'per week';
 $h .= '<section><h2>Wordt het beter? (' . $per . ')</h2><p class="zacht">Percentages, zodat een drukke week niet '
-    . 'vanzelf beter lijkt. Een punt verschijnt pas vanaf 5 metingen.</p><div class="raster">'
-    . lijn('Lessen afgemaakt', perStuk($dagen, $periode, 'afGemeten', 'speelde'), 'Van de gespeelde lessen, hoeveel er af kwamen.')
-    . lijn('Komt terug', perStuk($dagen, $periode, 'terug', 'bezoek'), 'Bezoeken van een apparaat waarop al op 2 of meer dagen geoefend is.')
-    . lijn('Speelt 5 minuten of langer', perStuk($dagen, $periode, 'lang', 'stukken'), 'Van de speelstukken, hoeveel 5 minuten of langer duurden.')
-    . '</div></section>';
+    . 'vanzelf beter lijkt. Een punt verschijnt pas vanaf 5 metingen. Een stippellijn is een nieuwe versie van de app.</p><div class="raster">'
+    . lijn('Lessen afgemaakt', perStuk($dagen, $periode, 'afGemeten', 'speelde'), 'Van de gespeelde lessen, hoeveel er af kwamen.', $versies)
+    . lijn('Komt terug', perStuk($dagen, $periode, 'terug', 'bezoek'), 'Bezoeken van een apparaat waarop al op 2 of meer dagen geoefend is.', $versies)
+    . lijn('Speelt 5 minuten of langer', perStuk($dagen, $periode, 'lang', 'stukken'), 'Van de speelstukken, hoeveel 5 minuten of langer duurden.', $versies)
+    . '</div>' . versieRegel($versies, $start) . '</section>';
 
 $h .= hoofdstuk('afhaken', '3 · Waar haken ze af?', 'Van binnenkomst tot de laatste opgave: waar gaan kinderen weg, en waar lopen ze vast?');
 // De trechter: van een nieuw apparaat naar de eerste les, af, en een profiel. Zonder ID's

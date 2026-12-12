@@ -68,6 +68,18 @@ describe('anoniem tellen', () => {
     expect(verstuurd).toHaveLength(1)
   })
 
+  it('als de browser om niet volgen vraagt (Global Privacy Control), gaat er niets weg', () => {
+    zetSite('schaakmaatje.nl')
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/134', globalPrivacyControl: true })
+    zetTellen(true)
+    tel('Bezoek', { geoefend: 'nog niet' })
+    telScherm()
+    expect(verstuurd).toHaveLength(0)
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/134', globalPrivacyControl: false })
+    tel('Bezoek', { geoefend: 'nog niet' })
+    expect(verstuurd).toHaveLength(1)
+  })
+
   it('als een ouder het uitzet, gaat er niets weg; weer aan, dan wel', () => {
     zetSite('schaakmaatje.nl')
     zetTellen(false)
