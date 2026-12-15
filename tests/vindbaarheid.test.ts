@@ -9,7 +9,7 @@ import { SCHAAKREGELS } from '@/content/schaakregels'
 import { MINISPELLEN } from '@/play/minispellen'
 import { VOET_LINKS } from '@/ui/Voet'
 import { allePaginas } from '@/vindbaar'
-import { gegevensFouten, lesbriefVingerafdruk, placeholderPaginas } from '../scripts/hosting-klaar'
+import { CACHE_REGEL, cacheNaam, gegevensFouten, lesbriefVingerafdruk, placeholderPaginas } from '../scripts/hosting-klaar'
 import { vierStappen } from '@/lesson/fasen'
 
 /** Fase 3 van december 2026: vindbaarheid en scholen. */
@@ -120,10 +120,27 @@ describe('scholen', () => {
     expect(readFileSync('src/app/ouders/page.tsx', 'utf8')).toContain("'Ontdekker · 6-7'")
   })
 
-  it('het dashboard deelt binnenkomst op /scholen/, een artikel en een gedeeld diploma in een eigen groep in', () => {
+  it('het dashboard deelt binnenkomst op /scholen/, een artikel en de vertrouwenspagina\'s in een eigen groep in', () => {
     const php = readFileSync('public/teller/dashboard.php', 'utf8')
     const groepen = php.match(/preg_match\('#\^\/\(([^)]+)\)/)![1].split('|')
-    expect(groepen).toEqual(expect.arrayContaining(['scholen', 'artikelen', 'diploma']))
+    expect(groepen).toEqual(expect.arrayContaining(['scholen', 'artikelen', 'privacy', 'over-schaakmaatje', 'contact']))
+    // Geen groep "diploma": een gedeeld diploma linkt naar de startpagina, dus die bleef leeg (76e review).
+    expect(groepen).not.toContain('diploma')
+  })
+
+  it('de teller herkent de versienaam die de build in sw.js zet', () => {
+    // Anders verdwijnen de streepjes op het dashboard zonder dat iets faalt (76e review).
+    const php = readFileSync('public/teller/opslag.php', 'utf8')
+    const regel = php.match(/preg_match\("#(const CACHE = [^#]+)#"/)![1]
+    const herkent = new RegExp(regel)
+    const naam = cacheNaam(new Date('2026-12-15T09:05:00Z'))
+    expect(naam).toBe('schaakmaatje-2026-12-15-0905')
+    expect(herkent.exec(`const CACHE = '${naam}'`)?.[1]).toBe(naam)
+    // De echte sw.js: de regel die de build stempelt bestaat, en staat in het stuk dat de teller leest.
+    const sw = readFileSync('public/sw.js', 'utf8')
+    expect(CACHE_REGEL.test(sw)).toBe(true)
+    expect(Buffer.from(sw).subarray(0, 4096).toString()).toMatch(CACHE_REGEL)
+    expect(php).toContain('file_get_contents($sw, false, null, 0, 4096)')
   })
 
   it('staat in de sitemap en in de voet', () => {

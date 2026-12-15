@@ -54,4 +54,63 @@ de nieuwe diplomagroep meet niets (B1).
 
 ## Afhandeling
 
-Volgt na akkoord van Kaj.
+Kaj koos: de diplomagroep weg (geen aparte deelpagina), en fase 1 tot 4 in één keer
+publiceren. Alles hieronder is gedaan, behalve waar een reden staat.
+
+### Belangrijk
+
+- **B1** Gedaan. De groep "diploma" is weg. Onder de binnenkomst staat nu dat gedeelde links
+  op de startpagina binnenkomen, en waar je dan kijkt ("Gedeeld", de verwijzers). Een test
+  houdt de groep eruit.
+- **B2** Gedaan. Per dag telt het dashboard bezoeken van nieuwe apparaten en lessen die daar
+  geopend werden, uit 'Bezoek' en 'Les begonnen' (geen nieuwe telling). Nieuw: de lijn
+  "Nieuw apparaat opent een les" in "Wordt het beter?" en het kerncijfer met pijltje in
+  "In het kort". Hooguit 100%, want één bezoek kan meer lessen openen; dat staat erbij.
+  "Sneller" in tikken of seconden is zonder nieuwe telling niet te meten: het percentage
+  is de maat.
+- **B3** Gedaan. "Komt terug" deelt nu door bezoeken van apparaten waarop al geoefend is,
+  en het kerncijfer noemt het aantal terugkerende bezoeken erbij.
+- **B4** Gedaan. Onder de lijnen staat een uitklapblok "Wat zegt dit over de fasen van
+  december 2026?", met per fase de rijen die erbij horen. Plus een zin dat browsers met
+  Global Privacy Control vanaf de eerste versie na 12 december niet meer meetellen.
+  Gefaseerd publiceren: niet gedaan, Kaj publiceert alles samen.
+- **B5** Gedaan. Een rand in de kaartkleur om de percentages, en de streep iets lichter.
+- **B6** Gedaan. `cacheNaam()` en `CACHE_REGEL` staan nu in `hosting-klaar.ts`. Een test haalt
+  de naam van de build door de regel van de teller, en controleert dat de regel in de echte
+  `public/sw.js` binnen de eerste 4096 bytes staat.
+- **B7** Gedaan. De oude vorm van 'Les begonnen' wordt weer aangenomen, tot en met
+  `OUDE_LES_TOT` (31 december 2026). Daarna weigert de teller hem vanzelf; de test kijkt
+  naar de datum.
+
+### Klein
+
+1. Gedaan: twee zinnen bij de versieregel (een juistere les mag "afgemaakt" laten dalen,
+   en een andere mix van lessen verschuift het getal ook).
+2. Niet gedaan. Een naam per release vraagt bij elke upload handwerk dat vergeten wordt.
+   De datum plus de uitleg per fase is genoeg zolang er niet veel releases zijn.
+3. Gedaan: /privacy/, /over-schaakmaatje/ en /contact/ zijn eigen groepen bij binnenkomst.
+4. Gedaan: "standaard in Brave en DuckDuckGo, in Firefox als je hem aanzet", "in deze
+   browser", en dat contactformulier en live spelen gewoon werken.
+5. Gedaan: uitleg bij "Verloop per dag"; de streep is niet meer te raken, de dag of het
+   punt eronder zegt "nieuwe versie online"; hover kleurt de balk in de tekstkleur, niet in
+   de kleur van de streep.
+6. Gedaan: data als "8 dec 2026", die niet afbreken.
+7. Gedaan: `minmax(min(280px,100%),1fr)`.
+8. Gedaan: de uitleg staat direct onder "Anoniem meetellen", begint met "Uit:", en "wat
+   hier ook staat" is weg.
+9. Gedaan in woorden ("Uit: ..."). Het vakje zelf heb ik niet anders gekleurd: een
+   uitgeschakeld vakje tekent de browser zelf, en doorzichtiger maken maakt het lichter.
+10. Gedaan: "wat er op het ouderscherm ook is ingesteld".
+11. Commentaar erbij dat een dubbele regel onschuldig is; het bestand helemaal lezen kost
+    niets (één regel per uitrol).
+12. Niet gedaan. De datum uit de versienaam is de dag van de build, en die kan dagen voor
+    het uploaden liggen. De eerste telling na de upload zit hooguit een nacht ernaast.
+13. Gedaan: de dashboardtest schrijft zijn eigen versieregel.
+14. Gedaan: `checked={aan}`, met een commentaar dat `tellenAan()` het signaal meeneemt.
+
+### Gecontroleerd
+
+- `npm run check`: groen, 809 tests, met de PHP-tests van de teller.
+- Dashboard met verzonnen gegevens bekeken op 390 px: geen horizontaal scrollen, de
+  percentages leesbaar door de streep heen, de nieuwe lijn en het uitklapblok staan erin.
+- Doorloop op de conceptbuild: zie de commit.

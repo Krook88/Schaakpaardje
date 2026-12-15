@@ -2024,7 +2024,7 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
     const schakel = p.getByRole('checkbox', { name: 'Anoniem meetellen' })
     const aan = await schakel.isChecked().catch(() => null)
     const bedienbaar = await schakel.isEnabled().catch(() => null)
-    const uitleg = (await p.getByText('Je browser vraagt om niet gevolgd te worden.').count()) > 0
+    const uitleg = (await p.getByText(/je browser vraagt om niet gevolgd te worden/i).count()) > 0
     meld(
       gpc ? 'ouderscherm: browser vraagt om niet volgen, schakelaar uit en uitgelegd' : 'ouderscherm: zonder dat signaal staat meetellen aan en is het te bedienen',
       gpc ? aan === false && bedienbaar === false && uitleg : aan === true && bedienbaar === true && !uitleg,

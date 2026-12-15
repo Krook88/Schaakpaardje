@@ -457,6 +457,18 @@ function TellenSchakel() {
     <label className="row" style={{ justifyContent: 'space-between', gap: 16 }}>
       <span style={{ flex: 1 }}>
         Anoniem meetellen
+        {/* Direct onder de kop, niet onderaan de lange opsomming: daar stond hij op 320 px
+            een half scherm van het vakje af. En "Uit" in woorden: het uitgeschakelde vakje is
+            in het lichte thema bijna niet te zien (76e review). */}
+        {browserNee && (
+          <>
+            <br />
+            <strong>
+              Uit: je browser vraagt om niet gevolgd te worden. Daarom telt Schaakmaatje in deze
+              browser niet mee.
+            </strong>
+          </>
+        )}
         <br />
         <small className="muted" id="uitleg-tellen">
           <strong>Niets over je kind:</strong> geen naam, leeftijd, cookie of ID. Elke telling
@@ -469,20 +481,14 @@ function TellenSchakel() {
           klonk, of kinderen zijn uitleg uitluisteren (niet per kind), en of het geluid aan of
           uit werd gezet. En of iemand van een pagina met schaakregels doorklikt naar een les, en
           of een diploma gedeeld of bewaard werd.
-          {browserNee && (
-            <>
-              <br />
-              <strong>Je browser vraagt om niet gevolgd te worden.</strong> Daarom telt
-              Schaakmaatje op dit apparaat niet mee, wat hier ook staat.
-            </>
-          )}
         </small>
       </span>
       <input
         type="checkbox"
         aria-label="Anoniem meetellen"
         aria-describedby="uitleg-tellen"
-        checked={aan && !browserNee}
+        // tellenAan() neemt het privacysignaal van de browser al mee: `aan` is dan false.
+        checked={aan}
         disabled={browserNee}
         onChange={(e) => {
           zetTellen(e.target.checked)

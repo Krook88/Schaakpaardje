@@ -160,12 +160,13 @@ export default function Privacy() {
           </ul>
           <p>
             De tellingen staan standaard aan. Je zet ze uit op het ouderscherm, bij{' '}
-            <strong>Anoniem meetellen</strong>. Dat geldt dan voor het hele apparaat.
+            <strong>Anoniem meetellen</strong>. Dat geldt dan voor deze browser op het apparaat.
           </p>
           <p>
-            Vraagt je browser om niet gevolgd te worden (de instelling Global Privacy Control,
-            bijvoorbeeld in Firefox, Brave of DuckDuckGo), dan telt Schaakmaatje niet mee. Ook
-            niet als de schakelaar op het ouderscherm aan staat.
+            Vraagt je browser om niet gevolgd te worden (de instelling Global Privacy Control:
+            standaard in Brave en DuckDuckGo, in Firefox als je hem aanzet), dan telt
+            Schaakmaatje in die browser niet mee, wat er op het ouderscherm ook is ingesteld.
+            Het contactformulier en live spelen werken dan gewoon: dat is geen meten.
           </p>
         </div>
       </section>

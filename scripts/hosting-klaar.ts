@@ -411,14 +411,27 @@ function controleerSitemap() {
  * Een taak die de mens bij elke uitrol moet onthouden, is een taak die vergeten wordt.
  * Dus doet het bouwscript het nu.
  */
+/**
+ * De versienaam van een build: de datum plus het tijdstip. Twee zips op dezelfde dag zijn
+ * eerder regel dan uitzondering geweest, en dan moet de naam alsnog verschillen.
+ *
+ * Let op: de teller leest deze naam uit sw.js om op het dashboard een streepje te zetten
+ * bij elke nieuwe versie (`huidigeVersie()` in public/teller/opslag.php). Verander je de
+ * vorm, verander hem daar ook; tests/vindbaarheid.test.ts houdt ze gelijk.
+ */
+export function cacheNaam(d = new Date()): string {
+  return `schaakmaatje-${d.toISOString().slice(0, 16).replace('T', '-').replace(':', '')}`
+}
+
+/** De regel in sw.js die de build stempelt. */
+export const CACHE_REGEL = /const CACHE = '[^']*'/
+
 function stempelDeCacheversie() {
   const pad = join(UIT, 'sw.js')
   if (!existsSync(pad)) return
   const inhoud = readFileSync(pad, 'utf8')
-  // De datum plus het tijdstip: twee zips op dezelfde dag zijn eerder regel dan
-  // uitzondering geweest, en dan moet de naam alsnog verschillen.
-  const nu = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '')
-  const uit = inhoud.replace(/const CACHE = '[^']*'/, `const CACHE = 'schaakmaatje-${nu}'`)
+  const nu = cacheNaam().slice('schaakmaatje-'.length)
+  const uit = inhoud.replace(CACHE_REGEL, `const CACHE = 'schaakmaatje-${nu}'`)
   if (uit === inhoud) {
     console.error('Hosting-klaar: geen CACHE-regel gevonden in sw.js. Is hij hernoemd?')
     process.exit(1)
