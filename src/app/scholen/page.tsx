@@ -98,6 +98,7 @@ export default function Scholen() {
               fout kost niets; Pip geeft een tip en het kind probeert het nog eens. Wie een wereld af
               heeft, krijgt een diploma om te printen.
             </p>
+            {tonen(SCHOLEN.kerndoelen) && <p>{SCHOLEN.kerndoelen}</p>}
             <div className={s.knoppen} style={{ marginTop: 0 }}>
               <Link href="/lessen/" className="btn">
                 Alle lessen op een rij
@@ -139,10 +140,18 @@ export default function Scholen() {
               Op het ouderscherm stel je per kind de leeftijd in: Pip (3 tot 5), Ontdekker (6 en 7) of
               Schaker (8 tot 10). Dat bepaalt waar een kind mag beginnen en hoe Pip praat.
             </p>
-            {tonen(SCHOLEN.lesduur) && <p>{SCHOLEN.lesduur}</p>}
-            {tonen(SCHOLEN.kerndoelen) && <p>{SCHOLEN.kerndoelen}</p>}
           </div>
         </section>
+
+        {/* Eigen kop, zodat een leerkracht het vindt (layoutreview december 2026). */}
+        {tonen(SCHOLEN.lesduur) && (
+          <section>
+            <StukKop stuk="♖">Hoe lang duurt een schaakmoment?</StukKop>
+            <div className={s.tekst}>
+              <p>{SCHOLEN.lesduur}</p>
+            </div>
+          </section>
+        )}
 
         <section>
           <StukKop stuk="♗">De lesbrief</StukKop>

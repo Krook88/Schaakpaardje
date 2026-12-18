@@ -10,6 +10,7 @@ import { ORGANISATIE, SITE, deelkaart, kruimels } from '@/seo'
 import { Gegevens } from '@/ui/Gegevens'
 import { Voet } from '@/ui/Voet'
 import { StukKop } from '@/ui/StukKop'
+import { allePaginas } from '@/vindbaar'
 import s from '../../over/Over.module.css'
 
 /**
@@ -22,6 +23,17 @@ import s from '../../over/Over.module.css'
  */
 
 type Props = { params: Promise<{ slug: string }> }
+
+/** Een alinea, met een vette aanloop als hij met **zo** begint (layoutreview december 2026). */
+function Alinea({ tekst }: { tekst: string }) {
+  const m = /^\*\*(.+?)\*\*\s*(.*)$/s.exec(tekst)
+  if (!m) return <p>{tekst}</p>
+  return (
+    <p>
+      <strong>{m[1]}</strong> {m[2]}
+    </p>
+  )
+}
 
 export function generateStaticParams() {
   return ARTIKELEN.map((a) => ({ slug: a.slug }))
@@ -89,6 +101,8 @@ export default async function ArtikelPagina({ params }: Props) {
 
   const lessen = a.lessen.map((id) => ALLE_LESSEN.find((l) => l.id === id)).filter((l) => l !== undefined)
   const regels = a.regels.map((slug) => SCHAAKREGELS.find((o) => o.slug === slug)).filter((o) => o !== undefined)
+  const paginas = allePaginas()
+  const verder = (a.verder ?? []).map((pad) => paginas.find((v) => v.pad === pad)).filter((v) => v !== undefined)
   const spellen = (a.minispellen ?? []).map((id) => MINISPELLEN.find((m) => m.id === id)).filter((m) => m !== undefined)
 
   const eigenSpelSectie = spellen.length > 0 && !a.secties.some((x) => x.kop === SPELKOP)
@@ -171,7 +185,7 @@ export default async function ArtikelPagina({ params }: Props) {
               <StukKop stuk={STUKKEN[i % STUKKEN.length]}>{sectie.kop}</StukKop>
               <div className={s.tekst}>
                 {sectie.tekst.map((t, j) => (
-                  <p key={j}>{t}</p>
+                  <Alinea key={j} tekst={t} />
                 ))}
               </div>
               {/* De spelletjes uit de app zelf, in de sectie die erover gaat. */}
@@ -216,6 +230,15 @@ export default async function ArtikelPagina({ params }: Props) {
                     ))}
                   </ul>
                 </>
+              )}
+              {verder.length > 0 && (
+                <ul className={s.lijstLinks}>
+                  {verder.map((v) => (
+                    <li key={v.pad}>
+                      <Link href={v.pad}>{v.naam}</Link>
+                    </li>
+                  ))}
+                </ul>
               )}
               <p style={{ margin: 0 }}>
                 Voor school of BSO: <Link href="/scholen/">Schaken op school en de BSO</Link>.

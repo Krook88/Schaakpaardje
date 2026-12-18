@@ -14,6 +14,10 @@
  *   lessen:      les-id's die bij het onderwerp passen (getest: ze bestaan)
  *   regels:      slugs van /schaakregels/ die erbij passen; die pagina's linken terug
  *   minispellen: id's van minispellen; de pagina toont naam en uitleg uit de app zelf
+ *   verder:      paden op de site voor "Verder lezen", zoals /schaakclub/; de naam
+ *                komt uit src/vindbaar.ts (getest: ze bestaan)
+ *   tekst:       een alinea mag beginnen met **een vette aanloop**, voor een lijstje
+ *                spelletjes of tips (layoutreview december 2026)
  *   leeftijd:    het jongste kind voor wie het artikel is. Een test weigert een les,
  *                regel of spel uit een wereld die pas voor oudere kinderen bedoeld is
  *                (`minLeeftijd`), zoals de pion in een artikel over kleuters (75e review).
@@ -37,6 +41,8 @@ export type Artikel = {
   lessen: string[]
   regels: string[]
   minispellen?: string[]
+  /** Extra paden onder "Verder lezen". */
+  verder?: string[]
 }
 
 const P = (wat: string) => `[PLACEHOLDER: ${wat}]`
@@ -52,16 +58,16 @@ export const ARTIKELEN: Artikel[] = [
         kop: 'Kan een kind van 4 al schaken?',
         tekst: [
           'Een kind van 4 speelt nog geen partij. Het kan wel leren hoe het bord eruitziet, dat een toren rechtdoor gaat en een loper schuin. Dat is echt schaken, alleen in kleine stukjes.',
-          'Wat nog niet lukt, is vooruitdenken over wat de ander gaat doen. Dat hoeft ook nog niet. Meer over beginnen met een kind van 3 tot 5 lees je in het artikel over schaken leren met een kleuter.',
+          'Wat nog niet lukt, is vooruitdenken over wat de ander gaat doen. Dat hoeft ook nog niet. Meer over beginnen met een kind van 3 tot 5 lees je in het artikel over schaken leren met een kleuter, onderaan deze pagina.',
         ],
       },
       {
         kop: 'Wat kan een kind van 4, 6 of 8 jaar?',
         tekst: [
-          'Rond 3 tot 5 jaar: het bord, de toren en de loper. Vanaf een jaar of 5 komen de dame en het paard erbij. Het paard is lastig, want dat springt.',
-          'Rond 6 jaar: de koning en de pion, en wat elk stuk waard is. Een kind leert dat je je dame niet zomaar weggeeft.',
-          'Rond 7 jaar: aanvallen, verdedigen en wat schaak is.',
-          'Vanaf ongeveer 8 jaar: mat, rokeren en de eerste echte partijen.',
+          '**Rond 3 tot 5 jaar.** Het bord, de toren en de loper. Vanaf een jaar of 5 komen de dame en het paard erbij. Het paard is lastig, want dat springt.',
+          '**Rond 6 jaar.** De koning en de pion, en wat elk stuk waard is. Een kind leert dat je je dame niet zomaar weggeeft.',
+          '**Rond 7 jaar.** Aanvallen, verdedigen en wat schaak is.',
+          '**Vanaf ongeveer 8 jaar.** Mat, rokeren en de eerste echte partijen.',
           'Dit zijn richtleeftijden, dezelfde die Schaakmaatje aanhoudt. Het ene kind is er eerder aan toe dan het andere, en dat is prima.',
         ],
       },
@@ -75,14 +81,14 @@ export const ARTIKELEN: Artikel[] = [
       {
         kop: 'Zo begin je thuis',
         tekst: [
-          'Begin met één stuk, niet met het hele bord. Zet een toren op een leeg bord en laat je kind ontdekken waar hij heen kan. Zet er een paar pionnen bij die de toren mag pakken. Tien minuten is genoeg.',
+          'Begin met één stuk, niet met het hele bord. Zet een toren op een leeg bord en laat je kind ontdekken waar hij heen kan. Zet er een paar pionnen bij die de toren mag slaan. Tien minuten is genoeg.',
           'In Schaakmaatje gaat het net zo. Pip legt één stuk per keer uit, en je kind oefent tot het zit. Doe de eerste les samen, dan weet je wat je kind leert.',
         ],
       },
       {
         kop: 'En daarna: een schaakclub?',
         tekst: [
-          'Een club is leuk als je kind alle stukken kent en tegen andere kinderen wil spelen. Vraag bij een club in de buurt vanaf welke leeftijd kinderen welkom zijn. Op de site van de schaakbond vind je een club bij jou in de buurt.',
+          'Een club is leuk als je kind alle stukken kent en tegen andere kinderen wil spelen. Vraag bij een club in de buurt vanaf welke leeftijd kinderen welkom zijn. Op de site van de KNSB, de Nederlandse schaakbond, vind je een club bij jou in de buurt.',
         ],
       },
     ],
@@ -91,6 +97,7 @@ export const ARTIKELEN: Artikel[] = [
     datum: '2026-12-18',
     lessen: ['weide-1', 'toren-1'],
     regels: ['schaakbord-opzetten', 'toren'],
+    verder: ['/artikelen/schaken-leren-met-een-kleuter/', '/schaakclub/'],
   },
   {
     slug: 'schaken-leren-met-een-kleuter',
@@ -102,7 +109,7 @@ export const ARTIKELEN: Artikel[] = [
         kop: 'Begin met één stuk',
         tekst: [
           'Een bord met 32 stukken is veel te veel voor een kleuter: zes soorten stukken, elk met eigen regels. Begin daarom met één stuk op een leeg bord.',
-          'De toren is een goede eerste. Hij gaat rechtdoor, vooruit, achteruit of opzij, zo ver als hij wil, tot er iets in de weg staat. Daarna komt de loper, die schuin gaat. Pas als een stuk echt zit, komt het volgende.',
+          'De toren is een goede eerste. Hij gaat rechtdoor, vooruit, achteruit of opzij, zo ver als hij wil, tot er een stuk in de weg staat. Is dat een stuk van de ander, dan mag hij het slaan. Daarna komt de loper, die schuin gaat. Pas als een stuk echt zit, komt het volgende.',
           'Leer je kind ook het bord kennen: de lichte en donkere velden, en dat het bord ligt met een licht veld rechtsonder.',
         ],
       },
@@ -115,25 +122,25 @@ export const ARTIKELEN: Artikel[] = [
       {
         kop: 'Spelletjes in plaats van uitleg',
         tekst: [
-          'Zoek het veld: jij wijst een veld aan, je kind zet er een stuk op. Daarna andersom.',
-          'Torenjacht: zet een toren en een paar pionnen op het bord. De pionnen staan stil. Je kind pakt ze één voor één met de toren. Lukt het in minder zetten?',
-          'Vang de vlag: leg een muntje op een veld en laat je kind er met de loper naartoe lopen. Leg het muntje dan wel op een veld met dezelfde kleur als de loper. Een loper blijft altijd op zijn eigen kleur.',
+          '**Vind het veld.** Jij wijst een veld aan, je kind zet er een stuk op. Daarna andersom.',
+          '**Torenjacht.** Zet een toren en een paar pionnen op het bord. De pionnen staan stil. Je kind slaat ze één voor één met de toren. Lukt het in minder zetten?',
+          '**Vang de vlag.** Leg een muntje op een veld en laat je kind er met de loper naartoe lopen. Leg het muntje dan wel op een veld met dezelfde kleur als de loper. Een loper blijft altijd op zijn eigen kleur.',
         ],
       },
       {
         kop: 'Samen aan een echt bord',
         tekst: [
-          'Een echt bord voelt anders dan een scherm. Pak de stukken samen uit, noem ze bij hun naam en speel de spelletjes van hierboven. Doe het om de beurt: jij een zet, je kind een zet. Zo leert het alvast dat schaken om de beurt gaat.',
+          'Een echt bord voelt anders dan een scherm. Pak de stukken samen uit, noem ze bij hun naam en speel de spelletjes van hierboven. Wissel elkaar af: eerst lost je kind het op, daarna jij. Zo leert het alvast dat schaken om de beurt gaat.',
           'Een hele partij komt pas als alle stukken bekend zijn. Daar is geen haast bij: met één of twee stukken valt al genoeg te ontdekken.',
         ],
       },
       {
         kop: 'Wat je beter niet doet',
         tekst: [
-          'Te veel regels in één keer. Rokeren en en passant komen pas jaren later.',
-          'Elke fout verbeteren. Laat je kind zelf ontdekken dat een toren niet schuin kan. Vraag liever: kan dat?',
-          'Altijd tegen elkaar spelen. Bij een kleuter werkt samen een opdracht doen vaak beter dan winnen of verliezen.',
-          'Doorgaan als de aandacht weg is. Dan is het voor vandaag klaar, en dat is goed.',
+          '**Geef niet te veel regels in één keer.** Rokeren en en passant komen pas jaren later.',
+          '**Verbeter niet elke fout.** Laat je kind zelf ontdekken dat een toren niet schuin kan. Vraag liever: kan dat?',
+          '**Speel niet altijd tegen elkaar.** Bij een kleuter werkt samen een opdracht doen vaak beter dan winnen of verliezen.',
+          '**Ga niet door als de aandacht weg is.** Dan is het voor vandaag klaar, en dat is goed.',
         ],
       },
     ],
@@ -150,7 +157,7 @@ export const ARTIKELEN: Artikel[] = [
     slug: 'schaakspelletjes-groep-3',
     titel: 'Schaakspelletjes voor groep 3',
     omschrijving: 'Schaakspelletjes voor kinderen van 6 en 7, aan een echt bord en in de app. Met een paar stukken leren ze spelenderwijs hoe elk stuk loopt.',
-    intro: 'Kinderen in groep 3 kunnen al heel wat regels onthouden. Toch is een hele partij schaken nog veel. Met spelletjes van een paar stukken leren ze één regel tegelijk, en hebben ze snel succes. Dat werkt thuis en in de klas.',
+    intro: 'Kinderen in groep 3 kunnen al heel wat regels onthouden. Toch is een hele partij schaken nog veel. Met spelletjes met maar één of twee soorten stukken leren ze één regel tegelijk, en hebben ze snel succes. Dat werkt thuis en in de klas.',
     secties: [
       {
         kop: 'Waarom spelletjes werken',
@@ -162,9 +169,9 @@ export const ARTIKELEN: Artikel[] = [
       {
         kop: 'Spelletjes aan een echt bord',
         tekst: [
-          'Pionnenspel: allebei acht pionnen op hun gewone plek, verder niets. Om de beurt een zet, met de gewone pionregels. Wie het eerst een pion aan de overkant heeft, wint. Zo leert een kind dat een pion rechtdoor loopt en schuin slaat.',
-          'Hongerig paardje: zet een paard en een paar pionnen verspreid op het bord. De pionnen doen niets. Het paard moet ze allemaal opeten, met zo min mogelijk sprongen.',
-          'Dame tegen pionnen: het ene kind heeft een dame, het andere acht pionnen op hun gewone plek. De pionnen proberen de overkant te halen, de dame probeert ze allemaal te pakken. Daarna wissel je.',
+          '**Pionnenspel.** Allebei acht pionnen op hun gewone plek, verder niets. Om de beurt een zet, met de gewone pionregels. En passant mag je eerst weglaten. Wie het eerst een pion aan de overkant heeft, wint. Kun je niet meer zetten, of zijn al je pionnen geslagen, dan heb je verloren. Zo leert een kind dat een pion rechtdoor loopt en schuin slaat.',
+          '**Hongerig paardje.** Zet een paard en een paar pionnen zo neer dat het paard steeds met één sprong een pion kan slaan. De pionnen doen niets. Elke sprong moet raak zijn: lukt het om ze allemaal op te eten?',
+          '**Dame tegen pionnen.** Het ene kind heeft een dame op haar eigen plek, het andere de pionnen op hun gewone plek. De pionnen beginnen, en ze mogen de dame ook slaan. Haalt één pion de overkant of wordt de dame geslagen, dan winnen de pionnen. Zijn alle pionnen weg, dan wint de dame. Begin gerust met vier pionnen, en wissel daarna.',
         ],
       },
       {
@@ -188,6 +195,7 @@ export const ARTIKELEN: Artikel[] = [
     lessen: ['toren-1', 'loper-1', 'dame-1', 'paard-1', 'pion-1'],
     regels: ['toren', 'loper', 'dame', 'paard', 'pion'],
     minispellen: ['torenjacht', 'vang-de-vlag', 'dame-doolhof', 'hongerig-paardje', 'pionnenspel'],
+    verder: ['/scholen/lesbrief/'],
   },
 ]
 

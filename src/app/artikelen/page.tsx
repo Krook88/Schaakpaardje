@@ -47,6 +47,12 @@ export default function Artikelen() {
         <section>
           <p className={s.oogje}>Voor ouders</p>
           <h1 style={{ fontSize: 'clamp(1.9rem, 6.2vw, 3rem)', lineHeight: 1.05 }}>{TITEL}</h1>
+          {/* Ook een binnenkomst via Google: de app boven de vouw (conversiereview december 2026). */}
+          <div className={s.knoppen}>
+            <Link href={EERSTE_LES} className="btn">
+              Of probeer meteen de eerste les
+            </Link>
+          </div>
           {lijst.length ? (
             <ul className={s.tegels} style={{ marginTop: 22 }}>
               {lijst.map((a) => (

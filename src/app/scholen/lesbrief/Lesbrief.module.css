@@ -31,8 +31,8 @@
 @media print {
   .scherm { display: none !important; }
   .blad { max-width: none; padding: 0; gap: 14px; color: #000; }
-  .tabel { font-size: 10.5pt; }
-  .tabel th, .tabel td { padding: 5px 6px; border-bottom-color: #bbb; }
+  .tabel { font-size: 10pt; }
+  .tabel th, .tabel td { padding: 3px 6px; border-bottom-color: #bbb; }
   .tabel tr { break-inside: avoid; page-break-inside: avoid; }
   .tabel thead th, .nr, .voetregel { color: #444; }
   .tabel a { text-decoration: none; color: #000; }

@@ -1949,8 +1949,9 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   const knoppenOpPapier = await p.evaluate(() => [...document.querySelectorAll('button, footer, .btn')].filter((e) => e.getBoundingClientRect().height > 0).length)
   await p.emulateMedia({ media: 'screen' })
   meld(
-    'lesbrief: past op het scherm en op hooguit drie A4, zonder knoppen op papier',
-    breed <= 390 && paginas >= 1 && paginas <= 3 && knoppenOpPapier === 0,
+    // Twee A4 sinds de teksten erin staan (december 2026): eerst sloop er een bijna leeg derde blad in.
+    'lesbrief: past op het scherm en op twee A4, zonder knoppen op papier',
+    breed <= 390 && paginas >= 1 && paginas <= 2 && knoppenOpPapier === 0,
     `breedte ${breed}, ${paginas} pagina's, ${knoppenOpPapier} knoppen of voet op papier`,
   )
 

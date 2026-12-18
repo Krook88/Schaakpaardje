@@ -43,7 +43,14 @@ describe('artikelen', () => {
       for (const id of a.lessen) expect(ALLE_LESSEN.some((l) => l.id === id), `${a.slug}: les ${id}`).toBe(true)
       for (const slug of a.regels) expect(SCHAAKREGELS.some((o) => o.slug === slug), `${a.slug}: regel ${slug}`).toBe(true)
       for (const id of a.minispellen ?? []) expect(MINISPELLEN.some((m) => m.id === id), `${a.slug}: spel ${id}`).toBe(true)
+      for (const pad of a.verder ?? []) expect(allePaginas().some((v) => v.pad === pad), `${a.slug}: verder ${pad}`).toBe(true)
     }
+  })
+
+  it('een vette aanloop is netjes afgesloten', () => {
+    // Een vergeten ** staat anders als sterretjes op de pagina.
+    for (const a of ARTIKELEN)
+      for (const t of a.secties.flatMap((x) => x.tekst)) expect((t.match(/\*\*/g) ?? []).length % 2, `${a.slug}: ${t}`).toBe(0)
   })
 
   it('er is er altijd minstens één, anders breekt de build', () => {
