@@ -2,9 +2,9 @@
  * Artikelen voor ouders en leerkrachten (fase 3, december 2026). Data, net als de lessen:
  * een nieuw artikel is een nieuw blok hieronder, de pagina doet de rest.
  *
- * De tekst levert Kaj. De tussenkoppen hieronder zijn een voorstel (de vragen die een
- * ouder stelt); de tekst eronder is een placeholder. Zolang een artikel ergens een
- * placeholder heeft of nog geen datum, is het niet klaar:
+ * De tekst is op verzoek van Kaj opgesteld (december 2026). De tussenkoppen zijn de
+ * vragen die een ouder stelt. Zolang een artikel ergens een placeholder heeft of nog
+ * geen datum, is het niet klaar:
  *   - in een gewone build staat er alleen "komt binnenkort", op noindex;
  *   - het staat niet in de sitemap, niet in /artikelen/ en nergens gelinkt;
  *   - in de conceptbuild (`npm run check`) zie je het hele artikel met placeholders.
@@ -45,42 +45,101 @@ export const ARTIKELEN: Artikel[] = [
   {
     slug: 'vanaf-welke-leeftijd-schaken',
     titel: 'Vanaf welke leeftijd kan een kind schaken?',
-    omschrijving: P('één zin voor Google, hooguit 155 tekens, over de leeftijd waarop een kind kan beginnen met schaken'),
-    intro: P('de eerste alinea: het korte antwoord op de vraag'),
+    omschrijving: 'Kan je kind al schaken? Vanaf een jaar of 3 leert een kind de eerste stukken. Zo weet je wat je per leeftijd kunt verwachten.',
+    intro: 'Eerder dan je denkt, als je klein begint. Een kind van 3 kan leren hoe een toren loopt. Een hele partij met alle regels komt later, meestal rond 8 jaar. Daartussen ligt een lange en leuke weg, met één stuk per keer.',
     secties: [
-      { kop: 'Kan een kind van 4 al schaken?', tekst: [P('kort wat een kind van 3 tot 5 al kan leren, en wat nog niet; verwijs voor meer naar het artikel over kleuters')] },
+      {
+        kop: 'Kan een kind van 4 al schaken?',
+        tekst: [
+          'Een kind van 4 speelt nog geen partij. Het kan wel leren hoe het bord eruitziet, dat een toren rechtdoor gaat en een loper schuin. Dat is echt schaken, alleen in kleine stukjes.',
+          'Wat nog niet lukt, is vooruitdenken over wat de ander gaat doen. Dat hoeft ook nog niet. Meer over beginnen met een kind van 3 tot 5 lees je in het artikel over schaken leren met een kleuter.',
+        ],
+      },
       {
         kop: 'Wat kan een kind van 4, 6 of 8 jaar?',
-        tekst: [P('wat je ongeveer per leeftijd kunt verwachten; houd de volgorde van de app aan: eerst de stukken, schaak vanaf ongeveer 7, mat vanaf ongeveer 8 (zie de lesbrief)')],
+        tekst: [
+          'Rond 3 tot 5 jaar: het bord, de toren en de loper. Vanaf een jaar of 5 komen de dame en het paard erbij. Het paard is lastig, want dat springt.',
+          'Rond 6 jaar: de koning en de pion, en wat elk stuk waard is. Een kind leert dat je je dame niet zomaar weggeeft.',
+          'Rond 7 jaar: aanvallen, verdedigen en wat schaak is.',
+          'Vanaf ongeveer 8 jaar: mat, rokeren en de eerste echte partijen.',
+          'Dit zijn richtleeftijden, dezelfde die Schaakmaatje aanhoudt. Het ene kind is er eerder aan toe dan het andere, en dat is prima.',
+        ],
       },
-      { kop: 'Hoe merk je dat je kind eraan toe is?', tekst: [P('de tekenen dat een kind er zin in heeft')] },
-      { kop: 'Zo begin je thuis', tekst: [P('de eerste stappen thuis, aan een echt bord of in de app')] },
-      { kop: 'En daarna: een schaakclub?', tekst: [P('wanneer een club de volgende stap is')] },
+      {
+        kop: 'Hoe merk je dat je kind eraan toe is?',
+        tekst: [
+          'Je kind wil weten wat die torentjes en paardjes zijn. Het blijft een paar minuten bij één spelletje. En het vindt het leuk om een regel te leren en die zelf toe te passen, zoals “de toren gaat rechtdoor”.',
+          'Zie je dat nog niet? Wacht dan een paar maanden en probeer het opnieuw. Er is geen haast.',
+        ],
+      },
+      {
+        kop: 'Zo begin je thuis',
+        tekst: [
+          'Begin met één stuk, niet met het hele bord. Zet een toren op een leeg bord en laat je kind ontdekken waar hij heen kan. Zet er een paar pionnen bij die de toren mag pakken. Tien minuten is genoeg.',
+          'In Schaakmaatje gaat het net zo. Pip legt één stuk per keer uit, en je kind oefent tot het zit. Doe de eerste les samen, dan weet je wat je kind leert.',
+        ],
+      },
+      {
+        kop: 'En daarna: een schaakclub?',
+        tekst: [
+          'Een club is leuk als je kind alle stukken kent en tegen andere kinderen wil spelen. Vraag bij een club in de buurt vanaf welke leeftijd kinderen welkom zijn. Op de site van de schaakbond vind je een club bij jou in de buurt.',
+        ],
+      },
     ],
     voor: 'Voor ouders',
     leeftijd: 3,
-    datum: '',
+    datum: '2026-12-18',
     lessen: ['weide-1', 'toren-1'],
     regels: ['schaakbord-opzetten', 'toren'],
   },
   {
     slug: 'schaken-leren-met-een-kleuter',
     titel: 'Schaken leren met een kleuter',
-    omschrijving: P('één zin voor Google, hooguit 155 tekens, over schaken leren met een kind van 3 tot 5'),
-    intro: P('de eerste alinea: waarom het kan, en hoe je het leuk houdt'),
+    omschrijving: 'Schaken met een kind van 3 tot 5? Dat kan, als je klein begint: één stuk, korte spelletjes en veel samen doen. Zo pak je het aan.',
+    intro: 'Een kleuter kan best met schaken beginnen. Niet met een hele partij, wel met één stuk tegelijk. Het geheim is dat het een spelletje blijft. Kleuters leren door te doen, niet door naar uitleg te luisteren.',
     secties: [
-      { kop: 'Begin met één stuk', tekst: [P('waarom je niet met alle stukken tegelijk begint')] },
-      { kop: 'Kort en vaak', tekst: [P('hoe lang en hoe vaak je oefent met een kleuter')] },
-      { kop: 'Spelletjes in plaats van uitleg', tekst: [P('voorbeelden van spelletjes met een paar stukken')] },
+      {
+        kop: 'Begin met één stuk',
+        tekst: [
+          'Een bord met 32 stukken is veel te veel voor een kleuter: zes soorten stukken, elk met eigen regels. Begin daarom met één stuk op een leeg bord.',
+          'De toren is een goede eerste. Hij gaat rechtdoor, vooruit, achteruit of opzij, zo ver als hij wil, tot er iets in de weg staat. Daarna komt de loper, die schuin gaat. Pas als een stuk echt zit, komt het volgende.',
+          'Leer je kind ook het bord kennen: de lichte en donkere velden, en dat het bord ligt met een licht veld rechtsonder.',
+        ],
+      },
+      {
+        kop: 'Kort en vaak',
+        tekst: [
+          'Vijf tot tien minuten is genoeg voor een kleuter. Liever vaak even dan één keer per week een half uur. Stop als je kind nog zin heeft. Dan wil het de volgende keer weer.',
+        ],
+      },
+      {
+        kop: 'Spelletjes in plaats van uitleg',
+        tekst: [
+          'Zoek het veld: jij wijst een veld aan, je kind zet er een stuk op. Daarna andersom.',
+          'Torenjacht: zet een toren en een paar pionnen op het bord. De pionnen staan stil. Je kind pakt ze één voor één met de toren. Lukt het in minder zetten?',
+          'Vang de vlag: leg een muntje op een veld en laat je kind er met de loper naartoe lopen. Leg het muntje dan wel op een veld met dezelfde kleur als de loper. Een loper blijft altijd op zijn eigen kleur.',
+        ],
+      },
       {
         kop: 'Samen aan een echt bord',
-        tekst: [P('hoe je samen speelt met een paar stukken, zoals torenjacht aan een echt bord; een hele partij komt pas als alle stukken bekend zijn')],
+        tekst: [
+          'Een echt bord voelt anders dan een scherm. Pak de stukken samen uit, noem ze bij hun naam en speel de spelletjes van hierboven. Doe het om de beurt: jij een zet, je kind een zet. Zo leert het alvast dat schaken om de beurt gaat.',
+          'Een hele partij komt pas als alle stukken bekend zijn. Daar is geen haast bij: met één of twee stukken valt al genoeg te ontdekken.',
+        ],
       },
-      { kop: 'Wat je beter niet doet', tekst: [P('valkuilen, bijvoorbeeld te veel regels in één keer')] },
+      {
+        kop: 'Wat je beter niet doet',
+        tekst: [
+          'Te veel regels in één keer. Rokeren en en passant komen pas jaren later.',
+          'Elke fout verbeteren. Laat je kind zelf ontdekken dat een toren niet schuin kan. Vraag liever: kan dat?',
+          'Altijd tegen elkaar spelen. Bij een kleuter werkt samen een opdracht doen vaak beter dan winnen of verliezen.',
+          'Doorgaan als de aandacht weg is. Dan is het voor vandaag klaar, en dat is goed.',
+        ],
+      },
     ],
     voor: 'Voor ouders',
     leeftijd: 3,
-    datum: '',
+    datum: '2026-12-18',
     // Weide, toren en loper: precies wat de app een kleuter geeft. Niet de pion: die
     // heeft de meeste regels en komt in wereld 6 (75e review).
     lessen: ['weide-1', 'weide-2', 'toren-1', 'loper-1'],
@@ -90,17 +149,41 @@ export const ARTIKELEN: Artikel[] = [
   {
     slug: 'schaakspelletjes-groep-3',
     titel: 'Schaakspelletjes voor groep 3',
-    omschrijving: P('één zin voor Google, hooguit 155 tekens, over schaakspelletjes voor kinderen in groep 3'),
-    intro: P('de eerste alinea: waarom spelletjes werken voor kinderen van 6 en 7'),
+    omschrijving: 'Schaakspelletjes voor kinderen van 6 en 7, aan een echt bord en in de app. Met een paar stukken leren ze spelenderwijs hoe elk stuk loopt.',
+    intro: 'Kinderen in groep 3 kunnen al heel wat regels onthouden. Toch is een hele partij schaken nog veel. Met spelletjes van een paar stukken leren ze één regel tegelijk, en hebben ze snel succes. Dat werkt thuis en in de klas.',
     secties: [
-      { kop: 'Waarom spelletjes werken', tekst: [P('wat een kind leert van een spelletje met een paar stukken')] },
-      { kop: 'Spelletjes aan een echt bord', tekst: [P('twee of drie spelletjes die je zonder app kunt doen')] },
-      { kop: 'Spelletjes in Schaakmaatje', tekst: [P('een korte inleiding op de spelletjes in de app; de lijst eronder komt uit de app zelf')] },
-      { kop: 'In de klas of op de BSO', tekst: [P('hoe je dit met een groep doet')] },
+      {
+        kop: 'Waarom spelletjes werken',
+        tekst: [
+          'In een spelletje met één of twee soorten stukken gaat het om één ding: hoe loopt de dame, of hoe springt het paard. Een kind doet die beweging tientallen keren, zonder dat het saai wordt.',
+          'Het leert ook vooruitdenken: waar sta ik na deze zet? En een spelletje is kort, dus winnen en verliezen wisselen snel af.',
+        ],
+      },
+      {
+        kop: 'Spelletjes aan een echt bord',
+        tekst: [
+          'Pionnenspel: allebei acht pionnen op hun gewone plek, verder niets. Om de beurt een zet, met de gewone pionregels. Wie het eerst een pion aan de overkant heeft, wint. Zo leert een kind dat een pion rechtdoor loopt en schuin slaat.',
+          'Hongerig paardje: zet een paard en een paar pionnen verspreid op het bord. De pionnen doen niets. Het paard moet ze allemaal opeten, met zo min mogelijk sprongen.',
+          'Dame tegen pionnen: het ene kind heeft een dame, het andere acht pionnen op hun gewone plek. De pionnen proberen de overkant te halen, de dame probeert ze allemaal te pakken. Daarna wissel je.',
+        ],
+      },
+      {
+        kop: 'Spelletjes in Schaakmaatje',
+        tekst: [
+          'In Schaakmaatje hoort bij elk stuk een eigen spelletje, met zes niveaus. Pip leest de opdracht voor, dus ook een kind dat nog niet goed leest kan meedoen. Dit zijn de spelletjes bij de stukken uit dit artikel.',
+        ],
+      },
+      {
+        kop: 'In de klas of op de BSO',
+        tekst: [
+          'Leg op het digibord één stuk uit met een les van Schaakmaatje. Laat de kinderen daarna in tweetallen het spelletje spelen dat erbij hoort, aan een echt bord of op een tablet. Wissel na elk spelletje van kant.',
+          'Op de pagina voor scholen staat een lesbrief met wat er in elke wereld geleerd wordt.',
+        ],
+      },
     ],
     voor: 'Voor ouders en leerkrachten',
     leeftijd: 6,
-    datum: '',
+    datum: '2026-12-18',
     // In de volgorde van de app: toren, loper, dame, paard, pion.
     lessen: ['toren-1', 'loper-1', 'dame-1', 'paard-1', 'pion-1'],
     regels: ['toren', 'loper', 'dame', 'paard', 'pion'],
