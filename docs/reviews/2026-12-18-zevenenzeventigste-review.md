@@ -57,3 +57,17 @@ net als wereld 10.
 - In de gebouwde HTML: vette aanloop als `<strong>`, geen losse `**`.
 
 Niet gecontroleerd: echt printen, VoiceOver, de echte hosting.
+
+## Live zonder de privacygegevens (18 december 2026)
+
+Kaj besloot de site live te zetten voordat de vier privacygegevens ingevuld zijn
+(verantwoordelijke, aanbieder van de mailbox, bewaartermijn van mail, serverlogs van
+TransIP). Die staan nu in `src/content/privacy.ts` en verschijnen, net als bij scholen,
+pas als ze ingevuld zijn. Op /privacy/ staat tot dan geen naam van de verantwoordelijke;
+de AVG vraagt die wel, dus dit is tijdelijk.
+
+Ook gevonden bij het publiceren: de publicatie-workflow uploadde de conceptbuild van
+`npm run check`. Hij bouwt nu daarna de gewone site, die elke placeholder weigert.
+
+Gecontroleerd: `npm run check` groen (810 tests), `npm run build` slaagt zonder
+placeholders, doorloop op de gewone build 112 van de 112.

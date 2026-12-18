@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { TELLING_UITLEG } from '@/content/tellingen'
+import { tonen } from '@/content/invullen'
+import { PRIVACY } from '@/content/privacy'
 import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import { Gegevens } from '@/ui/Gegevens'
 import { BELOFTE, Voet } from '@/ui/Voet'
@@ -53,7 +55,7 @@ const NAAR_SERVER: [string, string, string, string][] = [
     'Een bericht via het contactformulier',
     'Je bericht, wat voor bericht het is (een fout, een idee, een vraag of iets anders) en, alleen als je antwoord wilt, je e-mailadres.',
     'Op schaakmaatje.nl, en per mail naar info@schaakmaatje.nl',
-    'Op de website tot ongeveer een jaar. In de mailbox: [PLACEHOLDER: hoe lang je mails in de mailbox bewaart]',
+    'Op de website tot ongeveer een jaar' + (tonen(PRIVACY.mailboxBewaren) ? `. In de mailbox: ${PRIVACY.mailboxBewaren}` : ''),
   ],
   [
     'Live spelen met een vriendje',
@@ -176,8 +178,8 @@ export default function Privacy() {
         <div className={s.tekst}>
           <p>
             Een e-mailadres is niet verplicht. Laat je het leeg, dan kan ik niet antwoorden,
-            maar lees ik je bericht wel. Noem liever geen naam van je kind. De mail komt binnen
-            bij [PLACEHOLDER: de aanbieder van de mailbox van info@schaakmaatje.nl].
+            maar lees ik je bericht wel. Noem liever geen naam van je kind.
+            {tonen(PRIVACY.mailboxAanbieder) && <> De mail komt binnen bij {PRIVACY.mailboxAanbieder}.</>}
           </p>
           <p>
             Tegen spam telt de server hoeveel berichten er van één afzender komen. Daarvoor
@@ -221,7 +223,7 @@ export default function Privacy() {
           </p>
           <p>
             Zoals elke website ziet de server van TransIP je IP-adres als je de site opent.
-            [PLACEHOLDER: wat TransIP in haar serverlogboeken bewaart, en hoe lang.]
+            {tonen(PRIVACY.serverlogs) && <> {PRIVACY.serverlogs}</>}
           </p>
           <p>
             Er zijn twee links naar buiten, en die openen alleen als je erop tikt: de
@@ -232,8 +234,8 @@ export default function Privacy() {
             (bunq). Daar gelden hun eigen regels. Er valt in de app niets te kopen.
           </p>
           <p>
-            Verantwoordelijk voor deze site: [PLACEHOLDER: naam en eventueel vestigingsplaats
-            van de maker]. Vragen over privacy, of wil je weten wat er is opgeslagen? Mail naar{' '}
+            {tonen(PRIVACY.verantwoordelijke) && <>Verantwoordelijk voor deze site: {PRIVACY.verantwoordelijke}. </>}
+            Vragen over privacy, of wil je weten wat er is opgeslagen? Mail naar{' '}
             <a href="mailto:info@schaakmaatje.nl">info@schaakmaatje.nl</a> of gebruik de{' '}
             <Link href="/contact/">contactpagina</Link>.
           </p>
