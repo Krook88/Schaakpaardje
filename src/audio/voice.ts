@@ -307,6 +307,15 @@ export function opnameBestand(sleutel: string, regel: unknown): string {
   return typeof bestand === 'string' && /^[\w.-]+\.mp3$/.test(bestand) ? bestand : `${sleutel}.mp3`
 }
 
+/**
+ * Is deze zin in deze stem echt ingesproken? Voor de stemkiezer: het voorbeeld moet in de
+ * gekozen stem klinken, niet in de terugval (79e review).
+ */
+export async function heeftOpname(stem: Stem, tekst: string): Promise<boolean> {
+  const m = await laadManifest(stem)
+  return !!m && zinSleutel(tekst) in m
+}
+
 /** Het mp3-adres van een zin: eerst de gekozen stem, dan de vrouwenstem, anders niets. */
 async function opnameVoor(sleutel: string): Promise<string | null> {
   const volgorde: Stem[] = config.stem === 'pip' ? ['pip'] : [config.stem, 'pip']

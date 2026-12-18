@@ -55,8 +55,6 @@ export function StalScherm() {
       <div className="stack">
         <Pip zegt={zin} stemming={uitgelicht?.bezit || compleet ? 'trots' : 'blij'} klein />
 
-        <StemKiezer />
-
         <div className="card stack" style={{ position: 'relative', overflow: 'hidden' }}>
           {compleet && <Confetti />}
           <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -99,6 +97,8 @@ export function StalScherm() {
             </div>
           </section>
         ))}
+
+        <StemKiezer />
       </div>
     </main>
   )

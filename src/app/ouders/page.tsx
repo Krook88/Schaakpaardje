@@ -2,9 +2,8 @@
 
 import { Maatje } from '@/ui/Maatje'
 import { Beginscherm } from '@/ui/Beginscherm'
-import { useEffect, useRef, useState } from 'react'
-import { setVoiceConfig, speak, stemBeschikbaar } from '@/audio/voice'
-import { PRIJS } from '@/content/voice'
+import { useRef, useState } from 'react'
+import { useStemKeuze } from '@/progress/stemKeuze'
 import { WereldWapen } from '@/ui/beelden'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -89,17 +88,8 @@ function OuderPaneel() {
   const gespeeld = useGespeeld()
   const oefendagen = useOefendagen()
   const laatst = useLaatstGeoefend()
-  // De mannenstem pas aanbieden als er iets van ingesproken is: anders kiest een ouder
-  // hem en hoort er niets van.
-  const [berendKlaar, setBerendKlaar] = useState(false)
-  const VOORPROEF = PRIJS[0]
-  useEffect(() => {
-    let weg = false
-    void stemBeschikbaar('berend').then((ja) => !weg && setBerendKlaar(ja))
-    return () => {
-      weg = true
-    }
-  }, [])
+  // Dezelfde stemkeuze als in de stal, met dezelfde regel voor wanneer hij te zien is.
+  const stemKeuze = useStemKeuze()
 
   const gedaan = Object.keys(voortgang).length
   const totaal = WERELDEN.flatMap((w) => w.lessen).length
@@ -402,18 +392,13 @@ function OuderPaneel() {
               kies: () => zetInstelling('tempo', t),
             })),
           )}
-          {(berendKlaar || instellingen.stem === 'berend') &&
+          {stemKeuze.aangeboden &&
             keuzeRij(
               'Stem van Pip',
               ([['pip', 'vrouw'], ['berend', 'man']] as const).map(([stem, naam]) => ({
                 naam,
-                gekozen: instellingen.stem === stem,
-                kies: () => {
-                  zetInstelling('stem', stem)
-                  // Meteen horen hoe het klinkt; anders merkt een ouder pas in de les iets.
-                  setVoiceConfig({ stem })
-                  void speak(VOORPROEF, true)
-                },
+                gekozen: stemKeuze.stem === stem,
+                kies: () => stemKeuze.kies(stem),
               })),
             )}
         </section>

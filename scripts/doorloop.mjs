@@ -2037,6 +2037,17 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   }
 }
 
+/** Sleutel van een zin, zoals zinSleutel() in src/audio/voice.ts (djb2). */
+function zinSleutel(tekst) {
+  let h = 5381
+  const z = tekst.trim().replace(/\s+/g, ' ')
+  for (let i = 0; i < z.length; i++) h = ((h << 5) + h + z.charCodeAt(i)) >>> 0
+  return h.toString(16).padStart(8, '0')
+}
+/** Het voorbeeld van de stemkiezer: src/content/voice.ts, STEM_PROEF. Moet in elke stem bestaan. */
+const STEM_PROEF = 'Hoi! Zo praat ik nu.'
+const stemManifest = () => ({ a: {}, [zinSleutel(STEM_PROEF)]: {} })
+
 // De stem van Pip (78e review). Zonder ingesproken Berend geen keuze: een knop die niets
 // verandert, laten we niet zien. Met Berend wel, en dan moet hij doen wat hij zegt: "man"
 // kiezen blijft staan, ook als een ouder daarna op de tekst "Stem van Pip" tikt (die drukte
@@ -2048,7 +2059,7 @@ for (const metBerend of [false, true]) {
     sessionStorage.setItem('s', '1')
     localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 5, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
   })
-  const zinnen = { a: {}, b: {} }
+  const zinnen = stemManifest()
   await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
   await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
   const p = await ctx.newPage()
@@ -2083,26 +2094,39 @@ for (const metBerend of [false, true]) {
     sessionStorage.setItem('s', '1')
     localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 4, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
   })
-  const zinnen = { a: {}, b: {} }
+  const zinnen = stemManifest()
   await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
   await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
+  // Welke opname er speelt: het voorbeeld moet in de gekozen stem klinken (79e review).
+  const gespeeld = []
+  await ctx.route('**/audio/**/*.mp3', (r) => {
+    gespeeld.push(new globalThis.URL(r.request().url()).pathname)
+    return r.fulfill({ status: 204, body: '' })
+  })
+  await ctx.route('**/audio/*.mp3', (r) => {
+    gespeeld.push(new globalThis.URL(r.request().url()).pathname)
+    return r.fulfill({ status: 204, body: '' })
+  })
   const p = await ctx.newPage()
   await p.goto(`${URL}/stal/`, { waitUntil: 'networkidle' })
   await p.waitForTimeout(300)
-  const groep = p.getByRole('group', { name: 'Hoe klinkt Pip?' })
+  const groep = p.getByRole('radiogroup', { name: 'Hoe klinkt Pip?' })
   if (!metBerend) {
-    meld('stal: zonder ingesproken Berend geen stemkiezer', (await groep.count()) === 0)
+    // Eerst zeker weten dat de stal er is: anders slaagt "geen kiezer" ook op een leeg scherm.
+    const stalEr = await p.getByText('De stal van Noor').isVisible().catch(() => false)
+    meld('stal: zonder ingesproken Berend geen stemkiezer', stalEr && (await groep.count()) === 0, `stal in beeld ${stalEr}`)
   } else {
-    const man = groep.getByRole('button', { name: /mannenstem/ })
+    const man = groep.getByRole('radio', { name: /mannenstem/ })
     const hoog = await man.evaluate((el) => el.getBoundingClientRect().height).catch(() => 0)
     await man.click()
-    await p.waitForTimeout(200)
-    const gekozen = await man.getAttribute('aria-pressed')
+    await p.waitForTimeout(300)
+    const gekozen = await man.getAttribute('aria-checked')
     const bewaard = await p.evaluate(() => JSON.parse(localStorage.getItem('schaakmaatje-v1') ?? '{}').state?.instellingen?.k?.stem)
+    const inStem = gespeeld.at(-1) ?? ''
     meld(
-      'stal: een kind kiest de stem met één tik op een grote knop, en die blijft bewaard',
-      gekozen === 'true' && bewaard === 'berend' && hoog >= 64,
-      `gekozen ${gekozen}, bewaard ${bewaard}, hoogte ${Math.round(hoog)}`,
+      'stal: een kind kiest de stem met één tik op een grote knop, die blijft bewaard, en Pip klinkt meteen in die stem',
+      gekozen === 'true' && bewaard === 'berend' && hoog >= 64 && inStem.startsWith(`/audio/berend/${zinSleutel(STEM_PROEF)}`),
+      `gekozen ${gekozen}, bewaard ${bewaard}, hoogte ${Math.round(hoog)}, speelde ${inStem || 'niets'}`,
     )
   }
   await ctx.close()
