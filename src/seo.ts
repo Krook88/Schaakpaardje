@@ -25,6 +25,20 @@ export const NAAM = 'Schaakmaatje'
 export const SLOGAN = 'Leer schaken met Pip het schaakpaardje'
 
 /**
+ * Wie de site uitgeeft, voor schema.org: Schaakmaatje zelf, met het adres dat al op de
+ * contactpagina staat. Geen persoon: die komt er pas bij als het verhaal van de maker
+ * er is (maker.ts). Fase 3, december 2026.
+ */
+export const ORGANISATIE = {
+  '@type': 'Organization',
+  '@id': `${SITE}/#organisatie`,
+  name: 'Schaakmaatje',
+  url: `${SITE}/`,
+  logo: `${SITE}/icon-512.png`,
+  email: 'info@schaakmaatje.nl',
+} as const
+
+/**
  * De omschrijving die onder de zoekresultaten komt te staan.
  *
  * Onder de 160 tekens, want daarboven kapt Google hem af. Hij noemt wat een ouder
@@ -126,7 +140,7 @@ export const VOOR_KINDEREN = {
   typicalAgeRange: '3-10',
   audience: { '@type': 'EducationalAudience', educationalRole: 'student' },
   about: { '@type': 'Thing', name: 'Schaken' },
-  publisher: { '@id': `${SITE}/#site` },
+  publisher: { '@id': `${SITE}/#organisatie` },
 } as const
 
 /** Hoe lang een omschrijving mag zijn voor Google hem afkapt. */

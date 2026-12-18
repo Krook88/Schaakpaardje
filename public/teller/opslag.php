@@ -69,7 +69,10 @@ function isBot(): bool
 }
 
 /** Dezelfde regel als `pad()` in src/progress/tellen.ts: alleen schermen van de app. */
-const BEKEND_PAD = '#^/(|(les|lessen|kaart|spel|spelen|stal|ouders|over|diploma|opfrissen|contact|schaakregels|schaakclub|sitemap)(/[a-z0-9-]+)?/|onbekend/)$#';
+const BEKEND_PAD = '#^/(|(les|lessen|kaart|spel|spelen|stal|ouders|over|diploma|opfrissen|contact|schaakregels|schaakclub|sitemap|over-schaakmaatje|privacy|scholen|artikelen)(/[a-z0-9-]+)?/|onbekend/)$#';
+
+/** Tot en met deze dag neemt de teller 'Les begonnen' nog aan in de vorm van vóór november 2026. */
+const OUDE_LES_TOT = '2026-12-31';
 
 /** Grootste dagbestand. Daarboven wordt niets meer bewaard: zo kan niemand de schijf vullen. */
 const MAX_DAG = 1024 * 1024; // ruim 10.000 echte tellingen
@@ -90,14 +93,13 @@ function schoonmaken(array $in): ?array
     sort($sleutels);
     $nodig = TELLINGEN[$naam];
     sort($nodig);
-    // Overgang (oktober 2026): 'Profiel gemaakt' kreeg de eigenschap 'na'. Een tabblad dat nog
-    // de vorige versie draait, stuurt hem zonder; die telling is nog steeds waar, dus niet weigeren.
-    $oudProfiel = $naam === 'Profiel gemaakt' && $sleutels === [];
-    // Overgang (november 2026): 'Les begonnen' kreeg 'apparaat' en 'binnen'. Een tabblad met de
-    // vorige versie stuurt alleen les en hervat; die telling is nog steeds waar. Mag weg een maand
-    // nadat de versie met 'apparaat' live staat (net als $oudProfiel, uit oktober).
-    $oudeLes = $naam === 'Les begonnen' && $sleutels === ['hervat', 'les'];
-    if ($sleutels !== $nodig && !$oudProfiel && !$oudeLes) return null;
+    // De overgang van oktober ('Profiel gemaakt' zonder 'na') is weg (fase 4, december 2026).
+    // Die van november blijft tot en met OUDE_LES_TOT: 'Les begonnen' kreeg 'apparaat' en
+    // 'binnen', en een tabblad dat nog de vorige versie draait (een tablet op school die nooit
+    // herlaadt) stuurt alleen les en hervat. Die telling is nog steeds waar. Daarna mag deze
+    // regel weg; tot die dag niet, zei het commentaar al (codebase, 76e review).
+    $oudeLes = $naam === 'Les begonnen' && $sleutels === ['hervat', 'les'] && gmdate('Y-m-d') <= OUDE_LES_TOT;
+    if ($sleutels !== $nodig && !$oudeLes) return null;
     if ($gekregen) {
         foreach ($gekregen as $k => $v) {
             if (!in_array($k, TELLINGEN[$naam], true)) return null;
@@ -146,10 +148,57 @@ function bewaar(array $regel): bool
 {
     $map = dataMap();
     if ($map === null) return false;
+    noteerVersie($map);
     $bestand = $map . '/dag-' . gmdate('Y-m-d') . '.ndjson';
     if (is_file($bestand) && filesize($bestand) > MAX_DAG) return false;
     if (mt_rand(1, 500) === 1) ruimOp($map);
     return file_put_contents($bestand, json_encode($regel) . "\n", FILE_APPEND | LOCK_EX) !== false;
+}
+
+/**
+ * Wanneer stond er een nieuwe versie van de app online? De build stempelt sw.js met een
+ * versienaam (schaakmaatje-2026-12-11-2025). De eerste telling die binnenkomt nadat die
+ * naam veranderd is, noteert de dag. Zo zet het dashboard een streepje bij elke release,
+ * zonder dat iemand een datum hoeft bij te houden (fase 4, december 2026). Gaat over de
+ * site, niet over een bezoeker: alleen de dag en de versienaam.
+ */
+const VERSIES = 'versies.txt';
+
+function huidigeVersie(): ?string
+{
+    $sw = dirname(__DIR__) . '/sw.js';
+    if (!is_file($sw)) return null;
+    $kop = (string) file_get_contents($sw, false, null, 0, 4096);
+    return preg_match("#const CACHE = '(schaakmaatje-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4})'#", $kop, $m) ? $m[1] : null;
+}
+
+/**
+ * Komen er vlak na een uitrol twee tellingen tegelijk binnen, dan kunnen ze allebei een regel
+ * schrijven. Dat is onschuldig: versies() sleutelt op de dag. Bouw hier dus geen slot omheen.
+ * Het bestand groeit met één regel per uitrol; het helemaal lezen kost niets.
+ */
+function noteerVersie(string $map): void
+{
+    $versie = huidigeVersie();
+    if ($versie === null) return;
+    $bestand = $map . '/' . VERSIES;
+    $regels = is_file($bestand) ? (file($bestand, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []) : [];
+    $laatste = $regels ? explode(' ', (string) end($regels)) : [];
+    if (($laatste[1] ?? '') === $versie) return;
+    file_put_contents($bestand, gmdate('Y-m-d') . ' ' . $versie . "\n", FILE_APPEND | LOCK_EX);
+}
+
+/** De releases: dag => versienaam, oudste eerst. */
+function versies(): array
+{
+    $map = dataMap();
+    if ($map === null || !is_file($map . '/' . VERSIES)) return [];
+    $uit = [];
+    foreach (file($map . '/' . VERSIES, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $r) {
+        $d = explode(' ', $r);
+        if (count($d) === 2 && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d[0])) $uit[$d[0]] = $d[1];
+    }
+    return $uit;
 }
 
 /**

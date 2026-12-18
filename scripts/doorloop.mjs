@@ -24,7 +24,7 @@
  */
 import { chromium } from 'playwright'
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'node:net'
@@ -1017,11 +1017,51 @@ async function uitlegTeltEenKeer() {
   await b.close()
 }
 
+/* ------------------------------------------------------------------
+ * "Kies een naam voor je kind" landt bij het formulier.
+ *
+ * Het anker #beginnen stond onderaan de landingspagina, maar het formulier verschijnt
+ * pas na het laden: wie vroeg tikte, kreeg niets, en wie later tikte landde op Pip en
+ * zijn uitleg in plaats van op "Hoe heet je?" (december 2026). Beide gevallen: tikken
+ * na het laden, en binnenkomen met #beginnen (zo ziet een tik vóór het laden eruit).
+ * ------------------------------------------------------------------ */
+async function naamKiezenLandtBijFormulier() {
+  const naam = '"Kies een naam voor je kind" landt bij "Hoe heet je?"'
+  const inBeeld = (p) =>
+    p.getByText('Hoe heet je?').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return r.top >= 0 && r.bottom <= innerHeight
+    })
+  // Elk deel in een eigen context. Een goto naar dezelfde URL met hekje laadt niet
+  // opnieuw, en dan testte het tweede deel niets (73e review, B2).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  try {
+    const p = await ctx.newPage()
+    await p.goto(URL, { waitUntil: 'networkidle' })
+    await p.getByRole('link', { name: /kies eerst een naam voor je kind/i }).click()
+    await p.waitForTimeout(600)
+    const naTik = await inBeeld(p)
+    // Koud binnenkomen op /#beginnen: zo ziet een tik vóór het laden eruit. Het
+    // formulier bestaat dan nog niet; Thuis moet er na het laden zelf heen springen.
+    const p2 = await ctx2.newPage()
+    const antwoord = await p2.goto(`${URL}/#beginnen`, { waitUntil: 'networkidle' })
+    await p2.waitForTimeout(800)
+    const vroeg = antwoord !== null && (await inBeeld(p2))
+    meld(naam, naTik && vroeg, `na tik ${naTik}, koud binnen met #beginnen ${vroeg}`)
+  } catch (e) {
+    meld(naam, false, e.message.split('\n')[0])
+  }
+  await ctx.close()
+  await ctx2.close()
+}
+
 const ALLEEN = process.env.DOORLOOP_ALLEEN ? new RegExp(process.env.DOORLOOP_ALLEEN, 'i') : null
 // nieuwProfiel draait altijd mee: de regels erna gaan uit van dat profiel.
 let gedraaid = 0
 for (const regel of [
   pipZwijgtBijBinnenkomst,
+  naamKiezenLandtBijFormulier,
   nieuwProfiel,
   opdrachtKomtTerug,
   minispelEindigt,
@@ -1476,10 +1516,15 @@ for (const [pad, lat] of [['/', 48], ['/les/weide-1/', 64], ['/kaart/', 64]]) {
   })
   await ctx.setOffline(true)
   const resultaten = []
-  for (const pad of ['/les/loper-2/', '/spel/torenjacht/', '/kaart/']) {
+  // Ook het diploma van wereld 0–2: daar tikt een kind heen vanaf het feestscherm, en
+  // offline stond er de offlinepagina (74e review).
+  for (const pad of ['/les/loper-2/', '/spel/torenjacht/', '/diploma/wereld-weide/', '/kaart/']) {
     const ok = await p.goto(`${URL}${pad}`, { waitUntil: 'load' }).then(() => true).catch(() => false)
     await p.waitForTimeout(800)
-    const iets = pad === '/kaart/' ? await p.locator('[data-hier]').count() : await p.locator('[data-square]').count()
+    const iets =
+      pad === '/kaart/' ? await p.locator('[data-hier]').count()
+      : pad.startsWith('/diploma/') ? (/\/offline\/$/.test(p.url()) ? 0 : await p.getByText(/Diploma De Weide/).count())
+      : await p.locator('[data-square]').count()
     // Ook de tekeningen: offline was Pip een lege cirkel (37e review). Alleen wat in
     // beeld is en dus geladen hoort te zijn (lazy plaatjes eronder tellen niet).
     const kapot = await p.evaluate(() =>
@@ -1751,6 +1796,266 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
   // Altijd een Pip die juicht: op 667 dwars bleef er een ballon zonder Pip over (56e review).
   meld(`wereld af op ${w}×${h}: er juicht een Pip`, pips >= 1, `${pips} zichtbaar`)
   meld(`wereld af op ${w}×${h}: wapens 8+7 en "Volgende les" in beeld`, rijen === '8+7' && knop !== null && knop <= h, `rijen ${rijen}, knop onderkant ${knop}`)
+  // Fase 2: op het feestscherm staat de weg naar het diploma van deze wereld.
+  if (w === 393) {
+    const href = await p.getByRole('link', { name: /Je diploma/ }).getAttribute('href').catch(() => null)
+    meld('wereld af: een knop naar het diploma van deze wereld', href === '/diploma/wereld-weide/', `href ${href}`)
+    // Terug vanaf het diploma mag de net afgemaakte les niet opnieuw beginnen (74e review).
+    await p.getByRole('link', { name: /Je diploma/ }).click()
+    await p.waitForURL(/\/diploma\/wereld-weide\/$/, { timeout: 5000 }).catch(() => {})
+    await p.goBack().catch(() => {})
+    await p.waitForTimeout(500)
+    meld('wereld af → diploma → terug: niet opnieuw in de les', !/\/les\/weide-1\/$/.test(p.url()), p.url())
+  }
+  await ctx.close()
+}
+
+// Het diploma per wereld (fase 2): op één A4, als afbeelding te bewaren, delen met het
+// plaatje maar zonder naam in de tekst, en dicht zolang de wereld niet af is. En het
+// ouderscherm toont beide kinderen, met de diploma's van het getoonde kind.
+{
+  const weide = readdirSync(join(import.meta.dirname, '..', 'out', 'les')).filter((l) => /^weide-/.test(l))
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true })
+  await ctx.addInitScript((weide) => {
+    if (!sessionStorage.getItem('gezaaid')) {
+      sessionStorage.setItem('gezaaid', '1')
+      const r = { sterren: 3, fouten: 0, hints: 0, laatst: '2026-11-01' }
+      localStorage.setItem('schaakmaatje-v1', JSON.stringify({
+        version: 0,
+        state: {
+          profielen: [
+            { id: 'a', naam: 'Femkeziet', leeftijd: 7, modus: 'pip', avatar: '🦊', gemaakt: '2026-11-01' },
+            { id: 'b', naam: 'Broertje', leeftijd: 5, modus: 'pip', avatar: '🐻', gemaakt: '2026-11-01' },
+          ],
+          actiefId: 'a',
+          voortgang: { a: Object.fromEntries(weide.map((l) => [l, r])), b: {} },
+        },
+      }))
+    }
+    window.__gedeeld = []
+    Object.defineProperty(navigator, 'share', { value: async (d) => { window.__gedeeld.push({ ...d, files: d.files?.map((f) => f.name) }) } })
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+  }, weide)
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/diploma/wereld-weide/`, { waitUntil: 'networkidle' })
+  meld('wereld-diploma: naam en wereld staan erop', (await p.getByText('Femkeziet').count()) > 0 && (await p.getByRole('heading', { name: /Diploma De Weide/ }).count()) > 0)
+
+  const bewaar = p.getByRole('button', { name: 'Bewaar als afbeelding' })
+  await bewaar.waitFor({ timeout: 3000 }).catch(() => {})
+  await p.waitForFunction(() => ![...document.querySelectorAll('button')].find((b) => b.textContent === 'Bewaar als afbeelding')?.disabled, null, { timeout: 5000 }).catch(() => {})
+  const [download] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), bewaar.click().catch(() => {})])
+  let grootte = 0, png = false
+  if (download) {
+    const pad = await download.path()
+    const buf = readFileSync(pad)
+    grootte = buf.length
+    png = buf.subarray(1, 4).toString() === 'PNG'
+  }
+  meld('wereld-diploma: bewaren geeft een echte PNG', grootte > 10_000 && png, `${download?.suggestedFilename() ?? 'geen download'}, ${grootte} bytes`)
+
+  await p.getByRole('button', { name: 'Delen' }).click().catch(() => {})
+  await p.waitForTimeout(200)
+  const gedeeld = await p.evaluate(() => window.__gedeeld)
+  meld(
+    'wereld-diploma: delen stuurt het plaatje, en de tekst heeft geen naam',
+    gedeeld.length === 1 && /\.png$/.test(gedeeld[0].files?.[0] ?? '') && !String(gedeeld[0].text).includes('Femkeziet') && !String(gedeeld[0].title).includes('Femkeziet'),
+    JSON.stringify(gedeeld).slice(0, 160),
+  )
+
+  await p.emulateMedia({ media: 'print' })
+  const pdf = (await p.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })).toString('latin1')
+  const paginas = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  meld('wereld-diploma: printen past op één A4', paginas === 1, `${paginas} pagina's`)
+  await p.emulateMedia({ media: 'screen' })
+
+  await p.goto(`${URL}/diploma/wereld-toren/`, { waitUntil: 'networkidle' })
+  meld(
+    'wereld-diploma: dicht zolang de wereld niet af is, met een knop naar de volgende les',
+    (await p.getByRole('heading', { name: 'Nog even doorzetten' }).count()) > 0 && (await p.getByRole('button', { name: /Printen/ }).count()) === 0 &&
+      /^\/les\//.test((await p.getByRole('link', { name: 'Naar de volgende les' }).getAttribute('href').catch(() => '')) ?? ''),
+  )
+
+  await p.goto(`${URL}/kaart/`, { waitUntil: 'networkidle' })
+  // Zichtbaar, niet alleen in de DOM: in een dichtgeklapte wereld zag niemand hem (74e review).
+  meld('kaart: link naar het diploma van een afgemaakte wereld, in beeld te krijgen', await p.locator('a[href="/diploma/wereld-weide/"]').first().isVisible().catch(() => false))
+
+  await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
+  await losRekenslot(p)
+  await p.waitForTimeout(300)
+  const kinderen = await p.locator('[data-kind]').allInnerTexts()
+  const femke = kinderen.find((t) => t.includes('Femkeziet')) ?? ''
+  const broer = kinderen.find((t) => t.includes('Broertje')) ?? ''
+  meld(
+    'ouderscherm: elk kind met werelden, lessen en waar het nu is',
+    kinderen.length === 2 && /1 van \d+ werelden af/.test(femke) && /speelt nu/.test(femke) && /0 van \d+ werelden af/.test(broer) && /Volgende les: .*\(De Weide\)/.test(broer),
+    kinderen.map((t) => t.replace(/\s+/g, ' ')).join(' | ').slice(0, 200),
+  )
+  meld('ouderscherm: diploma van het getoonde kind te openen', (await p.locator('a[href="/diploma/wereld-weide/"]').count()) > 0)
+  // Wisselen zegt wat het doet: "Bekijk" zette stil een ander kind aan het spel (74e review).
+  const wissel = p.getByRole('button', { name: 'Laat Broertje spelen' })
+  const heeftWissel = (await wissel.count()) === 1 && (await p.getByRole('button', { name: /^Bekijk/ }).count()) === 0
+  if (heeftWissel) await wissel.click()
+  await p.waitForTimeout(300)
+  const status = await p.locator('[role=status]').filter({ hasText: 'speelt nu' }).innerText().catch(() => '')
+  const focus = await p.evaluate(() => document.activeElement?.textContent ?? '')
+  const actief = await p.evaluate(() => JSON.parse(localStorage.getItem('schaakmaatje-v1')).state.actiefId)
+  meld(
+    'ouderscherm: wisselen heet "Laat … spelen", meldt het, en zet de focus op het kind',
+    heeftWissel && /Broertje speelt nu/.test(status) && /Wat kan Broertje nu/.test(focus) && actief === 'b',
+    `knop ${heeftWissel}, status "${status}", focus "${focus}", actief ${actief}`,
+  )
+  await ctx.close()
+}
+
+// Een gedeelde diplomalink, geopend door iemand die Schaakmaatje nog niet kent: zeg wat
+// het is en wijs in één tik naar de eerste les (74e review).
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/diploma/wereld-toren/`, { waitUntil: 'networkidle' })
+  const href = await p.getByRole('link', { name: 'Probeer de eerste les' }).getAttribute('href').catch(() => null)
+  const uitleg = (await p.getByRole('heading', { name: 'Een diploma van Schaakmaatje' }).count()) > 0
+  meld('diplomalink voor een nieuwe bezoeker: uitleg en de eerste les in één tik', uitleg && href === '/les/weide-1/', `kop ${uitleg}, href ${href}`)
+  await ctx.close()
+}
+
+// Fase 3: de pagina voor scholen, de lesbrief en het artikelsjabloon. Wie hier via
+// Google binnenkomt, moet zonder scrollen bij de eerste les kunnen, en de lesbrief
+// moet op A4 passen zonder dat er iets opzij wegvalt.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/scholen/`, { waitUntil: 'networkidle' })
+  const knop = p.getByRole('link', { name: /Probeer de eerste les/ }).first()
+  const onder = await knop.evaluate((e) => e.getBoundingClientRect().bottom).catch(() => 9999)
+  const href = await knop.getAttribute('href').catch(() => null)
+  const lesbrief = (await p.locator('a[href="/scholen/lesbrief/"]').count()) > 0
+  meld('scholen: eerste les boven de vouw, en de lesbrief te vinden', href === '/les/weide-1/' && onder <= 844 && lesbrief, `href ${href}, onderkant ${Math.round(onder)}`)
+
+  await p.goto(`${URL}/scholen/lesbrief/`, { waitUntil: 'networkidle' })
+  // Wie via Google op de lesbrief binnenkomt, moet ook hier zonder scrollen naar de les
+  // kunnen (75e review: de enige grote knop was printen).
+  const lesbriefLes = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
+  const lesbriefLinks = await p.locator('main table a[href^="/les/"]').count()
+  meld(
+    'lesbrief: eerste les boven de vouw, en de lessen in de tabel aan te tikken',
+    lesbriefLes[0] === '/les/weide-1/' && lesbriefLes[1] <= 844 && lesbriefLinks > 10,
+    `les ${lesbriefLes.join(' @ ')}, ${lesbriefLinks} leslinks in de tabel`,
+  )
+  const breed = await p.evaluate(() => document.documentElement.scrollWidth)
+  await p.emulateMedia({ media: 'print' })
+  const pdf = (await p.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })).toString('latin1')
+  const paginas = (pdf.match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  const knoppenOpPapier = await p.evaluate(() => [...document.querySelectorAll('button, footer, .btn')].filter((e) => e.getBoundingClientRect().height > 0).length)
+  await p.emulateMedia({ media: 'screen' })
+  meld(
+    // Twee A4 sinds de teksten erin staan (december 2026): eerst sloop er een bijna leeg derde blad in.
+    'lesbrief: past op het scherm en op twee A4, zonder knoppen op papier',
+    breed <= 390 && paginas >= 1 && paginas <= 2 && knoppenOpPapier === 0,
+    `breedte ${breed}, ${paginas} pagina's, ${knoppenOpPapier} knoppen of voet op papier`,
+  )
+
+  // Elk artikel, in de vorm die het in deze build heeft. Eerst hing deze regel aan één
+  // artikel in de conceptbuild, en faalde hij op de gewone build die live gaat (75e review).
+  //   "komt binnenkort" (gewone build, niet af): geen placeholder, noindex, geen canonical,
+  //     en de eerste les boven de vouw;
+  //   volledig (concept, of af): de eerste les boven de vouw en minstens drie leslinks;
+  //     noindex precies zolang er geen canonical is (dus zolang het niet af is), en een
+  //     artikel dat af is, heeft geen placeholder.
+  const slugs = [...readFileSync(join(import.meta.dirname, '..', 'src', 'content', 'artikelen.ts'), 'utf8').matchAll(/slug: '([^']+)'/g)].map((m) => m[1])
+  for (const slug of slugs) {
+    await p.goto(`${URL}/artikelen/${slug}/`, { waitUntil: 'networkidle' })
+    const html = await p.content()
+    const robots = (await p.locator('meta[name=robots]').getAttribute('content').catch(() => '')) ?? ''
+    const canonical = (await p.locator('link[rel=canonical]').count()) > 0
+    const h1 = await p.locator('h1').innerText().catch(() => '')
+    const les = await p.getByRole('link', { name: /Probeer de eerste les/ }).first().evaluate((e) => [e.getAttribute('href'), e.getBoundingClientRect().bottom]).catch(() => [null, 9999])
+    const lesLinks = await p.locator('main a[href^="/les/"]').count()
+    const binnenkort = /Dit artikel komt binnenkort/.test(html)
+    const placeholder = /PLACEHOLDER/.test(html)
+    const vooraan = h1 !== '' && les[0] === '/les/weide-1/' && les[1] <= 844
+    if (binnenkort) {
+      meld(
+        `artikel ${slug}: "komt binnenkort" zonder placeholder, op noindex, met de eerste les`,
+        vooraan && !placeholder && /noindex/.test(robots) && !canonical,
+        `h1 "${h1}", les ${les.join(' @ ')}, placeholder ${placeholder}, robots ${robots}, canonical ${canonical}`,
+      )
+    } else {
+      // Een spelletjestegel is helemaal aan te tikken, niet alleen de titel (75e review).
+      const tegel = p.locator('main li:has(a[href^="/spel/"])').first()
+      let heelTik = true
+      if (await tegel.count()) {
+        await tegel.scrollIntoViewIfNeeded()
+        // Tik onderaan de tegel, op de uitleg: daar zat eerst geen link.
+        heelTik = await tegel.evaluate((li) => {
+          const r = li.getBoundingClientRect()
+          return document.elementFromPoint(r.left + r.width / 2, r.bottom - 6)?.closest('a[href^="/spel/"]') != null
+        })
+      }
+      meld(
+        `artikel ${slug}: eerste les boven de vouw, leslinks, noindex zolang niet af, tegels heel tikbaar`,
+        vooraan && lesLinks >= 3 && /noindex/.test(robots) === !canonical && !(canonical && placeholder) && heelTik,
+        `h1 "${h1}", les ${les.join(' @ ')}, ${lesLinks} leslinks, robots ${robots}, canonical ${canonical}, placeholder ${placeholder}, tegel heel tikbaar ${heelTik}`,
+      )
+    }
+  }
+
+  // De voet met "Scholen" erbij: één regel op 360 breed (de gangbare Android-maat). Op
+  // 320 zijn het twee nette regels; vier links van 48 px hoog passen daar niet naast elkaar.
+  const smal = await browser.newContext({ viewport: { width: 360, height: 640 } })
+  const q = await smal.newPage()
+  await q.goto(`${URL}/over/`, { waitUntil: 'networkidle' })
+  const rijen = await q.evaluate(() => new Set([...document.querySelectorAll('footer nav li')].map((li) => Math.round(li.getBoundingClientRect().top))).size)
+  meld('voet: de links passen op één regel op 360 breed', rijen === 1, `${rijen} regels`)
+  await smal.close()
+  await ctx.close()
+}
+
+// Fase 4: vraagt de browser om niet gevolgd te worden (Global Privacy Control), dan telt de
+// app niet mee. Het ouderscherm toont dan geen schakelaar die "aan" zegt maar niets doet:
+// hij staat uit, is niet te bedienen, en de uitleg zegt waarom. En zonder dat signaal
+// is hij gewoon aan en te bedienen.
+{
+  for (const gpc of [true, false]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    if (gpc) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }))
+    const p = await ctx.newPage()
+    await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
+    await losRekenslot(p)
+    const schakel = p.getByRole('checkbox', { name: 'Anoniem meetellen' })
+    const aan = await schakel.isChecked().catch(() => null)
+    const bedienbaar = await schakel.isEnabled().catch(() => null)
+    const uitleg = (await p.getByText(/je browser vraagt om niet gevolgd te worden/i).count()) > 0
+    meld(
+      gpc ? 'ouderscherm: browser vraagt om niet volgen, schakelaar uit en uitgelegd' : 'ouderscherm: zonder dat signaal staat meetellen aan en is het te bedienen',
+      gpc ? aan === false && bedienbaar === false && uitleg : aan === true && bedienbaar === true && !uitleg,
+      `aan ${aan}, te bedienen ${bedienbaar}, uitleg ${uitleg}`,
+    )
+    await ctx.close()
+  }
+}
+
+// De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
+// die pas op als de ouder tikt.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await ctx.addInitScript(() => {
+    window.__gevraagd = 0
+    window.addEventListener('load', () => {
+      const e = new Event('beforeinstallprompt', { cancelable: true })
+      e.prompt = async () => { window.__gevraagd++ }
+      e.userChoice = Promise.resolve({ outcome: 'dismissed' })
+      window.dispatchEvent(e)
+    })
+  })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/over/`, { waitUntil: 'networkidle' })
+  const knop = p.getByRole('button', { name: 'Zet Pip op je beginscherm' })
+  const er = (await knop.count()) > 0
+  if (er) await knop.click()
+  await p.waitForTimeout(200)
+  const gevraagd = await p.evaluate(() => window.__gevraagd)
+  meld('installatieknop: verschijnt na de vraag van de browser en vraagt pas bij een tik', er && gevraagd === 1, `knop ${er}, gevraagd ${gevraagd}`)
   await ctx.close()
 }
 

@@ -68,8 +68,14 @@ jobs:
 
       - run: npm ci
 
-      - name: Controles en bouwen
+      - name: Controles
         run: npm run check
+
+      # npm run check bouwt een concept (SCHAAKMAATJE_CONCEPT=1), waarin placeholders
+      # alleen een waarschuwing zijn. Wat online gaat, is de gewone build: die weigert
+      # elke placeholder, dus een pagina die op Kaj wacht kan nooit live (december 2026).
+      - name: Bouwen voor de site
+        run: npm run build
 
       - name: Sleutel klaarzetten
         env:

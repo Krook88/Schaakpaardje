@@ -8,6 +8,7 @@ import { Animatiebord } from '@/uitleg/Animatiebord'
 import { bouwBeelden } from '@/uitleg/beelden'
 import { Beeldmerk } from './Beeldmerk'
 import s from './Schaakregels.module.css'
+import { Voet } from '@/ui/Voet'
 
 const OMSCHRIJVING =
   'De schaakregels voor kinderen, met bewegende borden: hoe de stukken lopen, rokade, en passant, schaak, mat en pat. Gratis, in het Nederlands.'
@@ -46,6 +47,7 @@ export default function Schaakregels() {
   }
 
   return (
+    <>
     <main className={s.pagina}>
       <Gegevens data={gegevens} />
       <nav className={s.kruimels} aria-label="Kruimelpad">
@@ -110,6 +112,8 @@ export default function Schaakregels() {
         </p>
       </section>
     </main>
+    <Voet />
+    </>
   )
 }
 

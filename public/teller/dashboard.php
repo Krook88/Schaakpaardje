@@ -67,13 +67,17 @@ function pagina(string $titel, string $inhoud): void
         . '.balk{height:10px;background:var(--groen);border-radius:5px;min-width:2px}.rood{background:var(--accent)}'
         . 'form.rij{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,input{font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--rand);background:var(--kaart);color:var(--tekst)}'
         . 'button[aria-pressed=true]{border-color:var(--accent);font-weight:700}'
-        . '.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}'
+        // min(…, 100%): op 320 px is de kaart smaller dan 280, en dan vielen de nieuwste dagen eruit (76e review).
+        . '.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px}'
         . '.grafiek h3{font-size:.95rem;margin:0 0 6px}.grafiek svg{width:100%;height:auto;display:block;overflow:visible}'
-        . '.s-balk{fill:var(--groen)}.s-dag:hover .s-balk{fill:var(--accent)}.s-raak{fill:transparent}'
+        . '.s-balk{fill:var(--groen)}.s-dag:hover .s-balk{fill:var(--tekst)}.s-raak{fill:transparent}'
         . '.s-as{stroke:var(--zacht);stroke-width:1}.s-raster{stroke:var(--rand);stroke-width:1}'
-        . '.s-tekst{fill:var(--zacht);font-size:11px}.s-waarde{fill:var(--tekst);font-size:11px;font-weight:600}'
+        // Een rand in de kaartkleur om de getallen: de stippellijn van een versie liep er dwars door (76e review).
+        . '.s-tekst{fill:var(--zacht);font-size:11px}.s-waarde{fill:var(--tekst);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--kaart);stroke-width:3px;stroke-linejoin:round}'
         . '.s-lijn{fill:none;stroke:var(--groen);stroke-width:2;stroke-linejoin:round}'
-        . '.s-stip{fill:var(--groen);stroke:var(--kaart);stroke-width:2}.s-dag:hover .s-stip{fill:var(--accent)}'
+        // Niet te raken: de dag eronder draagt "nieuwe versie online" in zijn title (76e review).
+        . '.s-versie{stroke:var(--accent);stroke-width:2;stroke-dasharray:3 3;opacity:.8;pointer-events:none}'
+        . '.s-stip{fill:var(--groen);stroke:var(--kaart);stroke-width:2}.s-dag:hover .s-stip{fill:var(--tekst)}'
         . 'details{margin-top:12px}summary{cursor:pointer}'
         . 'ol.bevindingen{margin:0;padding-left:1.4em}ol.bevindingen li{margin:0 0 12px;line-height:1.45;max-width:75ch}'
         . '.label{display:inline-block;font-size:.8rem;font-weight:700;padding:1px 8px;border-radius:8px;background:var(--rand);border:1px solid var(--zacht);margin-right:4px}'
@@ -135,6 +139,11 @@ const STEM_VANAF = '2026-11-17';
 const TERUGBLIK_VANAF = '2026-11-19';
 /** Vanaf deze dag stuurt de app 'Regel naar les'. Daarvóór leeg, niet nul. */
 const REGEL_NAAR_LES_VANAF = '2026-11-23';
+/**
+ * De eerste versie gebouwd op of na deze dag kent Global Privacy Control (fase 4): vanaf
+ * die versie tellen zulke browsers niet mee. Het dashboard zegt dat onder de lijnen.
+ */
+const GPC_VANAF = '2026-12-12';
 
 $periode = isset($_GET['dagen']) ? (int) $_GET['dagen'] : 30;
 if (!in_array($periode, [7, 30, 90], true)) $periode = 30;
@@ -159,7 +168,7 @@ $uitleg = [];
 $geluid = [];
 /** Per dag de cijfers voor het verloop. */
 $dagen = [];
-$leeg = ['bezoek' => 0, 'terug' => 0, 'begonnen' => 0, 'speelde' => 0, 'af' => 0, 'afGemeten' => 0, 'partij' => 0, 'rondje' => 0, 'stukken' => 0, 'lang' => 0];
+$leeg = ['bezoek' => 0, 'terug' => 0, 'bekend' => 0, 'nieuw' => 0, 'lesNieuw' => 0, 'begonnen' => 0, 'speelde' => 0, 'af' => 0, 'afGemeten' => 0, 'partij' => 0, 'rondje' => 0, 'stukken' => 0, 'lang' => 0];
 
 /**
  * De periode ervóór, even lang, voor de pijltjes in "In het kort". Alleen een paar losse
@@ -168,12 +177,14 @@ $leeg = ['bezoek' => 0, 'terug' => 0, 'begonnen' => 0, 'speelde' => 0, 'af' => 0
 // Eén moment voor de hele pagina: anders schuift de grens over middernacht UTC heen.
 $nu = time();
 $start = gmdate('Y-m-d', $nu - ($periode - 1) * 86400);
+/** Wanneer er een nieuwe versie online kwam (zie noteerVersie in opslag.php). */
+$versies = versies();
 /**
  * Pijltjes alleen als de vorige periode helemaal na de opschoning valt: anders telt hij
  * maar een paar dagen mee en staat er "↑ 650%" (codebase, 65e review).
  */
 $vergelijkbaar = gmdate('Y-m-d', $nu - (2 * $periode - 1) * 86400) >= max(SCHOON_VANAF, SPEELDE_VANAF);
-$vorig = ['bezoek' => 0, 'terug' => 0, 'af' => 0, 'speelde' => 0, 'afGemeten' => 0, 'apparaat' => false];
+$vorig = ['bezoek' => 0, 'terug' => 0, 'bekend' => 0, 'nieuw' => 0, 'lesNieuw' => 0, 'af' => 0, 'speelde' => 0, 'afGemeten' => 0, 'apparaat' => false];
 
 loopDagen($periode * 2, function (string $dag, ?array $r) use (
     &$totaal, &$lessen, &$duur, &$geoefend, &$partijen, &$spellen, &$lastig, &$binnenkomst, &$profielNa, &$schermen, &$verwijzers, &$uren,
@@ -184,7 +195,10 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
         $n = $r['n'] ?? '';
         if ($n === 'Bezoek') {
             $vorig['bezoek']++;
-            if (!in_array($r['e']['geoefend'] ?? '?', ['nog niet', '1 dag', '?'], true)) $vorig['terug']++;
+            $k = $r['e']['geoefend'] ?? '?';
+            if (!in_array($k, ['nog niet', '1 dag', '?'], true)) $vorig['terug']++;
+            if (!in_array($k, ['nog niet', '?'], true)) $vorig['bekend']++;
+            if ($k === 'nog niet') $vorig['nieuw']++;
         } elseif ($n === 'Les af') {
             $vorig['af']++;
             if ($dag >= SPEELDE_VANAF) $vorig['afGemeten']++;
@@ -193,6 +207,7 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
         } elseif ($n === 'Les begonnen' && isset($r['e']['apparaat'])) {
             // In de vorige periode al 'apparaat': dan stond de nieuwe versie live vóór deze periode.
             $vorig['apparaat'] = true;
+            if ($r['e']['apparaat'] === 'nieuw' && ($r['e']['hervat'] ?? 'nee') !== 'ja') $vorig['lesNieuw']++;
         }
         return;
     }
@@ -211,10 +226,15 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
             $geoefend[$k] = ($geoefend[$k] ?? 0) + 1;
             $dagen[$dag]['bezoek']++;
             if (!in_array($k, ['nog niet', '1 dag', '?'], true)) $dagen[$dag]['terug']++;
+            // De noemer van "komt terug": bezoeken op een apparaat waarop al geoefend is. Eerst
+            // waren dat alle bezoeken, en dan zakte de lijn zodra er meer nieuwe bezoekers kwamen,
+            // ook als er precies evenveel terugkwamen (conversie, 76e review).
+            if (!in_array($k, ['nog niet', '?'], true)) $dagen[$dag]['bekend']++;
+            if ($k === 'nog niet') $dagen[$dag]['nieuw']++;
             // Waar komt een nieuw apparaat binnen? Het pad van het eerste scherm, in groepen.
             if ($k === 'nog niet') {
                 $p = $r['p'] ?? '';
-                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen)/#', $p, $m) ? $m[1] : 'overig');
+                $groep = $p === '/' ? 'startpagina' : (preg_match('#^/(les|schaakregels|schaakclub|over|sitemap|lessen|scholen|artikelen|privacy|over-schaakmaatje|contact)/#', $p, $m) ? $m[1] : 'overig');
                 $binnenkomst[$groep] = ($binnenkomst[$groep] ?? 0) + 1;
             }
             break;
@@ -250,7 +270,10 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
                 $l[$nieuw ? 'nieuw' : 'hervat']++;
                 if ($nieuw && isset($e['apparaat'])) {
                     $l['gemeten']++;
-                    if ($e['apparaat'] === 'nieuw') $l['nieuwApp']++;
+                    if ($e['apparaat'] === 'nieuw') {
+                        $l['nieuwApp']++;
+                        $dagen[$dag]['lesNieuw']++;
+                    }
                     // Direct binnen op een nieuw apparaat: vaak een kijker. Op een bekend apparaat is
                     // "direct binnen" meestal een tabblad dat opnieuw laadde, geen kijker.
                     if (($e['binnen'] ?? '') === 'ja' && $e['apparaat'] === 'nieuw') $l['binnenNieuw']++;
@@ -398,7 +421,7 @@ function top(string $titel, array $tellen, int $hoeveel, string $leeg): string
  * een dag beweegt, ziet datum en aantal: het hele dagvak is het raakvlak, niet alleen
  * de staaf, want een dag met 1 bezoek is anders bijna niet te raken.
  */
-function staven(string $titel, array $reeks): string
+function staven(string $titel, array $reeks, array $versies = []): string
 {
     // Ongeveer op ware grootte (een kolom is zo'n 300 px), anders krimpt de tekst mee.
     $b = 320;
@@ -415,11 +438,20 @@ function staven(string $titel, array $reeks): string
         $x = $i * $vak;
         $hh = $waarde / $max * ($hoog - $boven - $onder);
         $y = $hoog - $onder - $hh;
-        $svg .= '<g class="s-dag"><title>' . e($dag) . ': ' . $waarde . '</title>'
+        $svg .= '<g class="s-dag"><title>' . e($dag) . ': ' . $waarde . (isset($versies[$dag]) ? ' · nieuwe versie online' : '') . '</title>'
             . '<rect class="s-raak" x="' . round($x, 1) . '" y="0" width="' . round($vak, 1) . '" height="' . ($hoog - $onder) . '"/>'
             . ($waarde ? '<rect class="s-balk" x="' . round($x + 1, 1) . '" y="' . round($y, 1) . '" width="' . round($breed, 1)
                 . '" height="' . round($hh, 1) . '" rx="' . min(2, $breed / 2) . '"/>' : '')
             . '</g>';
+        $i++;
+    }
+    // Een streepje op de dag dat er een nieuwe versie online kwam.
+    $i = 0;
+    foreach ($reeks as $dag => $_) {
+        if (isset($versies[$dag])) {
+            $x = round($i * $vak, 1);
+            $svg .= '<g><line class="s-versie" x1="' . $x . '" x2="' . $x . '" y1="' . $boven . '" y2="' . ($hoog - $onder) . '"/></g>';
+        }
         $i++;
     }
     $dagenLijst = array_keys($reeks);
@@ -436,7 +468,7 @@ function staven(string $titel, array $reeks): string
  * Een percentage per week (of per dag bij 7 dagen) als lijn met punten. Elk punt draagt
  * zijn waarde: het zijn er hooguit dertien, en het getal is waar het om gaat.
  */
-function lijn(string $titel, array $punten, string $uitleg): string
+function lijn(string $titel, array $punten, string $uitleg, array $versies = []): string
 {
     $b = 320;
     $hoog = 150;
@@ -462,10 +494,16 @@ function lijn(string $titel, array $punten, string $uitleg): string
     $i = 0;
     foreach ($punten as $p) {
         $x = round($links + $i * $stap, 1);
+        // Kwam er in deze week (of op deze dag) een nieuwe versie online? Dan een streepje.
+        $nieuw = array_filter(array_keys($versies), function ($d) use ($p) { return $d >= $p['van'] && $d <= $p['tot']; });
+        if ($nieuw) {
+            $svg .= '<g><line class="s-versie" x1="' . $x . '" x2="' . $x . '" y1="' . $boven . '" y2="' . ($hoog - $onder) . '"/></g>';
+        }
         if ($p['pct'] !== null) {
             $y = round($yVan($p['pct']), 1);
             $pad .= ($pad === '' ? 'M' : 'L') . $x . ' ' . $y . ' ';
-            $stippen .= '<g class="s-dag"><title>' . e($p['label']) . ': ' . $p['pct'] . '% (' . $p['teller'] . ' van ' . $p['noemer'] . ')</title>'
+            $stippen .= '<g class="s-dag"><title>' . e($p['label']) . ': ' . $p['pct'] . '% (' . $p['teller'] . ' van ' . $p['noemer'] . ')'
+                . ($nieuw ? ' · nieuwe versie online' : '') . '</title>'
                 . '<circle class="s-raak" cx="' . $x . '" cy="' . $y . '" r="14"/>'
                 . '<circle class="s-stip" cx="' . $x . '" cy="' . $y . '" r="4"/>'
                 . '<text class="s-waarde" x="' . $x . '" y="' . ($y - 9) . '" text-anchor="middle">' . $p['pct'] . '%</text></g>';
@@ -481,8 +519,45 @@ function lijn(string $titel, array $punten, string $uitleg): string
         . '<svg viewBox="0 0 ' . $b . ' ' . $hoog . '" role="img" aria-label="' . e($titel) . '">' . $svg . '</svg></div>';
 }
 
+/** Onder de lijnen: welke versies er in deze periode online kwamen, in gewone woorden. */
+function versieRegel(array $versies, string $start): string
+{
+    $hier = array_filter(array_keys($versies), function ($d) use ($start) { return $d >= $start; });
+    $uit = '<p class="zacht" style="margin:10px 0 0">';
+    if (!$hier) {
+        $uit .= 'Geen nieuwe versie in deze periode.';
+    } else {
+        $uit .= 'Nieuwe versie online op ' . implode(', ', array_map(function ($d) { return '<span style="white-space:nowrap">' . e(korteDatum($d)) . '</span>'; }, $hier))
+            . '. Kijk vooral naar de week erna: een verandering die dan begint, kan door die versie komen. Bewijs is het niet. '
+            // Schaakmeester, 76e review: een juistere les mag "afgemaakt" laten dalen.
+            . 'Werd een les in die versie juister uitgelegd, dan is een daling geen reden om terug te draaien: klopt het schaken gaat voor. '
+            . 'Nieuwe lessen of een andere mix van lessen verschuiven dit getal ook; kijk per les (hoofdstuk 3) voor je iets aan een les verandert.';
+    }
+    $gpc = array_values(array_filter(array_keys($versies), function ($d) { return $d >= GPC_VANAF; }));
+    if ($gpc) {
+        $uit .= ' Sinds ' . e(korteDatum($gpc[0])) . ' tellen browsers met Global Privacy Control niet mee: een kleine daling in bezoeken is deels dat.';
+    }
+    return $uit . '</p>'
+        // Welke rij hoort bij welke fase (conversie, 76e review). Fase 1 tot 4 gingen samen live:
+        // één streepje, dus kijk per fase naar de rijen die alleen bij die fase horen.
+        . '<details><summary class="zacht">Wat zegt dit over de fasen van december 2026?</summary><ul class="zacht" style="margin:8px 0 0;padding-left:1.2em">'
+        . '<li><b>Fase 1, vertrouwen:</b> "Nieuw apparaat opent een les" hierboven, en bij "Van binnenkomst naar profiel" hoeveel profielen meteen of na een les als gast komen. Binnenkomst op /privacy/, /over-schaakmaatje/ en /contact/ staat bij de binnenkomst.</li>'
+        . '<li><b>Fase 2, delen en terugkeer:</b> "Komt terug" hierboven, en "Gedeeld" bij hoofdstuk 4. Een gedeeld diploma linkt naar de startpagina: ontvangers komen daar binnen, en via WhatsApp of mail bij de verwijzers.</li>'
+        . '<li><b>Fase 3, vindbaarheid en scholen:</b> binnenkomst op /scholen/ en /artikelen/. Die pagina\'s zijn nieuw, dus elk getal daar komt door deze fase.</li>'
+        . '<li><b>Fase 4, meten:</b> de stippellijnen, en minder tellingen van browsers met Global Privacy Control.</li>'
+        . '</ul></details>';
+}
+
+/** 2026-12-08 wordt "8 dec 2026": rustiger dan ISO-data achter elkaar (76e review). */
+function korteDatum(string $iso): string
+{
+    $maanden = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+    [$j, $m, $d] = array_map('intval', explode('-', $iso));
+    return $d . ' ' . ($maanden[$m - 1] ?? '?') . ' ' . $j;
+}
+
 /** Dagen samenvoegen tot weken (de laatste week eindigt vandaag), of per dag bij 7 dagen. */
-function perStuk(array $dagen, int $periode, string $teller, string $noemer): array
+function perStuk(array $dagen, int $periode, string $teller, string $noemer, bool $begrens = false): array
 {
     $stukken = $periode <= 7 ? array_chunk($dagen, 1, true) : array_reverse(array_chunk(array_reverse($dagen, true), 7, true));
     $uit = [];
@@ -496,7 +571,7 @@ function perStuk(array $dagen, int $periode, string $teller, string $noemer): ar
         $sleutels = array_keys($stuk);
         sort($sleutels);
         $label = count($sleutels) > 1 ? 'week tot ' . substr(end($sleutels), 5) : substr($sleutels[0], 5);
-        $uit[] = ['label' => $label, 'pct' => $nn >= 5 ? (int) round($t / $nn * 100) : null, 'teller' => $t, 'noemer' => $nn];
+        $uit[] = ['van' => $sleutels[0], 'tot' => end($sleutels), 'label' => $label, 'pct' => $nn >= 5 ? (int) min($begrens ? 100 : PHP_INT_MAX, round($t / $nn * 100)) : null, 'teller' => $t, 'noemer' => $nn];
     }
     return $uit;
 }
@@ -745,8 +820,15 @@ $terugNu = array_sum(array_map(function ($d) { return $d['terug']; }, $dagen));
 // Begrensd vóór het vergelijken: 'Les af' zonder 'Eerste opgave' in dezelfde periode kan boven 100% uitkomen.
 $pAf = $speeldeNu ? min(100, (int) pct($afGemetenNu, $speeldeNu)) : null;
 $pAfToen = $vorig['speelde'] ? min(100, (int) pct($vorig['afGemeten'], $vorig['speelde'])) : null;
-$pTerug = pct($terugNu, $totaal['Bezoek']);
-$pTerugToen = pct($vorig['terug'], $vorig['bezoek']);
+$bekendNu = array_sum(array_map(function ($d) { return $d['bekend']; }, $dagen));
+$pTerug = $bekendNu ? pct($terugNu, $bekendNu) : null;
+$pTerugToen = $vorig['bekend'] ? pct($vorig['terug'], $vorig['bekend']) : null;
+// Opent een nieuw apparaat een les? Keren een les geopend, gedeeld door bezoeken, dus een
+// bezoek met twee lessen telt dubbel: begrensd op 100% (conversie, 76e review).
+$nieuwNu = array_sum(array_map(function ($d) { return $d['nieuw']; }, $dagen));
+$lesNieuwNu = array_sum(array_map(function ($d) { return $d['lesNieuw']; }, $dagen));
+$pLesNieuw = $nieuwNu ? min(100, (int) pct($lesNieuwNu, $nieuwNu)) : null;
+$pLesNieuwToen = $vorig['nieuw'] && $vorig['apparaat'] ? min(100, (int) pct($vorig['lesNieuw'], $vorig['nieuw'])) : null;
 $berichten = laatsteBerichten(30);
 $nieuweBerichten = count(array_filter($berichten, function ($b) use ($start) { return empty($b['r']) && substr((string) ($b['t'] ?? ''), 0, 10) >= $start; }));
 
@@ -758,7 +840,8 @@ $h .= '<section><h2>In het kort</h2><p class="zacht">De laatste ' . $periode . '
     . kerncijfer((string) $totaal['Bezoek'], 'bezoeken', 'Keer dat de app werd geopend. Zonder ID\'s: geen unieke bezoekers.', $totaal['Bezoek'], $v($vorig['bezoek']), false)
     . kerncijfer((string) $totaal['Les af'], 'lessen afgemaakt', 'Tot en met de beloning.', $totaal['Les af'], $v($vorig['af']), false)
     . kerncijfer($pAf === null ? '–' : $pAf . '%', 'maakt de les af', 'Van wie een les begon te spelen (eerste tik op een opgave).', $pAf, $v($pAfToen), true)
-    . kerncijfer($pTerug === null ? '–' : $pTerug . '%', 'komt terug', 'Bezoeken van een apparaat waarop al op 2 of meer dagen geoefend is.', $pTerug, $v($pTerugToen), true)
+    . kerncijfer($pLesNieuw === null ? '–' : $pLesNieuw . '%', 'nieuw apparaat opent een les', 'Keren een les geopend op een apparaat zonder geoefende dag, gedeeld door bezoeken van zo\'n apparaat. Hooguit 100%.', $pLesNieuw, $v($pLesNieuwToen), true)
+    . kerncijfer($pTerug === null ? '–' : $pTerug . '%', 'komt terug', 'Van de bezoeken op een apparaat waarop al geoefend is: hoeveel op 2 of meer dagen (' . $terugNu . ' bezoeken).', $pTerug, $v($pTerugToen), true)
     . '</div>';
 if ($nieuweBerichten) {
     // Uit de laatste 30 berichten: daarboven staat er "30 of meer".
@@ -813,11 +896,11 @@ $kolom = function (string $k) use ($dagen) {
     return array_map(function ($d) use ($k) { return $d[$k]; }, $dagen);
 };
 $h .= hoofdstuk('gaat', '2 · Hoe gaat het?', 'Groeit het gebruik, en wordt de app beter? Kijk vooral naar de percentages: die worden niet vanzelf hoger in een drukke week.');
-$h .= '<section><h2>Verloop per dag</h2><div class="raster">'
-    . staven('Bezoeken', $kolom('bezoek'))
-    . staven('Lessen afgemaakt', $kolom('af'))
-    . staven('Partijen', $kolom('partij'))
-    . staven('Minispelrondjes', $kolom('rondje'))
+$h .= '<section><h2>Verloop per dag</h2><p class="zacht">Een stippellijn is de dag waarop een nieuwe versie van de app online kwam.</p><div class="raster">'
+    . staven('Bezoeken', $kolom('bezoek'), $versies)
+    . staven('Lessen afgemaakt', $kolom('af'), $versies)
+    . staven('Partijen', $kolom('partij'), $versies)
+    . staven('Minispelrondjes', $kolom('rondje'), $versies)
     . '</div>';
 $h .= '<details><summary class="zacht">Als tabel</summary><table>';
 foreach (array_reverse($dagen, true) as $dag => $d) {
@@ -828,11 +911,12 @@ $h .= '</table></details></section>';
 
 $per = $periode <= 7 ? 'per dag' : 'per week';
 $h .= '<section><h2>Wordt het beter? (' . $per . ')</h2><p class="zacht">Percentages, zodat een drukke week niet '
-    . 'vanzelf beter lijkt. Een punt verschijnt pas vanaf 5 metingen.</p><div class="raster">'
-    . lijn('Lessen afgemaakt', perStuk($dagen, $periode, 'afGemeten', 'speelde'), 'Van de gespeelde lessen, hoeveel er af kwamen.')
-    . lijn('Komt terug', perStuk($dagen, $periode, 'terug', 'bezoek'), 'Bezoeken van een apparaat waarop al op 2 of meer dagen geoefend is.')
-    . lijn('Speelt 5 minuten of langer', perStuk($dagen, $periode, 'lang', 'stukken'), 'Van de speelstukken, hoeveel 5 minuten of langer duurden.')
-    . '</div></section>';
+    . 'vanzelf beter lijkt. Een punt verschijnt pas vanaf 5 metingen. Een stippellijn is een nieuwe versie van de app.</p><div class="raster">'
+    . lijn('Lessen afgemaakt', perStuk($dagen, $periode, 'afGemeten', 'speelde'), 'Van de gespeelde lessen, hoeveel er af kwamen.', $versies)
+    . lijn('Nieuw apparaat opent een les', perStuk($dagen, $periode, 'lesNieuw', 'nieuw', true), 'Keren een les geopend op een nieuw apparaat, per bezoek van zo\'n apparaat. Hooguit 100%.', $versies)
+    . lijn('Komt terug', perStuk($dagen, $periode, 'terug', 'bekend'), 'Van de bezoeken op een apparaat waarop al geoefend is: hoeveel op 2 of meer dagen.', $versies)
+    . lijn('Speelt 5 minuten of langer', perStuk($dagen, $periode, 'lang', 'stukken'), 'Van de speelstukken, hoeveel 5 minuten of langer duurden.', $versies)
+    . '</div>' . versieRegel($versies, $start) . '</section>';
 
 $h .= hoofdstuk('afhaken', '3 · Waar haken ze af?', 'Van binnenkomst tot de laatste opgave: waar gaan kinderen weg, en waar lopen ze vast?');
 // De trechter: van een nieuw apparaat naar de eerste les, af, en een profiel. Zonder ID's
@@ -882,7 +966,10 @@ if ($binnenkomst) {
         $h .= '<tr><td>' . e($g === 'les' ? 'een les' : ($g === 'startpagina' || $g === 'overig' ? $g : '/' . $g . '/')) . '</td><td class="n">' . $n . '</td><td>'
             . balk($n, max($binnenkomst)) . '</td></tr>';
     }
-    $h .= '</table>';
+    // Een gedeeld diploma linkt naar de startpagina, niet naar /diploma/ (76e review): wie via
+    // een gedeeld diploma komt, staat dus bij "startpagina".
+    $h .= '</table><p class="zacht" style="margin:6px 0 0">Gedeelde links (een diploma, een afgemaakte wereld) komen binnen op de startpagina. '
+        . 'Hoe vaak er gedeeld werd staat bij "Gedeeld"; waar ontvangers vandaan komen (WhatsApp, mail) bij de verwijzers.</p>';
 }
 // Klikt wie op een regelpagina staat door naar een les? Naast elkaar: bezoeken van de pagina
 // en klikken naar een les (knop boven, knop onder, of "Begin bij de eerste les").

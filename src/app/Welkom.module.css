@@ -208,3 +208,13 @@
 @media (max-width: 499px) and (orientation: portrait) {
   .heldTekst > .kop { font-size: clamp(1.4rem, 6.6vw, 1.7rem); }
 }
+
+/* Ervaringen: onder elkaar op een telefoon, naast elkaar vanaf een tablet. */
+.ervaringen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}

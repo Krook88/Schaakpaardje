@@ -241,3 +241,8 @@
   .plankWapen > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .plankTel { margin: 2px 0 0; font-size: 0.9rem; grid-column: 1; grid-row: 2; justify-content: flex-start; flex-direction: column; align-items: flex-start; }
 }
+
+/* Diploma en hoefijzer van een afgemaakte wereld: onder de sterrenbalk, buiten de
+   uitklap, en niet over de hele breedte van de kaart (74e review). */
+.diplomaKnoppen { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.diplomaKnoppen > * { flex: 0 1 auto; max-width: 100%; }

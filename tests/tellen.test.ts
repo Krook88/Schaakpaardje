@@ -68,6 +68,18 @@ describe('anoniem tellen', () => {
     expect(verstuurd).toHaveLength(1)
   })
 
+  it('als de browser om niet volgen vraagt (Global Privacy Control), gaat er niets weg', () => {
+    zetSite('schaakmaatje.nl')
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/134', globalPrivacyControl: true })
+    zetTellen(true)
+    tel('Bezoek', { geoefend: 'nog niet' })
+    telScherm()
+    expect(verstuurd).toHaveLength(0)
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/134', globalPrivacyControl: false })
+    tel('Bezoek', { geoefend: 'nog niet' })
+    expect(verstuurd).toHaveLength(1)
+  })
+
   it('als een ouder het uitzet, gaat er niets weg; weer aan, dan wel', () => {
     zetSite('schaakmaatje.nl')
     zetTellen(false)
@@ -90,6 +102,13 @@ describe('anoniem tellen', () => {
     expect(pad('/schaakregels/')).toBe('/schaakregels/')
     expect(pad('/schaakclub/')).toBe('/schaakclub/')
     expect(pad('/sitemap/')).toBe('/sitemap/')
+    expect(pad('/privacy/')).toBe('/privacy/')
+    // Het diploma per wereld (fase 2) leunt op de bestaande regel voor /diploma/<slug>/.
+    expect(pad('/diploma/wereld-weide/')).toBe('/diploma/wereld-weide/')
+    expect(pad('/scholen/')).toBe('/scholen/')
+    expect(pad('/scholen/lesbrief/')).toBe('/scholen/lesbrief/')
+    expect(pad('/artikelen/schaken-leren-met-een-kleuter/')).toBe('/artikelen/schaken-leren-met-een-kleuter/')
+    expect(pad('/over-schaakmaatje/')).toBe('/over-schaakmaatje/')
     expect(pad('/schaakregels/en-passant/')).toBe('/schaakregels/en-passant/')
     expect(pad('/mijn-naam-is-daan/')).toBe('/onbekend/')
     expect(pad('/les/Daan Jansen/')).toBe('/onbekend/')
@@ -157,7 +176,7 @@ describe('wat er geteld wordt, ligt vast', () => {
     'Profiel gemaakt': ['na'],
     'Eerste opgave': ['les'],
     'Opgave lastig': ['les', 'opgave', 'hulp'],
-    // Alleen óf de knop iets doet: gedeeld/gekopieerd, op wereld af of diploma.
+    // Alleen óf de knop iets doet: gedeeld/gekopieerd/bewaard, op wereld af of diploma.
     Gedeeld: ['hoe', 'waar'],
     // Alleen óf het paard op de startpagina iemand naar de les brengt.
     'Held naar les': [],
@@ -210,7 +229,7 @@ describe('wat er geteld wordt, ligt vast', () => {
 
   it('de app en de server kennen dezelfde schermen', () => {
     // Uit beide patronen het rijtje schermnamen halen: "les|lessen|kaart|...".
-    const schermen = (tekst: string) => tekst.match(/\(\|\(([a-z|]+)\)/)?.[1].split('|').sort()
+    const schermen = (tekst: string) => tekst.match(/\(\|\(([a-z|-]+)\)/)?.[1].split('|').sort()
     const ts = schermen(readFileSync('src/progress/tellen.ts', 'utf8').split('const BEKEND')[1])
     const php = schermen(readFileSync('public/teller/opslag.php', 'utf8').split('const BEKEND_PAD')[1])
     expect(ts).toBeDefined()

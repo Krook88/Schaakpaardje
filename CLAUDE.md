@@ -44,7 +44,16 @@ npm run doorloop         # de app spelen als kind (vereist een draaiende `npx se
 npm run validate:content # alle stellingen en opgaven controleren
 npm run audio:render     # Pip inspreken (vereist ELEVENLABS_API_KEY)
 npm run live             # staat op schaakmaatje.nl wat je gebouwd hebt? (na npm run build)
+npm run lesbrief:pdf     # de lesbrief als pdf in public/ (na npm run build; daarna nog eens bouwen)
 ```
+
+`npm run build` faalt zolang er ergens `[PLACEHOLDER: ...]` op een pagina staat: zo'n pagina
+mag niet live. `npm run check` bouwt met `SCHAAKMAATJE_CONCEPT=1` en waarschuwt dan alleen.
+Placeholders vult Kaj zelf in; verzin ze nooit.
+Tekst die op Kaj wacht maar een pagina niet hoeft tegen te houden (scholen, artikelen),
+staat in `src/content/` en verschijnt pas als hij ingevuld is; zie `src/content/invullen.ts`.
+Een artikel dat niet af is, meldt de build met wat er mist. De lesbrief-pdf staat niet in
+git; de build weigert hem als hij niet meer bij de lesbrief hoort (opnieuw `lesbrief:pdf`).
 
 ### Waarom er twee controles zijn
 
@@ -139,5 +148,9 @@ Meng ze niet. Een opgave die met schaak te maken heeft, hoort een `regelZet` te 
   info@schaakmaatje.nl. En een tweede, ook van Kaj (oktober 2026): live spelen met een
   vriendje (`public/live/`), waar de server een dag lang alleen de zetten, twee plaatjes
   en een sleutel per kant bewaart. Daar komt nooit iets bij wat een kind intypt.
+  Geen uitzondering maar wel een besluit van Kaj (december 2026): het diploma met de naam
+  wordt op het apparaat getekend en mag via het deelmenu van het apparaat gedeeld worden.
+  De app stuurt het nergens heen. Ook een kind kan op "Delen" tikken: Kaj koos bewust
+  voor geen rekenslot ervoor (74e review); het deelmenu vraagt altijd om een ontvanger.
 - Iets toevoegen wat geld kost (een dienst, een abonnement) zonder het eerst aan Kaj
   voor te leggen.

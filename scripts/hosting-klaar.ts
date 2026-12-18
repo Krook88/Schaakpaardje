@@ -18,7 +18,9 @@
 import { readdirSync, renameSync, readFileSync, writeFileSync, existsSync, statSync, rmSync } from 'node:fs'
 import { join, type PlatformPath } from 'node:path'
 import * as pad_ from 'node:path'
+import { createHash } from 'node:crypto'
 import { WERELDEN } from '../src/content'
+import { ARTIKELEN, nogNietKlaar } from '../src/content/artikelen'
 
 const UIT = join(process.cwd(), 'out')
 const TEKSTBESTANDEN = /\.(html|txt|json|webmanifest)$/
@@ -122,6 +124,102 @@ function main() {
   controleerDeelplaatjes()
   controleerSitemap()
   controleerHoofdkoppen()
+  controleerGegevens()
+  meldOnafArtikelen()
+  controleerLesbriefPdf()
+  controleerPlaceholders()
+}
+
+/**
+ * Staat er nog een [PLACEHOLDER: ...] in de gebouwde site? Dan mag hij niet live
+ * (73e review: /privacy/ en /over-schaakmaatje/ toonden ze zichtbaar). De build die je
+ * uploadt faalt dan. `npm run check` zet SCHAAKMAATJE_CONCEPT=1: daar is het een
+ * waarschuwing, zodat er verder gewerkt kan worden tot Kaj de tekst aanlevert.
+ */
+export function placeholderPaginas(uit: string): string[] {
+  const html = alleBestanden(uit)
+    // Hoofdlettergevoelig: het attribuut placeholder="..." van een invoerveld is geen placeholder.
+    .filter((b) => b.endsWith('.html') && /PLACEHOLDER/.test(readFileSync(b, 'utf8')))
+    .map((b) => b.slice(uit.length).replace(/index\.html$/, ''))
+  // Ook de JavaScript en de RSC-bestanden (75e review): zodra een clientcomponent
+  // src/content/scholen.ts of artikelen.ts importeert, staat de placeholdertekst in een
+  // publieke chunk, ook als de pagina hem niet toont. Hier met haak en dubbele punt: het
+  // woord alleen staat in de regex van ingevuld() en makerKlaar(), en dat is geen tekst.
+  const overig = alleBestanden(uit)
+    .filter((b) => /\.(js|txt)$/.test(b) && readFileSync(b, 'utf8').includes('[PLACEHOLDER:'))
+    .map((b) => b.slice(uit.length).replace(/index\.txt$/, ''))
+    .filter((p) => !html.includes(p))
+  return [...html, ...overig]
+}
+
+/**
+ * Een artikel dat niet af is, blijft live "komt binnenkort". Is er geen placeholder meer,
+ * dan zegt verder niets waarom: de datum in de verkeerde vorm, een te lange
+ * omschrijving. Dus hier per artikel wat er nog mist (75e review). Alleen een melding:
+ * een onaf artikel mag gewoon, het gaat alleen niet live.
+ */
+function meldOnafArtikelen() {
+  for (const a of ARTIKELEN) {
+    const mist = nogNietKlaar(a)
+    if (!mist.length) continue
+    // Alleen placeholders nog? Dan is het gewoon nog niet geschreven: één regel is genoeg.
+    const echt = mist.filter((m) => !/placeholder/.test(m) && m !== 'datum: nog leeg')
+    if (!echt.length) {
+      console.log(`Hosting-klaar: artikel /artikelen/${a.slug}/ nog niet geschreven, staat op "komt binnenkort".`)
+      continue
+    }
+    console.warn(`\n⚠ Artikel /artikelen/${a.slug}/ gaat nog niet live, want:\n${mist.map((m) => `  - ${m}`).join('\n')}\n`)
+  }
+}
+
+/**
+ * De vingerafdruk van de lesbrief: de tekst van /scholen/lesbrief/ zoals hij gebouwd is.
+ * `npm run lesbrief:pdf` schrijft hem naast de pdf; de build vergelijkt. Verandert er een
+ * les, een wereld of een tip, dan klopt de pdf niet meer (75e review).
+ */
+export function lesbriefVingerafdruk(html: string): string {
+  const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ''
+  const tekst = main
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z]+;|&#\d+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return createHash('sha256').update(tekst).digest('hex').slice(0, 16)
+}
+
+export const LESBRIEF_PDF = join(process.cwd(), 'public', 'lesbrief.pdf')
+export const LESBRIEF_AFDRUK = join(process.cwd(), '.lesbrief-pdf-vingerafdruk')
+
+function controleerLesbriefPdf() {
+  if (!existsSync(LESBRIEF_PDF)) {
+    console.log('Hosting-klaar: geen public/lesbrief.pdf, dus /scholen/ toont geen pdf-knop (maak hem met npm run lesbrief:pdf).')
+    return
+  }
+  const pagina = join(UIT, 'scholen', 'lesbrief', 'index.html')
+  const nu = existsSync(pagina) ? lesbriefVingerafdruk(readFileSync(pagina, 'utf8')) : ''
+  const toen = existsSync(LESBRIEF_AFDRUK) ? readFileSync(LESBRIEF_AFDRUK, 'utf8').trim() : ''
+  if (nu && nu === toen) return console.log('Hosting-klaar: lesbrief.pdf hoort bij de huidige lesbrief.')
+  const melding =
+    'Hosting-klaar: public/lesbrief.pdf hoort niet (meer) bij de lesbrief zoals hij nu gebouwd is. ' +
+    'Draai npm run lesbrief:pdf en daarna nog eens npm run build, of haal de pdf weg.'
+  if (process.env.SCHAAKMAATJE_CONCEPT === '1') {
+    console.warn(`\n⚠ ${melding}\n`)
+    return
+  }
+  console.error(melding)
+  process.exit(1)
+}
+
+function controleerPlaceholders() {
+  const paginas = placeholderPaginas(UIT)
+  if (!paginas.length) return console.log('Hosting-klaar: geen placeholders in de gebouwde site.')
+  const melding = `Hosting-klaar: ${paginas.length} pagina('s) met een placeholder, nog niet klaar om live te gaan: ${paginas.join(', ')}`
+  if (process.env.SCHAAKMAATJE_CONCEPT === '1') {
+    console.warn(`\n⚠ ${melding}\n  (alleen een waarschuwing, want SCHAAKMAATJE_CONCEPT=1; npm run build faalt hierop)\n`)
+    return
+  }
+  console.error(melding)
+  process.exit(1)
 }
 
 /**
@@ -210,6 +308,80 @@ function controleerHoofdkoppen() {
   console.log('Hosting-klaar: elke pagina heeft precies één hoofdkop.')
 }
 
+/**
+ * De gestructureerde gegevens (schema.org) op elke pagina, zoals Google ze leest (fase 3).
+ *
+ * Een fout hierin ziet niemand: de pagina werkt gewoon, alleen Google slaat het blok
+ * over. Daarom rekenen we na wat een validator ook zou zeggen:
+ *   - elk blok is geldige JSON met @context https://schema.org;
+ *   - elk ding heeft een @type;
+ *   - een verwijzing ({ "@id": … }) wijst naar iets wat op dezelfde pagina staat;
+ *   - een kruimelpad wijst naar pagina's die echt bestaan, met posities 1, 2, 3;
+ *   - een Article heeft een kop, een beschrijving en een datum.
+ */
+export function gegevensFouten(uit: string, site = 'https://schaakmaatje.nl'): string[] {
+  const fouten: string[] = []
+  for (const html of alleBestanden(uit).filter((b) => b.endsWith('.html'))) {
+    const pagina = html.slice(uit.length).replace(/index\.html$/, '')
+    // Ook als type niet het eerste attribuut is (75e review).
+    const blokken = [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\btype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+    const dingen: Record<string, unknown>[] = []
+    for (const blok of blokken) {
+      let data: Record<string, unknown>
+      try {
+        data = JSON.parse(blok)
+      } catch {
+        fouten.push(`${pagina}: JSON-LD is geen geldige JSON`)
+        continue
+      }
+      if (data['@context'] !== 'https://schema.org') fouten.push(`${pagina}: @context is niet https://schema.org`)
+      const graaf = Array.isArray(data['@graph']) ? (data['@graph'] as Record<string, unknown>[]) : [data]
+      dingen.push(...graaf)
+    }
+    const ids = new Set(dingen.map((d) => d['@id']).filter(Boolean))
+    const verwijzingen: string[] = []
+    const loop = (x: unknown) => {
+      if (Array.isArray(x)) return x.forEach(loop)
+      if (x && typeof x === 'object') {
+        const o = x as Record<string, unknown>
+        if (Object.keys(o).length === 1 && typeof o['@id'] === 'string') verwijzingen.push(o['@id'])
+        Object.values(o).forEach(loop)
+      }
+    }
+    for (const d of dingen) {
+      if (!d['@type']) fouten.push(`${pagina}: een ding zonder @type`)
+      Object.entries(d).forEach(([k, v]) => k !== '@id' && loop(v))
+      if (d['@type'] === 'BreadcrumbList') {
+        const items = (d.itemListElement ?? []) as { position: number; item: string }[]
+        items.forEach((it, i) => {
+          if (it.position !== i + 1) fouten.push(`${pagina}: kruimel ${i + 1} heeft positie ${it.position}`)
+          const doel = it.item?.startsWith(site) ? it.item.slice(site.length) : null
+          if (doel === null || !existsSync(join(uit, doel, 'index.html'))) fouten.push(`${pagina}: kruimel naar ${it.item} bestaat niet`)
+        })
+        // De laatste kruimel is de pagina zelf.
+        const laatste = items.at(-1)?.item
+        if (laatste && laatste !== `${site}${pagina}`) fouten.push(`${pagina}: laatste kruimel ${laatste} is niet de pagina zelf`)
+      }
+      if (d['@type'] === 'Article' && !(d.headline && d.description && d.datePublished)) {
+        fouten.push(`${pagina}: Article zonder kop, beschrijving of datum`)
+      }
+    }
+    for (const id of verwijzingen) if (!ids.has(id)) fouten.push(`${pagina}: verwijzing naar ${id} die niet op de pagina staat`)
+  }
+  return fouten
+}
+
+function controleerGegevens() {
+  const fouten = gegevensFouten(UIT, process.env.NEXT_PUBLIC_SITE_URL ?? 'https://schaakmaatje.nl')
+  if (fouten.length) {
+    console.error('Fouten in de gestructureerde gegevens (JSON-LD):')
+    fouten.slice(0, 10).forEach((f) => console.error(`  ${f}`))
+    if (fouten.length > 10) console.error(`  … en ${fouten.length - 10} meer`)
+    process.exit(1)
+  }
+  console.log('Hosting-klaar: gestructureerde gegevens gecontroleerd, verwijzingen en kruimels kloppen.')
+}
+
 function controleerSitemap() {
   const fouten = sitemapFouten(UIT)
   if (fouten.length) {
@@ -239,14 +411,27 @@ function controleerSitemap() {
  * Een taak die de mens bij elke uitrol moet onthouden, is een taak die vergeten wordt.
  * Dus doet het bouwscript het nu.
  */
+/**
+ * De versienaam van een build: de datum plus het tijdstip. Twee zips op dezelfde dag zijn
+ * eerder regel dan uitzondering geweest, en dan moet de naam alsnog verschillen.
+ *
+ * Let op: de teller leest deze naam uit sw.js om op het dashboard een streepje te zetten
+ * bij elke nieuwe versie (`huidigeVersie()` in public/teller/opslag.php). Verander je de
+ * vorm, verander hem daar ook; tests/vindbaarheid.test.ts houdt ze gelijk.
+ */
+export function cacheNaam(d = new Date()): string {
+  return `schaakmaatje-${d.toISOString().slice(0, 16).replace('T', '-').replace(':', '')}`
+}
+
+/** De regel in sw.js die de build stempelt. */
+export const CACHE_REGEL = /const CACHE = '[^']*'/
+
 function stempelDeCacheversie() {
   const pad = join(UIT, 'sw.js')
   if (!existsSync(pad)) return
   const inhoud = readFileSync(pad, 'utf8')
-  // De datum plus het tijdstip: twee zips op dezelfde dag zijn eerder regel dan
-  // uitzondering geweest, en dan moet de naam alsnog verschillen.
-  const nu = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '')
-  const uit = inhoud.replace(/const CACHE = '[^']*'/, `const CACHE = 'schaakmaatje-${nu}'`)
+  const nu = cacheNaam().slice('schaakmaatje-'.length)
+  const uit = inhoud.replace(CACHE_REGEL, `const CACHE = 'schaakmaatje-${nu}'`)
   if (uit === inhoud) {
     console.error('Hosting-klaar: geen CACHE-regel gevonden in sw.js. Is hij hernoemd?')
     process.exit(1)
@@ -330,6 +515,9 @@ function vooraadOffline() {
     'kaart/',
     ...werelden.flatMap((w) => w.lessen.map((l) => `les/${l.id}/`)),
     ...werelden.flatMap((w) => (w.minispel ? [`spel/${w.minispel}/`] : [])),
+    // Het diploma op het feestscherm hoort bij de wereld: offline stond daar de
+    // offlinepagina (74e review).
+    ...werelden.map((w) => `diploma/wereld-${w.id}/`),
   ]
   const basis = (process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/^\/|\/$/g, '')
   const relatief = (url: string) => {

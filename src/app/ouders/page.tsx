@@ -2,7 +2,7 @@
 
 import { Maatje } from '@/ui/Maatje'
 import { Beginscherm } from '@/ui/Beginscherm'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { WereldWapen } from '@/ui/beelden'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -10,8 +10,10 @@ import { Kop } from '@/ui/Kop'
 import { Rekenslot } from '@/ui/Rekenslot'
 import { Sterren } from '@/ui/Sterren'
 import { KOFFIE } from '@/seo'
-import { tel, tellenAan, zetTellen } from '@/progress/tellen'
+import { browserZegtNee, tel, tellenAan, zetTellen } from '@/progress/tellen'
 import { WERELDEN } from '@/content'
+import { DIPLOMAS, wereldDiplomaPad } from '@/content/diplomas'
+import styles from './Ouders.module.css'
 import {
   useGespeeld,
   useOefendagen,
@@ -21,7 +23,9 @@ import {
   useProfielStore,
   useVoortgang,
   modusVoorLeeftijd,
+  overzichtVan,
   type Instellingen,
+  type LesResultaat,
   type Modus,
 } from '@/progress/store'
 
@@ -39,7 +43,7 @@ const MODI: { id: Modus; naam: string; uitleg: string }[] = [
   },
   {
     id: 'ontdekker',
-    naam: 'Ontdekker · 6-8',
+    naam: 'Ontdekker · 6-7',
     uitleg:
       'De Weide, Torenburcht en Loperbos staan meteen open, dus wachten hoeft niet. Vijf tegenstanders in beeld.',
   },
@@ -75,6 +79,10 @@ function OuderPaneel() {
   const herstelInstellingen = useProfielStore((s) => s.herstelInstellingen)
   const verwijderProfiel = useProfielStore((s) => s.verwijderProfiel)
   const profielen = useProfielStore((s) => s.profielen)
+  const alleVoortgang = useProfielStore((s) => s.voortgang)
+  const kiesProfiel = useProfielStore((s) => s.kiesProfiel)
+  const [gewisseld, setGewisseld] = useState('')
+  const kopKind = useRef<HTMLHeadingElement>(null)
   const router = useRouter()
   const gespeeld = useGespeeld()
   const oefendagen = useOefendagen()
@@ -146,18 +154,54 @@ function OuderPaneel() {
             plusje tikt, heeft zo vijf profielen. */}
         <section className="card stack">
           <h2>Kinderen op dit apparaat</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            {profielen.length > 1 ? (
-              <>
-                Hieronder zie je <Maatje emoji={profiel.avatar} maat={24} /> {profiel.naam}. Een ander kind kies je op de
-                startpagina bij &ldquo;Wie speelt er?&rdquo;.
-              </>
-            ) : (
-              <>
-                Elk kind krijgt een eigen profiel, met een eigen niveau en eigen sterren.
-                Hieronder zie je <Maatje emoji={profiel.avatar} maat={24} /> {profiel.naam}.
-              </>
-            )}
+          {/* Per kind een korte stand, zodat een ouder met twee kinderen niet hoeft te
+              wisselen om te zien waar elk kind is. Wisselen kán, maar dan speelt dat kind
+              ook: de knop zei eerst "Bekijk" en zette stil een ander kind aan het spel
+              (74e review). Daarom zegt de knop nu wat hij doet, en meldt het scherm het. */}
+          <ul className={styles.kinderen}>
+            {profielen.map((p) => {
+              const o = overzichtVan(alleVoortgang[p.id] ?? {}, p.modus)
+              const speelt = p.id === profiel.id
+              return (
+                <li key={p.id} className="stack" style={{ gap: 4 }} data-kind={p.naam}>
+                  <strong>
+                    <Maatje emoji={p.avatar} maat={24} /> {p.naam}
+                    {speelt && profielen.length > 1 && <span className="muted"> · speelt nu</span>}
+                  </strong>
+                  <span className="muted">
+                    {o.wereldenAf} van {o.werelden} werelden af, {o.lessenAf} van {o.lessen} lessen
+                  </span>
+                  <span className="muted">
+                    {o.allesAf ? (
+                      'Alles gehaald.'
+                    ) : speelt ? (
+                      <>
+                        Volgende les:{' '}
+                        <Link href={`/les/${o.volgendeLes.id}/`}>{o.volgendeLes.titel}</Link> ({o.nuBij.naam})
+                      </>
+                    ) : (
+                      <>Volgende les: {o.volgendeLes.titel} ({o.nuBij.naam})</>
+                    )}
+                  </span>
+                  {!speelt && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        kiesProfiel(p.id)
+                        setGewisseld(p.naam)
+                        requestAnimationFrame(() => kopKind.current?.focus())
+                      }}
+                    >
+                      Laat {p.naam} spelen
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <p role="status" className="muted" style={{ margin: 0 }}>
+            {gewisseld && `${gewisseld} speelt nu. Alles hieronder is van ${gewisseld}.`}
           </p>
           {/* Het huidige kind blijft actief tot het nieuwe er is. Zo kan niemand een les
               spelen terwijl er geen kind is om de sterren voor te bewaren. */}
@@ -167,7 +211,7 @@ function OuderPaneel() {
         </section>
 
         <section className="card stack">
-          <h2>Wat kan {profiel.naam} nu?</h2>
+          <h2 ref={kopKind} tabIndex={-1}>Wat kan {profiel.naam} nu?</h2>
           {/* Elk deel een eigen lijstje-regel die niet afbreekt: in één zin brak "· 6" los
               van "partijen". En voor de ouder ook wanneer er laatst geoefend is; dat
               staat bewust niet bij het kind, zodat het geen druk wordt. */}
@@ -209,6 +253,7 @@ function OuderPaneel() {
             })}
             {gedaan === 0 && <li className="muted">Nog niets gedaan. De eerste les staat klaar.</li>}
           </ul>
+          <DiplomaLinks voortgang={voortgang} modus={profiel.modus} />
         </section>
 
         {/* De leeftijdsmodus doet nu iets, dus hoort hij hier te staan.
@@ -330,7 +375,8 @@ function OuderPaneel() {
             Alles staat op dit apparaat: een voornaam, een leeftijd en de voortgang. Daarvan
             gaat niets naar internet. Er zijn geen advertenties, geen chat en geen account.
             Speelt je kind live met een vriendje, dan staan alleen de zetten en twee plaatjes
-            een dag op onze eigen server, zonder naam.
+            een dag op onze eigen server, zonder naam.{' '}
+            <Link href="/privacy/">Alles over privacy</Link>.
           </p>
           <TellenSchakel />
           {/* Achter het rekenslot, dus geen kind komt hier per ongeluk. Een regel tekst
@@ -371,7 +417,10 @@ function OuderPaneel() {
             Contact
           </Link>
           <Link href="/over/" className="btn">
-            Over Schaakmaatje
+            Zo werkt Schaakmaatje
+          </Link>
+          <Link href="/privacy/" className="btn">
+            Privacy
           </Link>
         </section>
 
@@ -401,10 +450,25 @@ function laatsteDag(iso: string): string {
  */
 function TellenSchakel() {
   const [aan, setAan] = useState(tellenAan)
+  // De browser vraagt om niet gevolgd te worden: dan telt er niets, en dat zeggen we eerlijk
+  // in plaats van een schakelaar te tonen die niets doet (fase 4, december 2026).
+  const [browserNee] = useState(browserZegtNee)
   return (
     <label className="row" style={{ justifyContent: 'space-between', gap: 16 }}>
       <span style={{ flex: 1 }}>
         Anoniem meetellen
+        {/* Direct onder de kop, niet onderaan de lange opsomming: daar stond hij op 320 px
+            een half scherm van het vakje af. En "Uit" in woorden: het uitgeschakelde vakje is
+            in het lichte thema bijna niet te zien (76e review). */}
+        {browserNee && (
+          <>
+            <br />
+            <strong>
+              Uit: je browser vraagt om niet gevolgd te worden. Daarom telt Schaakmaatje in deze
+              browser niet mee.
+            </strong>
+          </>
+        )}
         <br />
         <small className="muted" id="uitleg-tellen">
           <strong>Niets over je kind:</strong> geen naam, leeftijd, cookie of ID. Elke telling
@@ -415,14 +479,17 @@ function TellenSchakel() {
           een opgave lastig was, de uitslag van een partij (en of er daarna op &lsquo;Wat zag Pip?&rsquo; getikt werd), en speelduur en geoefende dagen in
           grove klassen. En over Pip: of hij met de ingesproken stem of die van het apparaat
           klonk, of kinderen zijn uitleg uitluisteren (niet per kind), en of het geluid aan of
-          uit werd gezet. En of iemand van een pagina met schaakregels doorklikt naar een les.
+          uit werd gezet. En of iemand van een pagina met schaakregels doorklikt naar een les, en
+          of een diploma gedeeld of bewaard werd.
         </small>
       </span>
       <input
         type="checkbox"
         aria-label="Anoniem meetellen"
         aria-describedby="uitleg-tellen"
+        // tellenAan() neemt het privacysignaal van de browser al mee: `aan` is dan false.
         checked={aan}
+        disabled={browserNee}
         onChange={(e) => {
           zetTellen(e.target.checked)
           setAan(e.target.checked)
@@ -430,5 +497,30 @@ function TellenSchakel() {
         style={{ width: 44, height: 44, flexShrink: 0 }}
       />
     </label>
+  )
+}
+
+/** De diploma's van het getoonde kind, om te printen of te bewaren. */
+function DiplomaLinks({ voortgang, modus }: { voortgang: Record<string, LesResultaat>; modus: Modus }) {
+  const o = overzichtVan(voortgang, modus)
+  const links = [
+    ...WERELDEN.filter((w) => o.wereldDiplomas.includes(w.id)).map((w) => ({ href: wereldDiplomaPad(w.id), naam: `Diploma ${w.naam}` })),
+    ...DIPLOMAS.filter((d) => o.hoefijzers.includes(d.soort)).map((d) => ({ href: `/diploma/${d.soort}/`, naam: d.naam })),
+  ]
+  if (!links.length) return null
+  return (
+    <>
+      <h3 style={{ margin: 0 }}>Diploma&apos;s</h3>
+      <p className="muted" style={{ margin: 0 }}>
+        Om te printen of te bewaren. Ze worden op dit apparaat gemaakt.
+      </p>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} className="btn">{l.naam}</Link>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

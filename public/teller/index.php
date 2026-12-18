@@ -15,7 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // foutcode laat hem alleen opnieuw proberen.
 // Wie zelf met curl test: geef -A 'Mozilla/5.0' mee, anders telt het niet. De kop zegt
 // dat, zodat een 204 zonder tellingen niet op een kapotte teller lijkt.
-if (isBot()) {
+// De browser vraagt om niet gevolgd te worden (Global Privacy Control). De app stuurt dan
+// al niets; dit is voor de zekerheid, en voor een oud tabblad.
+if (isBot() || (isset($_SERVER['HTTP_SEC_GPC']) && trim((string) $_SERVER['HTTP_SEC_GPC']) === '1')) {
     header('X-Teller: genegeerd');
     http_response_code(204);
     exit;

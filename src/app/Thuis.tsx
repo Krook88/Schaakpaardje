@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icoon, WereldWapen, lesIcoon, pipLos } from '@/ui/beelden'
 import Link from 'next/link'
 import { Pip } from '@/ui/Pip'
+import { Voet } from '@/ui/Voet'
 import { GeluidKnop } from '@/ui/GeluidKnop'
 import { alGetikt, kies } from '@/audio/voice'
 import { EERSTE_KEER, WELKOM, pipZinnen } from '@/content/voice'
@@ -44,6 +45,9 @@ import {
  * 430×930 scheelde het maar 65 pixels, daarom viel het niet op.
  */
 function naarBoven() {
+  // Kwam het kind binnen via #beginnen, dan hoort dat hekje niet meer in de adresbalk
+  // zodra er een naam is (73e review).
+  if (window.location.hash === '#beginnen') window.history.replaceState(null, '', window.location.pathname)
   window.scrollTo(0, 0)
 }
 
@@ -73,6 +77,15 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
     window.addEventListener('hashchange', lees)
     return () => window.removeEventListener('hashchange', lees)
   }, [])
+  // Tikte een ouder op "Kies een naam voor je kind" voordat de pagina klaar was, dan
+  // bestond #beginnen nog niet en deed de browser niets. Zodra het formulier er staat,
+  // alsnog erheen. Eén keer: daarna doet de browser het zelf.
+  const naarFormulier = useRef(false)
+  useEffect(() => {
+    if (!geladen || profiel || naarFormulier.current) return
+    naarFormulier.current = true
+    if (window.location.hash === '#beginnen') document.getElementById('beginnen')?.scrollIntoView()
+  }, [geladen, profiel])
   const sluitNieuwKind = () => {
     window.history.replaceState(null, '', window.location.pathname)
     setNieuwKind(false)
@@ -86,9 +99,14 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
   // daarna drie regels tekst; nu de hele landingspagina met schermafbeeldingen.
   if (!geladen) {
     return (
-      <main className="page">
-        <div style={{ maxWidth: 760, margin: '0 auto' }}>{welkom}</div>
-      </main>
+      <>
+        <main className="page">
+          <div style={{ maxWidth: 760, margin: '0 auto' }}>{welkom}</div>
+        </main>
+        {/* Buiten <main>, net als op de andere pagina's: dan is het een voettekst voor
+            een schermlezer (73e review). Zonder belofte: die staat er al twee keer. */}
+        <Voet breedte={760} belofte={false} />
+      </>
     )
   }
 
@@ -120,6 +138,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
 
   if (!profiel) {
     return (
+      <>
       <main className="page">
         <div className="stack" style={{ maxWidth: 760, margin: '0 auto', gap: 26 }}>
           {welkom}
@@ -138,6 +157,9 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
           />
         </div>
       </main>
+      {/* Onder het formulier, zodat "Kies een naam" niet tussen de voet en de rest valt. */}
+      <Voet breedte={760} belofte={false} />
+      </>
     )
   }
 
@@ -527,6 +549,10 @@ function NieuwProfiel({
             aan en tik op de luidspreker <Icoon naam="geluid" maat={22} /> om hem te horen. Na
             &ldquo;Beginnen&rdquo; praat hij vanzelf.
           </p>
+          {/* Het doel van "Kies een naam voor je kind" op de startpagina. Hier en niet
+              onderaan Welkom: daar landde de link op Pip en zijn uitleg, en moest je nog
+              verder scrollen naar het formulier (december 2026). */}
+          <span id="beginnen" style={{ scrollMarginTop: 16 }} />
         </>
       )}
 
@@ -652,8 +678,9 @@ function NieuwProfiel({
             lezen zijn. Zonder zo'n link staan ze los in de sitemap en verder nergens. */}
         {!alleenFormulier && (
           <p style={{ fontSize: '1rem', margin: 0, lineHeight: 2 }}>
-            <Link href="/over/">Over Schaakmaatje</Link> · <Link href="/lessen/">Alle lessen</Link> ·{' '}
-            <Link href="/schaakclub/">Schaakclub</Link> · <Link href="/contact/">Contact</Link> ·{' '}
+            {/* Voor ouders en Contact staan sinds december 2026 in de voet hieronder. */}
+            <Link href="/lessen/">Alle lessen</Link> · <Link href="/schaakclub/">Schaakclub</Link> ·{' '}
+            <Link href="/scholen/">Scholen</Link> ·{' '}
             <Link href="/sitemap/">Alle pagina&apos;s</Link>
           </p>
         )}

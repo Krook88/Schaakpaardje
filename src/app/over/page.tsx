@@ -1,17 +1,21 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import { pipBeeld } from '@/ui/beelden'
 import Link from 'next/link'
 import { ALLE_LESSEN, WERELDEN } from '@/content'
 import { MINISPELLEN } from '@/play/minispellen'
-import { KOFFIE, SITE, deelkaart } from '@/seo'
+import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import s from './Over.module.css'
+import { Voet } from '@/ui/Voet'
+import { StukKop, T } from '@/ui/StukKop'
+import { Gegevens } from '@/ui/Gegevens'
+import { klareArtikelen } from '@/content/artikelen'
+import { Beginscherm } from '@/ui/Beginscherm'
 
 /** Dezelfde basis als de rest van de app, voor als hij ooit in een submap staat. */
 const BASIS = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
 const OVER_OMSCHRIJVING =
-  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, alles blijft op het apparaat.'
+  'Schaken leren voor kinderen van 3 tot 10, ook kleuters die nog niet lezen: Pip praat alles voor. Geen reclame, geen account, niets over je kind online.'
 
 /**
  * De uitlegpagina, voor ouders en voor zoekmachines.
@@ -30,12 +34,13 @@ const OVER_OMSCHRIJVING =
  * kind naar internet.
  */
 export const metadata: Metadata = {
-  // absolute: de merknaam staat er al in, het sjabloon zette hem er nog eens achter.
-  title: { absolute: 'Over Schaakmaatje: schaken leren voor kinderen van 3 tot 10' },
+  // absolute: zonder merknaam erachter blijft hij onder de 60 tekens, en Google toont de
+  // sitenaam toch al (73e review). Met "| Schaakmaatje" viel "3 tot 10" eraf.
+  title: { absolute: 'Voor ouders: schaken leren voor kinderen van 3 tot 10' },
   description: OVER_OMSCHRIJVING,
   alternates: { canonical: `${SITE}/over/` },
   ...deelkaart({
-    titel: 'Over Schaakmaatje: schaken leren voor kinderen van 3 tot 10',
+    titel: 'Voor ouders: schaken leren voor kinderen van 3 tot 10 | Schaakmaatje',
     omschrijving: OVER_OMSCHRIJVING,
     url: `${SITE}/over/`,
   }),
@@ -95,9 +100,6 @@ const VRAGEN_LD = {
   })),
 }
 
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
 /** De beginstelling, van a8 tot h1. 'w' ervoor is een wit stuk. */
 const OPSTELLING = [
   ...'♜♞♝♛♚♝♞♜'.split(''),
@@ -107,25 +109,15 @@ const OPSTELLING = [
   ...'♜♞♝♛♚♝♞♜'.split('').map((g) => 'w' + g),
 ]
 
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
-}
-
 export default function Over() {
   const lessen = ALLE_LESSEN.length
   const werelden = WERELDEN.length
   const spellen = MINISPELLEN.map((m) => m.naam)
 
   return (
+    <>
     <main className={s.pagina}>
+      <Gegevens data={{ '@context': 'https://schema.org', ...kruimels([{ naam: 'Schaakmaatje', url: `${SITE}/` }, { naam: 'Voor ouders', url: `${SITE}/over/` }]) }} />
       <script
         type="application/ld+json"
         // Eigen constante hierboven, geen invoer van buiten.
@@ -164,7 +156,7 @@ export default function Over() {
         <figure className={s.scherm} style={{ margin: 0 }}>
           <img
             src={`${BASIS}/schermen/les.png`}
-            alt="Een les: Pip legt uit hoe de toren loopt, en het bord laat de velden zien waar hij heen kan."
+            alt="De eerste les: op een leeg bord zijn twee donkere velden onderaan aangetikt en krijgen een vinkje. Pip zegt: Ja! Precies die."
             width={400}
             height={640}
           />
@@ -172,7 +164,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♞">De eerste les, voor een kind van vier</Kop>
+        <StukKop stuk="♞">De eerste les, voor een kind van vier</StukKop>
         <div className={s.tekst}>
           <p>
             De eerste les gaat nog helemaal niet over schaken. Pip zegt: &ldquo;Hoi! Ik ben
@@ -216,7 +208,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♙">Voor welke leeftijd?</Kop>
+        <StukKop stuk="♙">Voor welke leeftijd?</StukKop>
         <p className={s.tekst} style={{ marginBottom: 18 }}>
           Een kind van drie en een kind van tien hebben weinig gemeen. Daarom vraagt de app
           bij het begin hoe oud je kind is, en past daar een paar dingen op aan. In het
@@ -266,7 +258,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♗">Hoe lang per dag?</Kop>
+        <StukKop stuk="♗">Hoe lang per dag?</StukKop>
         <div className={s.duur}>
           <b>Een paar minuten per les</b>
           <div className={s.tekst}>
@@ -346,7 +338,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♖">En de Stappenmethode?</Kop>
+        <StukKop stuk="♖">En de Stappenmethode?</StukKop>
         <div className={s.tekst}>
           <p>
             Op de meeste Nederlandse schaakclubs leren kinderen schaken met de
@@ -372,7 +364,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♕">Wat zit erin?</Kop>
+        <StukKop stuk="♕">Wat zit erin?</StukKop>
         <ul className={s.tegels}>
           <li>
             <span aria-hidden="true" className={s.ico}>
@@ -429,7 +421,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♜">Wat kost het, en waar blijven de gegevens?</Kop>
+        <StukKop stuk="♜">Wat kost het, en waar blijven de gegevens?</StukKop>
         <div className={s.nullen}>
           <div className={s.nul}>
             <b>Geen reclame</b>
@@ -455,7 +447,7 @@ export default function Over() {
       </section>
 
       <section>
-        <Kop stuk="♚">Veelgestelde vragen</Kop>
+        <StukKop stuk="♚">Veelgestelde vragen</StukKop>
         <div className={s.vragen}>
           {VRAGEN.map(([vraag, antwoord]) => (
             <details key={vraag}>
@@ -466,6 +458,24 @@ export default function Over() {
         </div>
       </section>
 
+      {/* Voor de leerkracht, en de artikelen zodra die er zijn (fase 3). */}
+      <section>
+        <StukKop stuk="♖">Meer lezen</StukKop>
+        <ul className={s.tekst} style={{ paddingLeft: 22, margin: 0 }}>
+          <li>
+            Op school of de BSO? <Link href="/scholen/">Schaken op school en de BSO</Link>, met een lesbrief.
+          </li>
+          <li>
+            Klaar voor de volgende stap? <Link href="/schaakclub/">Een schaakclub voor je kind vinden</Link>.
+          </li>
+          {klareArtikelen().map((a) => (
+            <li key={a.slug}>
+              <Link href={`/artikelen/${a.slug}/`}>{a.titel}</Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className={s.slot}>
         <span aria-hidden="true" className={s.pipkop}>
           {/* eslint-disable-next-line @next/next/no-img-element -- statische export, SVG */}
@@ -474,13 +484,16 @@ export default function Over() {
         <h2>Zin om te beginnen?</h2>
         <p style={{ maxWidth: '40ch', margin: 0 }}>
           Een voornaam, een leeftijd en een maatje. Geen e-mailadres. Bij een kleuter is het
-          handig om dat eerste stukje samen te doen. Op een telefoon of tablet zet je
-          Schaakmaatje via het deelmenu van je browser op het beginscherm.
+          handig om dat eerste stukje samen te doen.
         </p>
         <Link href={`/les/${ALLE_LESSEN[0].id}/`} className="btn btn--primary btn--big">
           <span aria-hidden="true">▶︎</span> Probeer de eerste les
         </Link>
+        {/* Alleen te zien waar het kan; anders staat hier niets. */}
+        <Beginscherm />
       </section>
     </main>
+    <Voet />
+    </>
   )
 }

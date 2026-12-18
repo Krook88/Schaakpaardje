@@ -24,7 +24,7 @@ const stuur = (body: unknown) =>
   fetch(`${BASIS}/teller/index.php`, { method: 'POST', body: JSON.stringify(body) })
 
 function bewaard(): Record<string, unknown>[] {
-  return readdirSync(dataMap()).flatMap((f) =>
+  return readdirSync(dataMap()).filter((f) => f.startsWith('dag-')).flatMap((f) =>
     readFileSync(join(dataMap(), f), 'utf8').trim().split('\n').filter(Boolean).map((r) => JSON.parse(r)),
   )
 }
@@ -79,6 +79,12 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(laatste.v).toBe('google.com')
   })
 
+  it('het diploma van een wereld komt binnen onder zijn eigen pad', async () => {
+    expect((await stuur({ name: 'pageview', url: '/diploma/wereld-weide/' })).status).toBe(204)
+    expect(bewaard().at(-1)!.p).toBe('/diploma/wereld-weide/')
+    expect((await stuur({ name: 'Gedeeld', url: '/diploma/wereld-weide/', props: { hoe: 'bewaard', waar: 'diploma' } })).status).toBe(204)
+  })
+
   // Let op: `php -S` leest geen .htaccess. De 403 hieronder komt van de eigen controle in
   // opslag.php; of Apache de map dichthoudt, controleert de publiceer-workflow op de echte site.
   it('alleen POST, en opslag.php is niet los te openen', async () => {
@@ -89,13 +95,16 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
   it('een profiel zonder eigenschappen, een lastige opgave, en de schaakregelpagina\'s komen binnen', async () => {
     expect((await stuur({ name: 'Profiel gemaakt', url: '/', props: { na: 'geen les' } })).status).toBe(204)
     expect((await stuur({ name: 'Profiel gemaakt', url: '/', props: { naam: 'daan' } })).status).toBe(400)
-    // Een tabblad met de vorige versie stuurt hem nog zonder 'na': die telt gewoon mee.
-    expect((await stuur({ name: 'Profiel gemaakt', url: '/' })).status).toBe(204)
+    // De overgang van oktober is voorbij: zonder 'na' telt hij niet meer (fase 4).
+    expect((await stuur({ name: 'Profiel gemaakt', url: '/' })).status).toBe(400)
     expect((await stuur({ name: 'Eerste opgave', url: '/les/weide-1/', props: { les: 'weide-1' } })).status).toBe(204)
-    // 'Les begonnen' met apparaat en binnen, en de vorige vorm (zonder) tijdens de overgang.
+    // 'Les begonnen' met apparaat en binnen. De vorige vorm (zonder) tot en met OUDE_LES_TOT,
+    // voor tabbladen die nooit herladen; daarna niet meer (76e review).
     const nieuweVorm = { les: 'weide-1', hervat: 'nee', apparaat: 'nieuw', binnen: 'ja' }
     expect((await stuur({ name: 'Les begonnen', url: '/les/weide-1/', props: nieuweVorm })).status).toBe(204)
-    expect((await stuur({ name: 'Les begonnen', url: '/les/weide-1/', props: { les: 'weide-1', hervat: 'nee' } })).status).toBe(204)
+    const totEn = readFileSync('public/teller/opslag.php', 'utf8').match(/const OUDE_LES_TOT = '(\d{4}-\d{2}-\d{2})'/)![1]
+    const nogOud = new Date().toISOString().slice(0, 10) <= totEn
+    expect((await stuur({ name: 'Les begonnen', url: '/les/weide-1/', props: { les: 'weide-1', hervat: 'nee' } })).status).toBe(nogOud ? 204 : 400)
     expect((await stuur({ name: 'Les begonnen', url: '/les/weide-1/', props: { les: 'weide-1', hervat: 'nee', apparaat: 'nieuw' } })).status).toBe(400)
     // Een vaste eigenschap met een andere waarde wordt geweigerd.
     expect((await stuur({ name: 'Les begonnen', url: '/les/weide-1/', props: { ...nieuweVorm, apparaat: 'xyz' } })).status).toBe(400)
@@ -117,6 +126,36 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Profiel gemaakt', p: '/' }))
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Opgave lastig', e: lastig.props }))
     expect(regels).toContainEqual(expect.objectContaining({ n: 'pageview', p: '/schaakregels/en-passant/' }))
+  })
+
+  it('een browser die om niet volgen vraagt (Sec-GPC) krijgt "gelukt", maar er wordt niets bewaard', async () => {
+    const voor = bewaard().length
+    const r = await fetch(`${BASIS}/teller/index.php`, {
+      method: 'POST',
+      headers: { 'Sec-GPC': '1' },
+      body: JSON.stringify({ name: 'Les af', url: '/les/toren-1/', props: { les: 'toren-1', sterren: 3 } }),
+    })
+    expect(r.status).toBe(204)
+    expect(r.headers.get('x-teller')).toBe('genegeerd')
+    expect(bewaard().length).toBe(voor)
+  })
+
+  it('een nieuwe versie van de app wordt één keer genoteerd, met alleen de dag en de naam', async () => {
+    const versies = () => (existsSync(join(dataMap(), 'versies.txt')) ? readFileSync(join(dataMap(), 'versies.txt'), 'utf8').trim().split('\n') : [])
+    const zetVersie = (naam: string) => writeFileSync(join(www(), 'sw.js'), `// sw\nconst CACHE = '${naam}'\n`)
+    zetVersie('schaakmaatje-2026-12-01-0900')
+    await stuur({ name: 'pageview', url: '/' })
+    await stuur({ name: 'pageview', url: '/' })
+    zetVersie('schaakmaatje-2026-12-12-1015')
+    await stuur({ name: 'pageview', url: '/' })
+    const regels = versies()
+    expect(regels).toHaveLength(2)
+    for (const r of regels) expect(r).toMatch(/^\d{4}-\d{2}-\d{2} schaakmaatje-\d{4}-\d{2}-\d{2}-\d{4}$/)
+    expect(regels[1]).toContain('schaakmaatje-2026-12-12-1015')
+    // Een ontwikkelversie (schaakmaatje-dev) is geen release.
+    zetVersie('schaakmaatje-dev')
+    await stuur({ name: 'pageview', url: '/' })
+    expect(versies()).toHaveLength(2)
   })
 
   it('een zoekmachine krijgt "gelukt", maar er wordt niets bewaard', async () => {
@@ -170,6 +209,20 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(open).toContain('Gespeeld')
     expect(open).toContain('meteen (nog geen les)')
     expect(open).toContain('Waar verbeteren?')
+    // Een versie van gisteren: een streepje in de grafieken en in woorden eronder. Deze test
+    // schrijft hem zelf, zodat hij niet leunt op de versietest erboven (76e review).
+    const gisteren = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
+    writeFileSync(join(dataMap(), 'versies.txt'), `${gisteren} schaakmaatje-${gisteren}-0900\n`, { flag: 'a' })
+    await stuur({ name: 'Bezoek', url: '/', props: { geoefend: 'nog niet' } })
+    const metVersie = await (await fetch(`${BASIS}/teller/dashboard.php`, { headers: { cookie: koekje } })).text()
+    expect(metVersie).toContain('class="s-versie"')
+    expect(metVersie).toMatch(/Nieuwe versie online op .*\d{1,2} (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec) \d{4}/)
+    expect(metVersie).toContain('nieuwe versie online')
+    // De lijn en het kerncijfer voor nieuwe apparaten, en welke rij bij welke fase hoort.
+    expect(metVersie).toContain('nieuw apparaat opent een les')
+    expect(metVersie).toContain('Nieuw apparaat opent een les')
+    expect(metVersie).toContain('Wat zegt dit over de fasen')
+    expect(metVersie).toContain('Gedeelde links (een diploma')
     // De pagina in vijf hoofdstukken, met de kerncijfers bovenaan.
     expect(open).toContain('In het kort')
     for (const id of ['doen', 'gaat', 'afhaken', 'spelen', 'berichten']) expect(open).toContain(`id="${id}"`)

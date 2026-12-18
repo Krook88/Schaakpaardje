@@ -11,6 +11,8 @@ import { bouwBeelden } from '@/uitleg/beelden'
 import { Beeldmerk } from '../Beeldmerk'
 import s from '../Schaakregels.module.css'
 import { OefenKnop } from './OefenKnop'
+import { Voet } from '@/ui/Voet'
+import { klareArtikelen } from '@/content/artikelen'
 
 /**
  * Eén schaakregel, uitgelegd met een bord dat het voordoet.
@@ -97,6 +99,7 @@ export default async function Onderwerp({ params }: { params: Promise<{ onderwer
   }
 
   return (
+    <>
     <main className={s.pagina}>
       <Gegevens data={gegevens} />
       <nav className={s.kruimels} aria-label="Kruimelpad">
@@ -206,7 +209,23 @@ export default async function Onderwerp({ params }: { params: Promise<{ onderwer
             </li>
           ))}
         </ul>
+        {/* Artikelen die deze regel noemen, zodra ze af zijn (fase 3). */}
+        {klareArtikelen().some((a) => a.regels.includes(o.slug)) && (
+          <p>
+            Lees ook:{' '}
+            {klareArtikelen()
+              .filter((a) => a.regels.includes(o.slug))
+              .map((a, i) => (
+                <span key={a.slug}>
+                  {i > 0 && ' · '}
+                  <Link href={`/artikelen/${a.slug}/`}>{a.titel}</Link>
+                </span>
+              ))}
+          </p>
+        )}
       </section>
     </main>
+    <Voet />
+    </>
   )
 }

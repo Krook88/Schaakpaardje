@@ -8,6 +8,7 @@ import { Kop } from '@/ui/Kop'
 import { Pip, type PipStemming } from '@/ui/Pip'
 import { Confetti } from '@/ui/Confetti'
 import { DeelKnop } from '@/ui/DeelKnop'
+import { wereldDiplomaPad } from '@/content/diplomas'
 import { Sterren } from '@/ui/Sterren'
 import { Teller } from '@/ui/Teller'
 import { gebruikTip } from '@/ui/gebruikTip'
@@ -44,17 +45,9 @@ import { eenKeer, maakLastigMelder, maakStopMelder, maakUitlegMelder } from './l
 import { apparaatKlasse, hoogsteOefendagen, isBinnenkomst, tel } from '@/progress/tellen'
 import { useMediaQuery } from '@/ui/useMediaQuery'
 import styles from './LessonPlayer.module.css'
+import { FASE_NAAM, type Fase } from './fasen'
 
-type Fase = 'kijken' | 'meedoen' | 'zelf' | 'toets' | 'beloning'
 const VOLGORDE: Fase[] = ['kijken', 'meedoen', 'zelf', 'toets', 'beloning']
-
-const FASE_NAAM: Record<Fase, string> = {
-  kijken: 'Kijken',
-  meedoen: 'Meedoen',
-  zelf: 'Zelf doen',
-  toets: 'Laat maar zien',
-  beloning: 'Klaar!',
-}
 
 /** Dezelfde vier fasen, maar dan zonder woorden. De volgorde is altijd deze. */
 const FASE_BEELD: Record<Fase, IcoonNaam> = {
@@ -719,6 +712,15 @@ export function LessonPlayer({
             <Link href="/kaart/" className="btn">
               Naar de kaart
             </Link>
+            {/* Het diploma van deze wereld (fase 2): na "Volgende les", zodat de hoofdknop
+                de hoofdknop blijft, maar in dezelfde rij: eronder viel hij onder de vouw
+                (74e review). Met replace: terug vanaf het diploma begon anders deze les
+                opnieuw, want het feestscherm heeft geen eigen adres. */}
+            {wereldKlaar && (
+              <Link href={wereldDiplomaPad(wereld.id)} replace className="btn">
+                <WereldWapen id={wereld.id} maat={28} /> Je diploma
+              </Link>
+            )}
           </div>
           {wereldKlaar && <DeelKnop waar="wereld" plaatje={`/og/wereld-${wereld.id}.png`} />}
           {/* Voor de ouder, en ónder de knoppen: als grote kaart erboven duwde hij

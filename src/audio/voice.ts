@@ -283,7 +283,11 @@ export function stopSpeaking() {
 
 function nederlandseStem(): SpeechSynthesisVoice | null {
   const stemmen = window.speechSynthesis.getVoices()
-  const nl = stemmen.filter((v) => v.lang?.toLowerCase().startsWith('nl'))
+  const alleNl = stemmen.filter((v) => v.lang?.toLowerCase().startsWith('nl'))
+  // Eerst een stem die op het apparaat zelf draait. Chrome biedt ook "Google Nederlands"
+  // aan, en die stuurt de zin naar Google (73e review). Alleen als er geen lokale is.
+  const lokaal = alleNl.filter((v) => v.localService)
+  const nl = lokaal.length ? lokaal : alleNl
   return nl.find((v) => /female|vrouw|ellen|lotte|fenna|colette/i.test(v.name)) ?? nl[0] ?? null
 }
 

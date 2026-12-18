@@ -18,9 +18,21 @@ const DOMEIN = 'schaakmaatje.nl'
 const ADRES = '/teller/index.php'
 const UIT_SLEUTEL = 'schaakmaatje-tellen'
 
-/** Mag er geteld worden? Alleen op de echte site, en niet als een ouder het uitzette. */
+/**
+ * Vraagt de browser zelf om niet gevolgd te worden (Global Privacy Control, zoals in
+ * Firefox, Brave en DuckDuckGo)? Dan telt Schaakmaatje niet mee, wat er op het
+ * ouderscherm ook staat (fase 4, december 2026). De teller weigert het ook zelf, op de
+ * kop Sec-GPC.
+ */
+export function browserZegtNee(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+}
+
+/** Mag er geteld worden? Alleen op de echte site, en niet als een ouder of de browser nee zei. */
 export function tellenAan(): boolean {
   if (typeof window === 'undefined') return false
+  if (browserZegtNee()) return false
   try {
     return localStorage.getItem(UIT_SLEUTEL) !== 'uit'
   } catch {
@@ -64,7 +76,7 @@ function opDeSite(): boolean {
 export type Eigenschappen = Record<string, string | number>
 
 /** De schermen van de app. Een ander pad is door iemand ingetypt en gaat niet mee. */
-const BEKEND = /^\/(|(les|lessen|kaart|spel|spelen|stal|ouders|over|diploma|opfrissen|contact|schaakregels|schaakclub|sitemap)(\/[a-z0-9-]+)?\/)$/
+const BEKEND = /^\/(|(les|lessen|kaart|spel|spelen|stal|ouders|over|diploma|opfrissen|contact|schaakregels|schaakclub|sitemap|over-schaakmaatje|privacy|scholen|artikelen)(\/[a-z0-9-]+)?\/)$/
 
 /**
  * Het pad zonder hekje en zonder vraagteken: in het hekje van een afstandslink staat de

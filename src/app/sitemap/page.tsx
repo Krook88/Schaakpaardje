@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ALLE_LESSEN } from '@/content'
 import { SITE, deelkaart, kruimels } from '@/seo'
@@ -7,6 +6,8 @@ import { Gegevens } from '@/ui/Gegevens'
 import { LESSEN_PER_WERELD, REGELS, VOOR_OUDERS } from '@/vindbaar'
 import s from '../over/Over.module.css'
 import k from './Sitemap.module.css'
+import { Voet } from '@/ui/Voet'
+import { StukKop } from '@/ui/StukKop'
 
 /**
  * Alle pagina's op één leesbare pagina: voor een ouder die iets zoekt, en voor Google.
@@ -30,21 +31,6 @@ export const metadata: Metadata = {
   ...deelkaart({ titel: "Alle pagina's | Schaakmaatje", omschrijving: OMSCHRIJVING, url: `${SITE}/sitemap/` }),
 }
 
-/** Tekstvariant van een schaakstuk, zodat iOS er geen emoji van maakt. */
-const T = '︎'
-
-function Kop({ stuk, children }: { stuk: string; children: ReactNode }) {
-  return (
-    <div className={s.kop}>
-      <span aria-hidden="true" className={s.stuk}>
-        {stuk}
-        {T}
-      </span>
-      <h2>{children}</h2>
-    </div>
-  )
-}
-
 const GEGEVENS = {
   '@context': 'https://schema.org',
   ...kruimels([
@@ -55,6 +41,7 @@ const GEGEVENS = {
 
 export default function Sitemap() {
   return (
+    <>
     <main className={s.pagina}>
       <Gegevens data={GEGEVENS} />
       <p style={{ margin: 0 }}>
@@ -76,7 +63,7 @@ export default function Sitemap() {
       </section>
 
       <section>
-        <Kop stuk="♔">Voor ouders</Kop>
+        <StukKop stuk="♔">Voor ouders</StukKop>
         <ul className={k.lijst}>
           {VOOR_OUDERS.filter((p) => p.pad !== '/sitemap/').map((p) => (
             <li key={p.pad}>
@@ -87,7 +74,7 @@ export default function Sitemap() {
       </section>
 
       <section>
-        <Kop stuk="♖">Schaakregels</Kop>
+        <StukKop stuk="♖">Schaakregels</StukKop>
         <ul className={k.lijst}>
           {REGELS.map((p) => (
             <li key={p.pad}>
@@ -98,7 +85,7 @@ export default function Sitemap() {
       </section>
 
       <section>
-        <Kop stuk="♘">Lessen, per wereld</Kop>
+        <StukKop stuk="♘">Lessen, per wereld</StukKop>
         <div className={k.werelden}>
           {LESSEN_PER_WERELD.map((w) => (
             <div key={w.wereld} className={k.wereld}>
@@ -125,5 +112,7 @@ export default function Sitemap() {
         </Link>
       </p>
     </main>
+    <Voet />
+    </>
   )
 }

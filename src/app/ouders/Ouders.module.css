@@ -1,0 +1,7 @@
+/* Per kind een eigen blok met een lijn ertussen: zonder scheiding las het overzicht als
+   één muur grijze tekst (74e review). */
+.kinderen { list-style: none; margin: 0; padding: 0; display: grid; }
+.kinderen > li { padding-block: 12px; }
+.kinderen > li + li { border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.kinderen > li:first-child { padding-top: 0; }
+.kinderen a { display: inline-block; padding-block: 14px; margin-block: -14px; }
