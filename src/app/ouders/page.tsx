@@ -2,7 +2,8 @@
 
 import { Maatje } from '@/ui/Maatje'
 import { Beginscherm } from '@/ui/Beginscherm'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { stemBeschikbaar } from '@/audio/voice'
 import { WereldWapen } from '@/ui/beelden'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -87,6 +88,16 @@ function OuderPaneel() {
   const gespeeld = useGespeeld()
   const oefendagen = useOefendagen()
   const laatst = useLaatstGeoefend()
+  // De mannenstem pas aanbieden als er iets van ingesproken is: anders kiest een ouder
+  // hem en hoort er niets van.
+  const [berendKlaar, setBerendKlaar] = useState(false)
+  useEffect(() => {
+    let weg = false
+    void stemBeschikbaar('berend').then((ja) => !weg && setBerendKlaar(ja))
+    return () => {
+      weg = true
+    }
+  }, [])
 
   const gedaan = Object.keys(voortgang).length
   const totaal = WERELDEN.flatMap((w) => w.lessen).length
@@ -365,6 +376,28 @@ function OuderPaneel() {
               ))}
             </span>
           </label>
+          {(berendKlaar || instellingen.stem === 'berend') && (
+            <label className="row" style={{ justifyContent: 'space-between' }}>
+              <span>Stem van Pip</span>
+              <span className="row">
+                {([['pip', 'vrouw'], ['berend', 'man']] as const).map(([stem, naam]) => (
+                  <button
+                    key={stem}
+                    type="button"
+                    className="btn"
+                    onClick={() => zetInstelling('stem', stem)}
+                    aria-pressed={instellingen.stem === stem}
+                    style={{
+                      minHeight: 44, padding: '0 14px',
+                      borderColor: instellingen.stem === stem ? 'var(--accent)' : undefined,
+                    }}
+                  >
+                    {naam}
+                  </button>
+                ))}
+              </span>
+            </label>
+          )}
         </section>
 
         <Beginscherm kaart />

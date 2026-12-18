@@ -333,3 +333,72 @@ describe('als het apparaat de stem inslikt', () => {
     expect(aantalKeer('Hoppa! Precies goed.')).toBe(1)
   })
 })
+
+/**
+ * De tweede stem (Berend). Elke stem heeft een eigen map met een eigen manifest, en een
+ * zin die voor Berend nog niet ingesproken is, speelt in de vrouwenstem en niet in de robot.
+ */
+describe('een andere stem kiezen', () => {
+  const BEIDE = 'Hoppa! Precies goed.'
+  const ALLEEN_PIP = 'Bijna. Kijk nog eens goed.'
+
+  async function metTweeStemmen() {
+    vi.resetModules()
+    zetBrowserNeer()
+    const gespeeld: string[] = []
+    const { zinSleutel } = await import('@/audio/voice')
+    const pip = { [zinSleutel(BEIDE)]: {}, [zinSleutel(ALLEEN_PIP)]: {} }
+    const berend = { [zinSleutel(BEIDE)]: {} }
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: true,
+      json: async () => (url.includes('/audio/berend/') ? berend : pip),
+    }))
+    vi.stubGlobal(
+      'Audio',
+      class {
+        playbackRate = 1
+        constructor(public src: string) {}
+        play() {
+          gespeeld.push(this.src)
+          return Promise.resolve()
+        }
+        pause() {}
+        addEventListener() {}
+        removeEventListener() {}
+      },
+    )
+    const mod = await import('@/audio/voice')
+    return { ...mod, gespeeld, sleutel: zinSleutel }
+  }
+
+  it('speelt de opname van Berend als die gekozen is', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false, stem: 'berend' })
+    await speak(BEIDE)
+    expect(gespeeld).toEqual([`/audio/berend/${sleutel(BEIDE)}.mp3`])
+  })
+
+  it('valt terug op de vrouwenstem, niet op de robot, als Berend de zin nog niet heeft', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false, stem: 'berend' })
+    await speak(ALLEEN_PIP)
+    expect(gespeeld).toEqual([`/audio/${sleutel(ALLEEN_PIP)}.mp3`])
+    expect(gezegd).toEqual([])
+  })
+
+  it('blijft bij de vrouwenstem als er niets gekozen is', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false })
+    await speak(BEIDE)
+    expect(gespeeld).toEqual([`/audio/${sleutel(BEIDE)}.mp3`])
+  })
+
+  it('biedt Berend alleen aan als er iets van hem ingesproken is', async () => {
+    const { stemBeschikbaar } = await metTweeStemmen()
+    expect(await stemBeschikbaar('berend')).toBe(true)
+    vi.resetModules()
+    zetBrowserNeer() // fetch geeft nu niets
+    const leeg = await import('@/audio/voice')
+    expect(await leeg.stemBeschikbaar('berend')).toBe(false)
+  })
+})

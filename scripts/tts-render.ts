@@ -7,6 +7,7 @@
  *   npm run audio:render -- --budget 9500  # stop voor je meer dan 9500 credits uitgeeft
  *   npm run audio:render -- --limit 20     # hoogstens twintig zinnen
  *   npm run audio:render -- --force        # alles opnieuw, ook wat er al staat
+ *   npm run audio:render -- --stem berend  # de mannenstem, in public/audio/berend/
  *
  * De volgorde is niet willekeurig, en dat is de kern van dit script als je budget krap
  * is. Voorop staan de zinnen die élk kind hoort, hoe ver het ook komt: Pips reacties op
@@ -37,7 +38,7 @@ import { join } from 'node:path'
 import { alleZinnen } from '../src/content/validate'
 import { vertelTekst } from '../src/content/types'
 import { WERELDEN } from '../src/content'
-import { zinSleutel } from '../src/audio/voice'
+import { STEMMEN, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
 import * as pip from '../src/content/voice'
 
 /**
@@ -76,12 +77,31 @@ laadEnvLocal()
  * Een stem-ID is geen geheim: zonder de bijbehorende API-sleutel kun je er niets mee.
  * Hij staat hier zodat het script zonder verdere instellingen het juiste doet.
  */
-const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? 'qU0HFuyMEybbemwxshYP'
-const MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2'
-const UITVOER = join(process.cwd(), 'public', 'audio')
-const MANIFEST = join(UITVOER, 'manifest.json')
+const STEM_IDS: Record<Stem, string> = {
+  pip: 'qU0HFuyMEybbemwxshYP',
+  /** Berend: de mannenstem (Voice Library, "Deep & down to earth"), gekozen door Kaj. */
+  berend: 'pb6qe8wKy786fK6M05tq',
+}
 
 const args = process.argv.slice(2)
+
+/**
+ * Welke stem je inspreekt: `--stem berend`. Zonder vlag is het Pip, de vrouwenstem.
+ * Elke andere stem krijgt een eigen map (public/audio/<stem>/) met een eigen manifest,
+ * zodat hij de opnames van Pip nooit overschrijft. De app zoekt hem daar ook.
+ */
+const stemVlag = args.indexOf('--stem') >= 0 ? args[args.indexOf('--stem') + 1] : 'pip'
+if (!(STEMMEN as readonly string[]).includes(stemVlag)) {
+  console.error(`Onbekende stem "${stemVlag}". Kies uit: ${STEMMEN.join(', ')}.`)
+  process.exit(1)
+}
+const STEM = stemVlag as Stem
+const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? STEM_IDS[STEM]
+const MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2'
+const UITVOER = join(process.cwd(), 'public', ...stemMap(STEM).split('/').filter(Boolean))
+const MANIFEST = join(UITVOER, 'manifest.json')
+const MAPNAAM = `public${stemMap(STEM)}/`
+
 const dry = args.includes('--dry')
 const force = args.includes('--force')
 const prune = args.includes('--prune')
@@ -113,9 +133,9 @@ const vanaf = tekst('--vanaf')
  * deugt de stem niet — hoe mooi de rest ook is.
  */
 const PROEFZINNEN = [
-  'Hoi! Ik ben Pip. Dit is een schaakbord.',
-  'Kijk eens: een licht veld, een donker veld, een licht veld. Steeds om en om.',
-  'Tik de vier donkere velden op de onderste rij aan.',
+  'Hoi! Ik ben Pip, het schaakpaardje. Hoe heet jij?',
+  'Dit is het schaakbord. Kijk: een licht veld, een donker veld, een licht veld. Steeds om en om.',
+  'Tik de hele onderste rij aan. Acht velden opzij.',
   'Hoppa! Precies goed.',
   'Bijna. Kijk nog eens goed.',
   'Drie sterren! Je krijgt er een sticker bij.',
@@ -204,7 +224,7 @@ function alleTeksten(): string[] {
  * mapje zet je erbij op de server; je gooit er niets voor weg.
  */
 async function haalOnline(basis: string): Promise<Record<string, { tekst: string; bytes: number }>> {
-  const url = `${basis.replace(/\/+$/, '')}/audio/manifest.json`
+  const url = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}/manifest.json`
   try {
     const res = await fetch(url)
     if (!res.ok) {
@@ -278,7 +298,7 @@ async function main() {
     hersteld++
   }
   if (hersteld) {
-    console.log(`${hersteld} opnames teruggevonden in public/audio/ en weer in het manifest gezet.`)
+    console.log(`${hersteld} opnames teruggevonden in ${MAPNAAM} en weer in het manifest gezet.`)
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2))
   }
 
@@ -330,6 +350,7 @@ async function main() {
 
   const tekens = teDoen.reduce((n, t) => n + t.length, 0)
   const alles = teksten.reduce((n, t) => n + t.length, 0)
+  console.log(`Stem: ${STEM} (${VOICE_ID}, ${MODEL}) → ${MAPNAAM}`)
   console.log(`${teksten.length} zinnen in de content (${alles} tekens in totaal).`)
   console.log(`Nu aan de beurt: ${teDoen.length} zinnen, ${tekens} tekens.`)
   console.log(`Dat kost ongeveer ${tekens} credits bij ElevenLabs.`)
@@ -412,7 +433,7 @@ async function main() {
   console.log(`Klaar. ${klaar} zinnen ingesproken, manifest bijgewerkt.`)
   if (vanaf) {
     console.log(
-      `In public/audio/ staan nu alleen de nieuwe opnames plus een manifest waar oud én ` +
+      `In ${MAPNAAM} staan nu alleen de nieuwe opnames plus een manifest waar oud én ` +
         `nieuw in staat. Zet die map erbij op de server — niets weggooien.`,
     )
   }

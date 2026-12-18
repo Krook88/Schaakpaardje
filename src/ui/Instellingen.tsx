@@ -20,6 +20,7 @@ export function Instellingen() {
       spraak: instellingen.spraak,
       tempo: instellingen.tempo,
       ondertiteling: instellingen.ondertiteling,
+      stem: instellingen.stem,
     })
     setSfxEnabled(instellingen.effecten)
   }, [instellingen])

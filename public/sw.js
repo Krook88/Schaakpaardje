@@ -73,8 +73,10 @@ self.addEventListener('fetch', (event) => {
   // manifest blijft hangen, en dat Pip stilletjes terugvalt op de stem van het apparaat.
   // includes in plaats van startsWith: met een NEXT_PUBLIC_BASE_PATH staat de app in
   // een submap en begint het pad daarmee, niet met /audio/.
+  // Elke stem heeft zijn eigen manifest: /audio/manifest.json, /audio/berend/manifest.json.
   const isAudioManifest =
-    url.pathname.endsWith('/audio/manifest.json') || url.pathname.endsWith('/sfx/manifest.json')
+    (url.pathname.includes('/audio/') && url.pathname.endsWith('/manifest.json')) ||
+    url.pathname.endsWith('/sfx/manifest.json')
   const isBlijvend =
     !isAudioManifest &&
     (url.pathname.includes('/_next/static/') ||

@@ -39,6 +39,8 @@ export type Instellingen = {
   ondertiteling: boolean
   coordinaten: boolean
   blunderWaarschuwing: boolean
+  /** Met welke stem Pip praat; zie `STEMMEN` in src/audio/voice.ts. */
+  stem: 'pip' | 'berend'
 }
 
 export const STANDAARD_INSTELLINGEN: Instellingen = {
@@ -48,6 +50,7 @@ export const STANDAARD_INSTELLINGEN: Instellingen = {
   ondertiteling: true,
   coordinaten: false,
   blunderWaarschuwing: true,
+  stem: 'pip',
 }
 
 /** Leeftijd bepaalt de modus; de ouder kan hem daarna zelf bijstellen. */
