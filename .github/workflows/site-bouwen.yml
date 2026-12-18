@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       stem:
-        description: 'Pip inspreken? (kost ongeveer 30.700 ElevenLabs-credits)'
+        description: 'Pip inspreken? (kost ongeveer 38.000 ElevenLabs-credits)'
         type: choice
         options: ['nee', 'alleen de zes proefzinnen', 'ja, alles']
         default: 'nee'

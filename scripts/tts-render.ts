@@ -98,12 +98,12 @@ if (!(STEMMEN as readonly string[]).includes(stemVlag)) {
 const STEM = stemVlag as Stem
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? STEM_IDS[STEM]
 /**
- * Het model per stem. Berend is gekozen op Eleven v4 en klinkt daar zoals Kaj hem hoorde;
- * Pip blijft op het model waarmee ze al ingesproken is, anders klinkt een nieuwe zin
- * anders dan de rest.
+ * Het model per stem. Allebei Eleven v4 (december 2026, gekozen door Kaj). Pip stond
+ * eerder op eleven_multilingual_v2: wie een model wisselt, spreekt alles opnieuw in
+ * (--force), anders klinken oude en nieuwe zinnen door elkaar.
  */
 const STEM_MODELLEN: Record<Stem, string> = {
-  pip: 'eleven_multilingual_v2',
+  pip: 'eleven_v4',
   berend: 'eleven_v4',
 }
 const MODEL = process.env.ELEVENLABS_MODEL ?? STEM_MODELLEN[STEM]
