@@ -209,6 +209,12 @@ export const LIVE_OPNIEUW = [
 /** Als de hele stal vol is. De tellerzin ernaast kan niet: daar staan getallen in. */
 export const STAL_VOL = 'Je stal is helemaal vol. Alles verzameld!'
 
+/**
+ * Wat Pip zegt als een kind in de stal een stem kiest. In elke stem ingesproken, dus het
+ * kind hoort meteen hoe Pip zo klinkt.
+ */
+export const STEM_PROEF = 'Hoi! Zo praat ik nu.'
+
 export const TEGEN_WIE = 'Tegen wie wil je spelen? Begin gerust makkelijk hoor.'
 export const HINT_GEGEVEN = 'Kijk eens naar het veld dat oplicht.'
 export const OPNIEUW_PROBEREN = [

@@ -2074,6 +2074,40 @@ for (const metBerend of [false, true]) {
   await ctx.close()
 }
 
+// De stem kiezen in de stal, door het kind zelf. Zonder ingesproken Berend geen kiezer;
+// met Berend kiest één tik de stem, blijft die bewaard, en zegt Pip iets in die stem.
+for (const metBerend of [false, true]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  await ctx.addInitScript(() => {
+    if (sessionStorage.getItem('s')) return
+    sessionStorage.setItem('s', '1')
+    localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 4, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
+  })
+  const zinnen = { a: {}, b: {} }
+  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
+  await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/stal/`, { waitUntil: 'networkidle' })
+  await p.waitForTimeout(300)
+  const groep = p.getByRole('group', { name: 'Hoe klinkt Pip?' })
+  if (!metBerend) {
+    meld('stal: zonder ingesproken Berend geen stemkiezer', (await groep.count()) === 0)
+  } else {
+    const man = groep.getByRole('button', { name: /mannenstem/ })
+    const hoog = await man.evaluate((el) => el.getBoundingClientRect().height).catch(() => 0)
+    await man.click()
+    await p.waitForTimeout(200)
+    const gekozen = await man.getAttribute('aria-pressed')
+    const bewaard = await p.evaluate(() => JSON.parse(localStorage.getItem('schaakmaatje-v1') ?? '{}').state?.instellingen?.k?.stem)
+    meld(
+      'stal: een kind kiest de stem met één tik op een grote knop, en die blijft bewaard',
+      gekozen === 'true' && bewaard === 'berend' && hoog >= 64,
+      `gekozen ${gekozen}, bewaard ${bewaard}, hoogte ${Math.round(hoog)}`,
+    )
+  }
+  await ctx.close()
+}
+
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
 // die pas op als de ouder tikt.
 {

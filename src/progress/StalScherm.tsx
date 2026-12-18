@@ -9,6 +9,7 @@ import { SOORTNAAM, type StalSoort } from '@/content/stal'
 import { STAL_VOL } from '@/content/voice'
 import { aantalBezit, perSoort, verzameling, type StalVak } from './verzameling'
 import { useProfiel, useToestandGeladen, useVerslagen, useVoortgang } from './store'
+import { StemKiezer } from './StemKiezer'
 import styles from './Stal.module.css'
 
 const VOLGORDE: StalSoort[] = ['stuk', 'maatje', 'hoefijzer']
@@ -53,6 +54,8 @@ export function StalScherm() {
       <Kop titel="Mijn stal" terug="/" />
       <div className="stack">
         <Pip zegt={zin} stemming={uitgelicht?.bezit || compleet ? 'trots' : 'blij'} klein />
+
+        <StemKiezer />
 
         <div className="card stack" style={{ position: 'relative', overflow: 'hidden' }}>
           {compleet && <Confetti />}
