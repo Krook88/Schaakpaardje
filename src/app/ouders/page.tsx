@@ -3,6 +3,7 @@
 import { Maatje } from '@/ui/Maatje'
 import { Beginscherm } from '@/ui/Beginscherm'
 import { useRef, useState } from 'react'
+import { useStemKeuze } from '@/progress/stemKeuze'
 import { WereldWapen } from '@/ui/beelden'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -87,6 +88,8 @@ function OuderPaneel() {
   const gespeeld = useGespeeld()
   const oefendagen = useOefendagen()
   const laatst = useLaatstGeoefend()
+  // Dezelfde stemkeuze als in de stal, met dezelfde regel voor wanneer hij te zien is.
+  const stemKeuze = useStemKeuze()
 
   const gedaan = Object.keys(voortgang).length
   const totaal = WERELDEN.flatMap((w) => w.lessen).length
@@ -116,6 +119,42 @@ function OuderPaneel() {
       />
     </label>
   )
+
+  /**
+   * Een rij knoppen waarvan er één gekozen is (tempo, stem).
+   *
+   * Een groep en geen <label>: een label om knoppen heen gaf de eerste knop de hele
+   * labeltekst als naam ("Stem van Pip man" voor de knop vrouw), en een tik op de tekst
+   * drukte stilletjes de eerste knop in (78e review). Het label staat erboven, zodat de
+   * rijen op een telefoon allemaal hetzelfde afbreken.
+   */
+  const keuzeRij = (label: string, keuzes: { naam: string; gekozen: boolean; kies: () => void }[]) => {
+    const id = `keuze-${label.replace(/\W+/g, '-').toLowerCase()}`
+    return (
+      <div role="group" aria-labelledby={id} className="stack" style={{ gap: 8 }}>
+        <span id={id}>{label}</span>
+        <span className="row" style={{ flexWrap: 'wrap' }}>
+          {keuzes.map((k) => (
+            <button
+              key={k.naam}
+              type="button"
+              className="btn"
+              onClick={k.kies}
+              aria-pressed={k.gekozen}
+              style={{
+                minHeight: 44,
+                padding: '0 14px',
+                borderColor: k.gekozen ? 'var(--accent)' : undefined,
+                background: k.gekozen ? 'var(--accent-soft)' : undefined,
+              }}
+            >
+              {k.naam}
+            </button>
+          ))}
+        </span>
+      </div>
+    )
+  }
 
   // Nog geen enkel kind op dit apparaat. Hier stond dan het hele paneel, met een leeftijd
   // en schuifjes die stil niets deden: er is niemand om ze voor te bewaren.
@@ -345,26 +384,23 @@ function OuderPaneel() {
           {schakel('effecten', 'Geluidjes')}
           {schakel('coordinaten', 'Velden benoemen (a1, e4)', 'Handig vanaf een jaar of acht.')}
           {schakel('blunderWaarschuwing', 'Waarschuwen voor een blunder', 'Pip vraagt of je het zeker weet.')}
-          <label className="row" style={{ justifyContent: 'space-between' }}>
-            <span>Spreektempo</span>
-            <span className="row">
-              {([0.8, 1, 1.2] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="btn"
-                  onClick={() => zetInstelling('tempo', t)}
-                  aria-pressed={instellingen.tempo === t}
-                  style={{
-                    minHeight: 44, padding: '0 14px',
-                    borderColor: instellingen.tempo === t ? 'var(--accent)' : undefined,
-                  }}
-                >
-                  {t === 0.8 ? 'rustig' : t === 1 ? 'gewoon' : 'vlot'}
-                </button>
-              ))}
-            </span>
-          </label>
+          {keuzeRij(
+            'Spreektempo',
+            ([[0.8, 'rustig'], [1, 'gewoon'], [1.2, 'vlot']] as const).map(([t, naam]) => ({
+              naam,
+              gekozen: instellingen.tempo === t,
+              kies: () => zetInstelling('tempo', t),
+            })),
+          )}
+          {stemKeuze.aangeboden &&
+            keuzeRij(
+              'Stem van Pip',
+              ([['pip', 'vrouw'], ['berend', 'man']] as const).map(([stem, naam]) => ({
+                naam,
+                gekozen: stemKeuze.stem === stem,
+                kies: () => stemKeuze.kies(stem),
+              })),
+            )}
         </section>
 
         <Beginscherm kaart />

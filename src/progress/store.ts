@@ -6,6 +6,7 @@
  * Alles staat lokaal op het apparaat. Geen account, geen server, geen persoonsgegevens:
  * een voornaam en een leeftijdsgroep, meer heeft de app niet nodig. Zie docs/08.
  */
+import { STEMMEN, type Stem } from '@/audio/voice'
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -39,6 +40,8 @@ export type Instellingen = {
   ondertiteling: boolean
   coordinaten: boolean
   blunderWaarschuwing: boolean
+  /** Met welke stem Pip praat; zie `STEMMEN` in src/audio/voice.ts. */
+  stem: Stem
 }
 
 export const STANDAARD_INSTELLINGEN: Instellingen = {
@@ -48,6 +51,7 @@ export const STANDAARD_INSTELLINGEN: Instellingen = {
   ondertiteling: true,
   coordinaten: false,
   blunderWaarschuwing: true,
+  stem: 'pip',
 }
 
 /** Leeftijd bepaalt de modus; de ouder kan hem daarna zelf bijstellen. */
@@ -312,7 +316,9 @@ export const useProfielStore = create<State>()(
           const id = s.actiefId
           if (!id) return s
           const modus = s.profielen.find((p) => p.id === id)?.modus ?? 'pip'
-          return { instellingen: { ...s.instellingen, [id]: standaardInstellingen(modus) } }
+          // De stem hangt niet af van de modus: die is een keuze, geen standaard (78e review).
+          const stem = s.instellingen[id]?.stem ?? STANDAARD_INSTELLINGEN.stem
+          return { instellingen: { ...s.instellingen, [id]: { ...standaardInstellingen(modus), stem } } }
         })
       },
 
@@ -502,7 +508,10 @@ export function useModus(): Modus {
 
 export function instellingenVan(state: State): Instellingen {
   const id = state.actiefId
-  return { ...STANDAARD_INSTELLINGEN, ...(id ? state.instellingen[id] : undefined) }
+  const ins = { ...STANDAARD_INSTELLINGEN, ...(id ? state.instellingen[id] : undefined) }
+  // Een stem die niet (meer) bestaat, bijvoorbeeld uit een nieuwere versie: terug naar Pip.
+  if (!(STEMMEN as readonly string[]).includes(ins.stem)) ins.stem = STANDAARD_INSTELLINGEN.stem
+  return ins
 }
 
 export function useInstellingen(): Instellingen {

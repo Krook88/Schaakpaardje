@@ -9,6 +9,7 @@ import { SOORTNAAM, type StalSoort } from '@/content/stal'
 import { STAL_VOL } from '@/content/voice'
 import { aantalBezit, perSoort, verzameling, type StalVak } from './verzameling'
 import { useProfiel, useToestandGeladen, useVerslagen, useVoortgang } from './store'
+import { StemKiezer } from './StemKiezer'
 import styles from './Stal.module.css'
 
 const VOLGORDE: StalSoort[] = ['stuk', 'maatje', 'hoefijzer']
@@ -96,6 +97,8 @@ export function StalScherm() {
             </div>
           </section>
         ))}
+
+        <StemKiezer />
       </div>
     </main>
   )

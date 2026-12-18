@@ -7,6 +7,7 @@
  *   npm run audio:render -- --budget 9500  # stop voor je meer dan 9500 credits uitgeeft
  *   npm run audio:render -- --limit 20     # hoogstens twintig zinnen
  *   npm run audio:render -- --force        # alles opnieuw, ook wat er al staat
+ *   npm run audio:render -- --stem berend  # de mannenstem, in public/audio/berend/
  *
  * De volgorde is niet willekeurig, en dat is de kern van dit script als je budget krap
  * is. Voorop staan de zinnen die élk kind hoort, hoe ver het ook komt: Pips reacties op
@@ -37,7 +38,8 @@ import { join } from 'node:path'
 import { alleZinnen } from '../src/content/validate'
 import { vertelTekst } from '../src/content/types'
 import { WERELDEN } from '../src/content'
-import { zinSleutel } from '../src/audio/voice'
+import { STEMMEN, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
+import { bestandsnaam as naamVoorModel, huidigModel, magLeegBeginnen, opruimen, plan, type Regel } from './tts-plan'
 import * as pip from '../src/content/voice'
 
 /**
@@ -76,12 +78,43 @@ laadEnvLocal()
  * Een stem-ID is geen geheim: zonder de bijbehorende API-sleutel kun je er niets mee.
  * Hij staat hier zodat het script zonder verdere instellingen het juiste doet.
  */
-const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? 'qU0HFuyMEybbemwxshYP'
-const MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2'
-const UITVOER = join(process.cwd(), 'public', 'audio')
-const MANIFEST = join(UITVOER, 'manifest.json')
+const STEM_IDS: Record<Stem, string> = {
+  pip: 'qU0HFuyMEybbemwxshYP',
+  /** Berend: de mannenstem (Voice Library, "Deep & down to earth"), gekozen door Kaj. */
+  berend: 'pb6qe8wKy786fK6M05tq',
+}
 
 const args = process.argv.slice(2)
+
+/**
+ * Welke stem je inspreekt: `--stem berend`. Zonder vlag is het Pip, de vrouwenstem.
+ * Elke andere stem krijgt een eigen map (public/audio/<stem>/) met een eigen manifest,
+ * zodat hij de opnames van Pip nooit overschrijft. De app zoekt hem daar ook.
+ */
+const stemVlag = args.indexOf('--stem') >= 0 ? args[args.indexOf('--stem') + 1] : 'pip'
+if (!(STEMMEN as readonly string[]).includes(stemVlag)) {
+  console.error(`Onbekende stem "${stemVlag}". Kies uit: ${STEMMEN.join(', ')}.`)
+  process.exit(1)
+}
+const STEM = stemVlag as Stem
+const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? STEM_IDS[STEM]
+/**
+ * Het model per stem. Allebei Eleven v4 (december 2026, gekozen door Kaj). Pip stond
+ * eerder op eleven_multilingual_v2: wie een model wisselt, spreekt alles opnieuw in
+ * (--force), anders klinken oude en nieuwe zinnen door elkaar.
+ */
+const STEM_MODELLEN: Record<Stem, string> = {
+  pip: 'eleven_v4',
+  berend: 'eleven_v4',
+}
+const MODEL = process.env.ELEVENLABS_MODEL ?? STEM_MODELLEN[STEM]
+const UITVOER = join(process.cwd(), 'public', ...stemMap(STEM).split('/').filter(Boolean))
+const MANIFEST = join(UITVOER, 'manifest.json')
+const MAPNAAM = `public${stemMap(STEM)}/`
+
+/** De naam waaronder het huidige model een zin opslaat; zie scripts/tts-plan.ts. */
+const bestandsnaam = (sleutel: string) => naamVoorModel(sleutel, MODEL)
+
 const dry = args.includes('--dry')
 const force = args.includes('--force')
 const prune = args.includes('--prune')
@@ -113,12 +146,18 @@ const vanaf = tekst('--vanaf')
  * deugt de stem niet — hoe mooi de rest ook is.
  */
 const PROEFZINNEN = [
-  'Hoi! Ik ben Pip. Dit is een schaakbord.',
-  'Kijk eens: een licht veld, een donker veld, een licht veld. Steeds om en om.',
-  'Tik de vier donkere velden op de onderste rij aan.',
+  'Hoi! Ik ben Pip, het schaakpaardje. Hoe heet jij?',
+  'Dit is het schaakbord. Kijk: een licht veld, een donker veld, een licht veld. Steeds om en om.',
+  'Tik de hele onderste rij aan. Acht velden opzij.',
   'Hoppa! Precies goed.',
   'Bijna. Kijk nog eens goed.',
   'Drie sterren! Je krijgt er een sticker bij.',
+  // Waar een nieuw model het eerst misgaat: korte zinnen (raadt hij de taal goed?) en
+  // notatie, die hij Engels kan uitspreken ("pee-ef three"). Eerst horen, dan alles (78e review).
+  'Ja hoor! Volgende.',
+  'De toren is T, het paard P, de loper L, de dame D en de koning K.',
+  'Speel Pf3: het paard naar f3.',
+  'Wat betekent Ld3?',
 ]
 
 type Blok = { naam: string; zinnen: string[] }
@@ -203,17 +242,38 @@ function alleTeksten(): string[] {
  * de aanvulling — de nieuwe mp3's plus een manifest waar oud én nieuw in staat. Dat
  * mapje zet je erbij op de server; je gooit er niets voor weg.
  */
-async function haalOnline(basis: string): Promise<Record<string, { tekst: string; bytes: number }>> {
-  const url = `${basis.replace(/\/+$/, '')}/audio/manifest.json`
+async function haalOnline(basis: string): Promise<Record<string, Regel>> {
+  const url = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}/manifest.json`
   try {
     const res = await fetch(url)
+    // Een nieuwe stem staat nog niet online: dan is er niets over te slaan en begint hij
+    // gewoon leeg. Alleen een echte 404, en nooit voor Pip, want een kwijtgeraakt
+    // manifest van Pip zou hier betekenen: alles opnieuw betalen.
+    if (res.status === 404 && STEM !== 'pip') {
+      // Staat er toch een opname van hem online, dan is het manifest zoek en niet de stem.
+      const proef = zinSleutel(PROEFZINNEN[0])
+      const map = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}`
+      const kandidaten = [`${map}/${bestandsnaam(proef)}`, `${map}/${proef}.mp3`]
+      const online = (
+        await Promise.all(kandidaten.map((u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok, () => false)))
+      ).some(Boolean)
+      if (magLeegBeginnen(res.status, STEM, online)) {
+        console.log(`${url} bestaat nog niet: ${STEM} begint vanaf nul.`)
+        return {}
+      }
+      console.error(
+        `${url} geeft 404, maar er staan wel opnames van ${STEM} online. Het manifest is zoek; ` +
+          `zet het terug voor je verder inspreekt, anders gaat het bij de upload verloren.`,
+      )
+      process.exit(1)
+    }
     if (!res.ok) {
       console.error(`Kon ${url} niet ophalen (${res.status}). Draai zonder --vanaf, of controleer het adres.`)
       process.exit(1)
     }
-    const inhoud = (await res.json()) as Record<string, { tekst: string; bytes: number }>
+    const inhoud = (await res.json()) as Record<string, Regel>
     const aantal = Object.keys(inhoud).length
-    if (!aantal) {
+    if (!aantal && STEM === 'pip') {
       console.error(`${url} is leeg. Dan valt er niets over te slaan — draai zonder --vanaf.`)
       process.exit(1)
     }
@@ -246,7 +306,7 @@ async function rendeer(tekst: string, sleutel: string, apiKey: string): Promise<
     throw new Error(`ElevenLabs gaf ${res.status}: ${(await res.text()).slice(0, 200)}`)
   }
   const buffer = Buffer.from(await res.arrayBuffer())
-  writeFileSync(join(UITVOER, `${sleutel}.mp3`), buffer)
+  writeFileSync(join(UITVOER, bestandsnaam(sleutel)), buffer)
   return buffer.byteLength
 }
 
@@ -254,7 +314,7 @@ async function main() {
   const teksten = alleTeksten()
   mkdirSync(UITVOER, { recursive: true })
 
-  const manifest: Record<string, { tekst: string; bytes: number }> =
+  const manifest: Record<string, Regel> =
     existsSync(MANIFEST) && !force ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {}
 
   /*
@@ -272,13 +332,19 @@ async function main() {
   let hersteld = 0
   for (const tekst of teksten) {
     const sleutel = zinSleutel(tekst)
-    const bestand = join(UITVOER, `${sleutel}.mp3`)
-    if (manifest[sleutel] || !existsSync(bestand)) continue
-    manifest[sleutel] = { tekst, bytes: statSync(bestand).size }
+    if (manifest[sleutel]) continue
+    // Eerst een opname met het huidige model, anders een oude: die speelt tot hij vervangen is.
+    const nieuw = join(UITVOER, bestandsnaam(sleutel))
+    const oud = join(UITVOER, `${sleutel}.mp3`)
+    if (existsSync(nieuw)) {
+      manifest[sleutel] = { tekst, bytes: statSync(nieuw).size, model: MODEL, bestand: bestandsnaam(sleutel) }
+    } else if (existsSync(oud)) {
+      manifest[sleutel] = { tekst, bytes: statSync(oud).size }
+    } else continue
     hersteld++
   }
   if (hersteld) {
-    console.log(`${hersteld} opnames teruggevonden in public/audio/ en weer in het manifest gezet.`)
+    console.log(`${hersteld} opnames teruggevonden in ${MAPNAAM} en weer in het manifest gezet.`)
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2))
   }
 
@@ -290,16 +356,20 @@ async function main() {
       online.add(sleutel)
       manifest[sleutel] ??= waarde
     }
-    console.log(`${online.size} zinnen staan al op ${vanaf} en worden overgeslagen.`)
+    console.log(`${online.size} zinnen staan al op ${vanaf}.`)
   }
 
-  let teDoen = teksten.filter((tekst) => {
-    const sleutel = zinSleutel(tekst)
-    if (force) return true
-    if (!manifest[sleutel]) return true
-    // Staat hij online, dan hoeft het bestand hier niet te liggen.
-    return !online.has(sleutel) && !existsSync(join(UITVOER, `${sleutel}.mp3`))
+  const groepen = plan(teksten, manifest, {
+    model: MODEL,
+    online,
+    bestaat: (bestand) => existsSync(join(UITVOER, bestand)),
+    force,
   })
+  console.log(
+    `${groepen.ontbreekt.length} zinnen zonder opname (eerst), ` +
+      `${groepen.anderModel.length} met een ander model dan ${MODEL} (daarna).`,
+  )
+  let teDoen = [...groepen.ontbreekt, ...groepen.anderModel]
 
   if (proef) {
     const ontbreekt = PROEFZINNEN.filter((z) => !teksten.includes(z))
@@ -330,10 +400,11 @@ async function main() {
 
   const tekens = teDoen.reduce((n, t) => n + t.length, 0)
   const alles = teksten.reduce((n, t) => n + t.length, 0)
+  console.log(`Stem: ${STEM} (${VOICE_ID}, ${MODEL}) → ${MAPNAAM}`)
   console.log(`${teksten.length} zinnen in de content (${alles} tekens in totaal).`)
   console.log(`Nu aan de beurt: ${teDoen.length} zinnen, ${tekens} tekens.`)
   console.log(`Dat kost ongeveer ${tekens} credits bij ElevenLabs.`)
-  if (proef) console.log('Proefmodus: alleen de zes keurzinnen.')
+  if (proef) console.log(`Proefmodus: alleen de ${PROEFZINNEN.length} keurzinnen.`)
   if (limiet !== null) console.log(`Begrensd op ${limiet} zinnen.`)
   if (budget !== null) {
     console.log(`Budget: ${budget} credits — ${afgesneden} zinnen blijven voor een volgende keer.`)
@@ -377,7 +448,7 @@ async function main() {
     const sleutel = zinSleutel(tekst)
     try {
       const bytes = await rendeer(tekst, sleutel, apiKey)
-      manifest[sleutel] = { tekst, bytes }
+      manifest[sleutel] = { tekst, bytes, model: MODEL, bestand: bestandsnaam(sleutel) }
       klaar++
       console.log(`  ✓ ${sleutel}  ${tekst.slice(0, 60)}`)
     } catch (e) {
@@ -396,28 +467,30 @@ async function main() {
   }
   if (prune && !proef && limiet === null) {
     const geldig = new Set(teksten.map(zinSleutel))
-    for (const bestand of readdirSync(UITVOER)) {
-      if (!bestand.endsWith('.mp3')) continue
-      const sleutel = bestand.replace(/\.mp3$/, '')
-      if (!geldig.has(sleutel)) {
-        unlinkSync(join(UITVOER, bestand))
-        delete manifest[sleutel]
-        console.log(`  – opgeruimd: ${bestand}`)
-      }
+    const weg = opruimen(readdirSync(UITVOER), geldig, manifest)
+    for (const bestand of weg.vervangen) {
+      unlinkSync(join(UITVOER, bestand))
+      console.log(`  – vervangen: ${bestand}`)
+    }
+    for (const bestand of weg.opgeruimd) {
+      unlinkSync(join(UITVOER, bestand))
+      delete manifest[bestand.split('.')[0]]
+      console.log(`  – opgeruimd: ${bestand}`)
     }
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2))
   }
 
-  const over = teksten.filter((t) => !manifest[zinSleutel(t)]).length
+  const nog = teksten.filter((t) => !huidigModel(manifest[zinSleutel(t)], MODEL))
+  const over = nog.length
   console.log(`Klaar. ${klaar} zinnen ingesproken, manifest bijgewerkt.`)
   if (vanaf) {
     console.log(
-      `In public/audio/ staan nu alleen de nieuwe opnames plus een manifest waar oud én ` +
+      `In ${MAPNAAM} staan nu alleen de nieuwe opnames plus een manifest waar oud én ` +
         `nieuw in staat. Zet die map erbij op de server — niets weggooien.`,
     )
   }
   if (over) {
-    const tekens = teksten.filter((t) => !manifest[zinSleutel(t)]).reduce((n, t) => n + t.length, 0)
+    const tekens = nog.reduce((n, t) => n + t.length, 0)
     console.log(`Nog ${over} zinnen te gaan (${tekens} credits). Draai dit script opnieuw wanneer je wilt.`)
   }
 }

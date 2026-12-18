@@ -456,7 +456,14 @@ function stempelDeCacheversie() {
  * gewoon mee.
  */
 function laatOpnamesMetRust() {
-  for (const map of ['audio', 'sfx']) {
+  // Elke stem apart, de diepste eerst: audio/berend/ vóór audio/ (78e review). Een lege
+  // map van Berend zou anders in de zip het echte manifest op de server overschrijven,
+  // en een lege audio/ nam Berend mee de prullenbak in.
+  const audio = join(UIT, 'audio')
+  const stemmen = existsSync(audio)
+    ? readdirSync(audio, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `audio/${d.name}`)
+    : []
+  for (const map of [...stemmen, 'audio', 'sfx']) {
     const pad = join(UIT, map)
     const manifest = join(pad, 'manifest.json')
     if (!existsSync(manifest)) continue
@@ -470,7 +477,13 @@ function laatOpnamesMetRust() {
       console.log(`Hosting-klaar: ${map}/ bevat opnames en gaat mee.`)
       continue
     }
-    rmSync(pad, { recursive: true, force: true })
+    const submappen = readdirSync(pad, { withFileTypes: true }).filter((d) => d.isDirectory())
+    if (submappen.length) {
+      // Er staat nog een andere stem in: alleen het lege manifest van deze map weg.
+      rmSync(manifest, { force: true })
+    } else {
+      rmSync(pad, { recursive: true, force: true })
+    }
     console.log(
       `Hosting-klaar: ${map}/ was leeg en is uit de uitvoer gehaald, zodat het ` +
         `de opnames op de server niet overschrijft.`,

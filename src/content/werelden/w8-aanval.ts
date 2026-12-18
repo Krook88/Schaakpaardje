@@ -195,7 +195,7 @@ export const wereld8: World = {
             { label: 'als je er zelf niets duurs voor teruggeeft', emoji: '⚖️', goed: true },
             { label: 'altijd, zonder nadenken', emoji: '⚔️' },
           ],
-          foutTip: 'Kijk of hij kan terugslaan, en wat dat jou kost. Wereld 7, weet je nog?',
+          foutTip: 'Kijk of hij kan terugslaan, en wat dat jou kost. De Waardevallei, weet je nog?',
         },
       ],
       toets: [

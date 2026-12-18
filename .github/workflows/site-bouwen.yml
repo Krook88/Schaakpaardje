@@ -17,9 +17,14 @@ on:
   workflow_dispatch:
     inputs:
       stem:
-        description: 'Pip inspreken? (kost ongeveer 30.700 ElevenLabs-credits)'
+        description: 'Pip inspreken? (kost ongeveer 38.000 ElevenLabs-credits)'
         type: choice
-        options: ['nee', 'alleen de zes proefzinnen', 'ja, alles']
+        options: ['nee', 'alleen de proefzinnen', 'ja, alles']
+        default: 'nee'
+      berend:
+        description: 'Berend (de mannenstem) inspreken? (kost ongeveer 38.000 credits)'
+        type: choice
+        options: ['nee', 'alleen de proefzinnen', 'ja, alles']
         default: 'nee'
       geluiden:
         description: 'Bordgeluiden ophalen? (9 aanroepen, spotgoedkoop)'
@@ -53,10 +58,26 @@ jobs:
             echo "::warning::Geen ELEVENLABS_API_KEY ingesteld — Pip blijft de stem van het apparaat gebruiken."
             exit 0
           fi
-          if [ "${{ inputs.stem }}" = "alleen de zes proefzinnen" ]; then
+          if [ "${{ inputs.stem }}" = "alleen de proefzinnen" ]; then
             npm run audio:render -- --proef
           else
             npm run audio:render
+          fi
+
+      # Berend krijgt zijn eigen map (public/audio/berend/) en raakt de opnames van Pip niet.
+      - name: Berend inspreken
+        if: inputs.berend != 'nee'
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ]; then
+            echo "::warning::Geen ELEVENLABS_API_KEY ingesteld — Berend wordt niet ingesproken."
+            exit 0
+          fi
+          if [ "${{ inputs.berend }}" = "alleen de proefzinnen" ]; then
+            npm run audio:render -- --stem berend --proef
+          else
+            npm run audio:render -- --stem berend
           fi
 
       - name: Bordgeluiden ophalen
@@ -76,7 +97,7 @@ jobs:
       # Ook de losse audio apart, zodat je opnames kunt terugluisteren en bewaren
       # zonder de hele site uit te pakken.
       - name: Audio apart bewaren
-        if: inputs.stem != 'nee' || inputs.geluiden
+        if: inputs.stem != 'nee' || inputs.berend != 'nee' || inputs.geluiden
         uses: actions/upload-artifact@v4
         with:
           name: schaakmaatje-audio
@@ -102,3 +123,6 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Maak de webmap eerst leeg, en let erop dat je SFTP-programma verborgen" >> $GITHUB_STEP_SUMMARY
           echo "bestanden meeneemt — anders mis je de \`.htaccess\`." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Let op: leeg je de webmap, dan gaan ook \`audio/\` en \`audio/berend/\` weg. Zitten die" >> $GITHUB_STEP_SUMMARY
+          echo "niet in deze zip (niet ingesproken bij deze run), zet ze dan eerst apart en daarna terug." >> $GITHUB_STEP_SUMMARY

@@ -34,7 +34,7 @@ export const wereld4: World = {
           wijs: ['e6', 'e7', 'd7'],
         },
         {
-          tekst: 'Zo kan ik naar acht velden tegelijk. Als ik in het midden sta tenminste.',
+          tekst: 'Zo kan ik kiezen uit acht velden. Als ik in het midden sta tenminste.',
           wijs: ['d7', 'f7', 'g6', 'g4', 'f3', 'd3', 'c4', 'c6'],
         },
       ],

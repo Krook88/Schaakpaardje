@@ -333,3 +333,94 @@ describe('als het apparaat de stem inslikt', () => {
     expect(aantalKeer('Hoppa! Precies goed.')).toBe(1)
   })
 })
+
+/**
+ * De tweede stem (Berend). Elke stem heeft een eigen map met een eigen manifest, en een
+ * zin die voor Berend nog niet ingesproken is, speelt in de vrouwenstem en niet in de robot.
+ */
+describe('een andere stem kiezen', () => {
+  const BEIDE = 'Hoppa! Precies goed.'
+  const ALLEEN_PIP = 'Bijna. Kijk nog eens goed.'
+
+  async function metTweeStemmen() {
+    vi.resetModules()
+    zetBrowserNeer()
+    const gespeeld: string[] = []
+    const { zinSleutel } = await import('@/audio/voice')
+    const pip = { [zinSleutel(BEIDE)]: {}, [zinSleutel(ALLEEN_PIP)]: {} }
+    const berend = { [zinSleutel(BEIDE)]: {} }
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: true,
+      json: async () => (url.includes('/audio/berend/') ? berend : pip),
+    }))
+    vi.stubGlobal(
+      'Audio',
+      class {
+        playbackRate = 1
+        constructor(public src: string) {}
+        play() {
+          gespeeld.push(this.src)
+          return Promise.resolve()
+        }
+        pause() {}
+        addEventListener() {}
+        removeEventListener() {}
+      },
+    )
+    const mod = await import('@/audio/voice')
+    return { ...mod, gespeeld, sleutel: zinSleutel }
+  }
+
+  it('speelt de opname van Berend als die gekozen is', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false, stem: 'berend' })
+    await speak(BEIDE)
+    expect(gespeeld).toEqual([`/audio/berend/${sleutel(BEIDE)}.mp3`])
+  })
+
+  it('valt terug op de vrouwenstem, niet op de robot, als Berend de zin nog niet heeft', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false, stem: 'berend' })
+    await speak(ALLEEN_PIP)
+    expect(gespeeld).toEqual([`/audio/${sleutel(ALLEEN_PIP)}.mp3`])
+    expect(gezegd).toEqual([])
+  })
+
+  it('blijft bij de vrouwenstem als er niets gekozen is', async () => {
+    const { speak, setVoiceConfig, gespeeld, sleutel } = await metTweeStemmen()
+    setVoiceConfig({ spraak: true, tempo: 1, ondertiteling: false })
+    await speak(BEIDE)
+    expect(gespeeld).toEqual([`/audio/${sleutel(BEIDE)}.mp3`])
+  })
+
+  it('biedt Berend pas aan als hij (bijna) alles heeft wat Pip heeft', async () => {
+    // Berend heeft één van de twee zinnen: dan zou Pip binnen een les van stem wisselen.
+    const { stemBeschikbaar, zinSleutel } = await metTweeStemmen()
+    expect(await stemBeschikbaar('berend')).toBe(false)
+    vi.resetModules()
+    zetBrowserNeer()
+    const alles = { [zinSleutel(BEIDE)]: {}, [zinSleutel(ALLEEN_PIP)]: {} }
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => alles }))
+    const vol = await import('@/audio/voice')
+    expect(await vol.stemBeschikbaar('berend')).toBe(true)
+    vi.resetModules()
+    zetBrowserNeer() // fetch geeft nu niets
+    const leeg = await import('@/audio/voice')
+    expect(await leeg.stemBeschikbaar('berend')).toBe(false)
+  })
+})
+
+/**
+ * Een opnieuw ingesproken zin heeft een nieuwe bestandsnaam. Mp3's zijn een jaar
+ * `immutable` (public/.htaccess): onder de oude naam bleef een kind de oude Pip horen.
+ */
+describe('opnieuw ingesproken zinnen', () => {
+  it('gebruikt de bestandsnaam uit het manifest, en anders <sleutel>.mp3', async () => {
+    const { opnameBestand } = await import('@/audio/voice')
+    expect(opnameBestand('abc', { bestand: 'abc.eleven_v4.mp3' })).toBe('abc.eleven_v4.mp3')
+    expect(opnameBestand('abc', { tekst: 'oud' })).toBe('abc.mp3')
+    // Een manifest is geen plek om een kind ergens anders heen te sturen.
+    expect(opnameBestand('abc', { bestand: '../../elders.mp3' })).toBe('abc.mp3')
+    expect(opnameBestand('abc', { bestand: 'https://x.nl/a.mp3' })).toBe('abc.mp3')
+  })
+})

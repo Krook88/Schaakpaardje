@@ -72,7 +72,7 @@ export const wereld10: World = {
           correct: ['g7', 'h7'],
           bedoeling: { soort: 'buurvelden', van: 'h8', filter: 'bezet', kleur: 'b' },
           vraag: 'Waarom kan hij niet weg? Tik de twee pionnen aan die vlak naast hem staan.',
-          foutTip: 'Alleen de velden náást de koning tellen. De pion op f7 staat niet in de weg.',
+          foutTip: 'Alleen de velden náást de koning tellen. De pion daarachter staat niet in de weg.',
         },
         {
           kind: 'tapSquares',
@@ -133,7 +133,7 @@ export const wereld10: World = {
           fen: '6k1/8/6K1/8/8/8/8/R7 w - - 0 1',
           eis: 'matIn1',
           vraag: 'Zet mat met je toren. Je eigen koning helpt mee!',
-          foutTip: 'Jouw koning bewaakt al zijn vluchtvelden. Geef schaak op de achterste rij.',
+          foutTip: 'Jouw koning bewaakt al zijn vluchtvelden. Geef schaak op de bovenste rij.',
         },
         {
           // Hier stond de dame op h1, en die gaf over de lange diagonaal al schaak. Met
@@ -214,7 +214,7 @@ export const wereld10: World = {
           correct: ['g7', 'g8', 'h7'],
           bedoeling: { soort: 'buurvelden', van: 'h8' },
           vraag: 'De zwarte koning kan nergens heen. Tik de drie velden aan die hij zou willen.',
-          foutTip: 'Naast zich: g7, g8 en h7. Alle drie worden ze bewaakt.',
+          foutTip: 'De drie velden naast hem worden alle drie bewaakt.',
         },
         {
           kind: 'quiz',

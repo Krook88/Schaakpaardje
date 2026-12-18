@@ -146,7 +146,7 @@ export const wereld7: World = {
           goed: ['c5'],
           bedoeling: 'duurste',
           vraag: 'En hier? Pak weer het duurste.',
-          foutTip: 'De loper is drie waard, de pion één. En niets dekt die loper.',
+          foutTip: 'De loper is drie waard, de pion één. En niemand kan die loper terugpakken.',
         },
       ],
       toets: [

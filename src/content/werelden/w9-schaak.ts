@@ -145,7 +145,7 @@ export const wereld9: World = {
         },
         {
           kind: 'quiz',
-          vraag: 'Mag je de koning van de tegenstander opeten als hij schaak staat?',
+          vraag: 'Mag je de koning van de tegenstander slaan als hij schaak staat?',
           opties: [
             { label: 'nee, een koning wordt nooit geslagen', emoji: '🚫', goed: true },
             { label: 'ja, dan win je meteen', emoji: '😋' },
@@ -250,7 +250,7 @@ export const wereld9: World = {
           // hier expres pas na. Een vooruitblik in een foutTip mag; toetsen wat de les
           // niet gegeven heeft niet.
           kind: 'quiz',
-          vraag: 'Je staat schaak. Welke zet mag je NIET doen?',
+          vraag: 'Je staat schaak. Welke zet mag je níet doen?',
           opties: [
             { label: 'een zet waarna je nog steeds schaak staat', emoji: '🚫', goed: true },
             { label: 'het aanvallende stuk slaan', emoji: '⚔️' },

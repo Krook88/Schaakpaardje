@@ -15,20 +15,38 @@
  * kwaliteit verschilt per toestel — het is dus geen productie-oplossing.
  */
 
-type Config = { spraak: boolean; tempo: number; ondertiteling: boolean }
-
-const config: Config = { spraak: true, tempo: 1, ondertiteling: true }
-
-let manifest: Record<string, unknown> | null = null
 /**
- * De lopende ophaalactie, niet een simpele "al gedaan"-vlag.
+ * Met welke stem Pip praat. Kinderen (en ouders) kiezen zelf.
+ *
+ * `pip` is de oorspronkelijke vrouwenstem en staat in `/audio/`. Elke andere stem heeft
+ * een eigen map met een eigen manifest: `/audio/<stem>/`. Zo raakt een nieuwe stem de
+ * opnames van Pip nooit, en kan hij stukje bij beetje ingesproken worden.
+ *
+ * Ontbreekt een zin in de gekozen stem, dan speelt de opname van de vrouwenstem. Even een
+ * andere stem is minder erg dan de robot van het apparaat.
+ */
+export const STEMMEN = ['pip', 'berend'] as const
+export type Stem = (typeof STEMMEN)[number]
+
+type Config = { spraak: boolean; tempo: number; ondertiteling: boolean; stem: Stem }
+
+const config: Config = { spraak: true, tempo: 1, ondertiteling: true, stem: 'pip' }
+
+/** De map van een stem, ten opzichte van de domeinwortel. */
+export function stemMap(stem: Stem): string {
+  return stem === 'pip' ? '/audio' : `/audio/${stem}`
+}
+
+type Manifest = Record<string, unknown>
+/**
+ * De lopende ophaalactie per stem, niet een simpele "al gedaan"-vlag.
  *
  * Met een vlag zette de eerste aanroep hem meteen op waar, waarna een tweede aanroep
  * die er vlak achteraan kwam meteen doorliep — met een manifest dat nog leeg was. Die
  * zin viel dan terug op de apparaatstem terwijl er een opname voor bestond. Door de
  * belofte zelf te bewaren wacht iedereen netjes op dezelfde ophaalactie.
  */
-let manifestBelofte: Promise<void> | null = null
+const manifestBeloftes = new Map<Stem, Promise<Manifest | null>>()
 
 /**
  * Welke zin de laatste is. Elke aanroep neemt een nummertje.
@@ -238,21 +256,76 @@ export function onSubtitle(fn: ((tekst: string | null) => void) | null) {
   ondertitelListener = fn
 }
 
-function laadManifest(): Promise<void> {
-  if (manifestBelofte) return manifestBelofte
-  manifestBelofte = (async () => {
+function laadManifest(stem: Stem): Promise<Manifest | null> {
+  const lopend = manifestBeloftes.get(stem)
+  if (lopend) return lopend
+  const belofte = (async () => {
+    let manifest: Manifest | null = null
     try {
       // Geen force-cache: de service worker doet voor dit bestand al netwerk-eerst
       // (public/sw.js), en force-cache pakt de HTTP-cache ook als die verlopen is.
       // Dan blijft een kind na een nieuwe opname op het oude manifest hangen en valt
       // elke nieuwe zin terug op de apparaatstem.
-      const res = await fetch(`${BASIS}/audio/manifest.json`, { cache: 'no-cache' })
+      const res = await fetch(`${BASIS}${stemMap(stem)}/manifest.json`, { cache: 'no-cache' })
       if (res.ok) manifest = await res.json()
     } catch {
+      // Netwerkfout (offline, wifi weg): niet voor de hele sessie onthouden, de volgende
+      // zin probeert het opnieuw. Een 404 hierboven is wél een antwoord en blijft staan.
+      manifestBeloftes.delete(stem)
       manifest = null // nog niets ingesproken: we gebruiken de stem van het apparaat
     }
+    return manifest
   })()
-  return manifestBelofte
+  manifestBeloftes.set(stem, belofte)
+  return belofte
+}
+
+/**
+ * Is deze stem (bijna) helemaal ingesproken? Voor het ouderscherm.
+ *
+ * Niet al bij één zin: met een half gevulde map wisselt Pip binnen één les van stem,
+ * want een ontbrekende zin valt terug op de vrouwenstem (78e review). Negen op de tien
+ * van wat Pip heeft is genoeg; een paar nieuwe zinnen die nog wachten, vallen niet op.
+ */
+export async function stemBeschikbaar(stem: Stem): Promise<boolean> {
+  const [m, pip] = await Promise.all([laadManifest(stem), laadManifest('pip')])
+  const aantal = m ? Object.keys(m).length : 0
+  const vol = pip ? Object.keys(pip).length : 0
+  return aantal > 0 && aantal >= 0.9 * vol
+}
+
+/**
+ * De bestandsnaam van een opname, zoals het manifest hem noemt.
+ *
+ * Een opname met een nieuw model krijgt een nieuwe naam (`<sleutel>.eleven_v4.mp3`). De
+ * server stuurt mp3's als `immutable` voor een jaar mee (public/.htaccess): onder de oude
+ * naam zou een kind dat Pip al eens hoorde nog een jaar de oude opname krijgen. Oude
+ * manifesten kennen `bestand` niet; daar is het gewoon `<sleutel>.mp3`.
+ */
+export function opnameBestand(sleutel: string, regel: unknown): string {
+  const bestand = (regel as { bestand?: unknown } | null)?.bestand
+  return typeof bestand === 'string' && /^[\w.-]+\.mp3$/.test(bestand) ? bestand : `${sleutel}.mp3`
+}
+
+/**
+ * Is deze zin in deze stem echt ingesproken? Voor de stemkiezer: het voorbeeld moet in de
+ * gekozen stem klinken, niet in de terugval (79e review).
+ */
+export async function heeftOpname(stem: Stem, tekst: string): Promise<boolean> {
+  const m = await laadManifest(stem)
+  return !!m && zinSleutel(tekst) in m
+}
+
+/** Het mp3-adres van een zin: eerst de gekozen stem, dan de vrouwenstem, anders niets. */
+async function opnameVoor(sleutel: string): Promise<string | null> {
+  const volgorde: Stem[] = config.stem === 'pip' ? ['pip'] : [config.stem, 'pip']
+  // Tegelijk ophalen: na elkaar wachtte de eerste terugvalzin twee keer op het netwerk.
+  const manifesten = await Promise.all(volgorde.map(laadManifest))
+  for (const [i, stem] of volgorde.entries()) {
+    const m = manifesten[i]
+    if (m && sleutel in m) return `${BASIS}${stemMap(stem)}/${opnameBestand(sleutel, m[sleutel])}`
+  }
+  return null
 }
 
 /**
@@ -326,13 +399,12 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
   if (config.ondertiteling) ondertitelListener?.(tekst)
   if (!opVerzoek && !config.spraak) return
 
-  await laadManifest()
+  const adres = await opnameVoor(zinSleutel(tekst))
   // Tijdens het ophalen kan er alweer een nieuwe zin gestart zijn.
   if (mijnBeurt !== beurt) return
-  const sleutel = zinSleutel(tekst)
 
-  if (manifest && sleutel in manifest) {
-    const audio = new Audio(`${BASIS}/audio/${sleutel}.mp3`)
+  if (adres) {
+    const audio = new Audio(adres)
     audio.playbackRate = config.tempo
     huidigeAudio = audio
     audio.addEventListener('playing', () => {
