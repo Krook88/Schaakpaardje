@@ -13,7 +13,7 @@ export const PRIJS = [
   'Ja! Precies die.',
   'Goed hoor. Je ziet het.',
   'Helemaal goed, dat deed je knap.',
-  'Yes! Volgende.',
+  'Ja hoor! Volgende.',
 ] as const
 
 /** De allereerste goede opgave van een les: een eigen zin, "Netjes!" was te lauw voor
@@ -36,21 +36,6 @@ export const AANMOEDIGING = [
   'Je kunt dit.',
   'Rustig kijken, dan zie je het.',
   'Neem de tijd hoor.',
-] as const
-
-export const HINT_AANGEBODEN = [
-  'Zal ik een tipje geven?',
-  'Wil je hulp van mij?',
-] as const
-
-export const HINT_KIJK_HIER = [
-  'Kijk eens naar het veld dat oplicht.',
-  'Ik laat een veld zien. Kijk daar eens.',
-] as const
-
-export const OPLOSSING = [
-  'Ik laat het even voor. Kijk maar mee.',
-  'Deze doen we samen. Zo dus.',
 ] as const
 
 export const STER1 = ['Je hebt een ster! Nog eentje proberen?'] as const
@@ -109,7 +94,6 @@ export const SCHAAK_VAN_JOU = [
 export const BOT_HEEFT_GEZET = 'Jouw beurt!'
 /** Na een botzet die een stuk van het kind sloeg: niet lachen, wel bemoedigen. */
 export const BOT_SLOEG = 'Er is een stuk van je weg. Jouw beurt!'
-export const MAT_VOOR_JOU = ['Mat! De koning kan nergens meer heen.'] as const
 
 /** Wordt gebruikt als er geen specifieke fout-tip in de opgave staat. */
 export function foutTipVoorStuk(stuk: string): string {
@@ -225,7 +209,6 @@ export const LIVE_OPNIEUW = [
 /** Als de hele stal vol is. De tellerzin ernaast kan niet: daar staan getallen in. */
 export const STAL_VOL = 'Je stal is helemaal vol. Alles verzameld!'
 
-export const KENNISMAKING = 'Leuk je te ontmoeten! We beginnen bij het bord.'
 export const TEGEN_WIE = 'Tegen wie wil je spelen? Begin gerust makkelijk hoor.'
 export const HINT_GEGEVEN = 'Kijk eens naar het veld dat oplicht.'
 export const OPNIEUW_PROBEREN = [

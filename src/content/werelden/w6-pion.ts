@@ -149,7 +149,7 @@ export const wereld6: World = {
         // Eerst het veld waar hij naartoe loopt, dan de twee waar hij slaat. Dat
         // onderscheid is het hele punt van deze les, en in die volgorde zie je het.
         { tekst: 'Hij loopt recht vooruit. Maar hij slaat schuin!', wijs: ['e5', 'd5', 'f5'] },
-        'Dus: recht is lopen, schuin is pakken. Bij alle andere stukken is dat hetzelfde.',
+        'Dus: recht is lopen, schuin is pakken. Bij alle andere stukken gaan lopen en pakken precies hetzelfde.',
       ],
       vertelFen: '8/8/8/3p1p2/4P3/8/8/8',
       meedoen: [
@@ -219,7 +219,7 @@ export const wereld6: World = {
       vertel: [
         'En nu het mooiste van de pion.',
         {
-          tekst: 'Haalt hij de overkant? Dan mag hij een ander stuk worden. Bijna altijd kies je de dame! Zomaar, midden in de partij.',
+          tekst: 'Haalt hij de overkant? Dan wordt hij een ander stuk, en jij kiest welk. Bijna altijd kies je de dame! Zomaar, midden in de partij.',
           wijs: ['e8'],
         },
         "Daarom is zo'n klein pionnetje toch heel gevaarlijk.",
@@ -287,7 +287,7 @@ export const wereld6: World = {
         'Nog één rare regel van de pion. Deze heet en passant, dat is Frans voor "in het voorbijgaan".',
         {
           tekst:
-            'Staat jouw pion al ver vooruit, en springt zijn pion er met een dubbelstap langs? Dan mag je hem toch pakken.',
+            'Staat jouw pion drie stappen van zijn startplek, en springt zijn pion er met een dubbelstap langs? Dan mag je hem toch pakken.',
           // De sprong die net gemaakt is, van d7 over d6 naar d5.
           wijs: ['d7', 'd6', 'd5'],
         },

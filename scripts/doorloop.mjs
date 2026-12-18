@@ -52,7 +52,9 @@ const page = await context.newPage()
  * (zie scripts/hosting-klaar.ts). Zou ik ze hier laten meetellen, dan zou de doorloop
  * altijd rood staan en gaat er niemand meer naar kijken.
  */
-const VERWACHTE_404 = /(audio|sfx)\/manifest\.json/
+// Ook het manifest van een tweede stem (audio/berend/manifest.json): zolang die stem niet
+// is ingesproken bestaat het niet, en verbergt het ouderscherm de stemkeuze.
+const VERWACHTE_404 = /(audio(\/[\w-]+)?|sfx)\/manifest\.json/
 const consolefouten = []
 page.on(
   'console',
@@ -2033,6 +2035,43 @@ for (const [w, h] of [[320, 640], [393, 852], [1024, 768], [844, 390], [667, 375
     )
     await ctx.close()
   }
+}
+
+// De stem van Pip (78e review). Zonder ingesproken Berend geen keuze: een knop die niets
+// verandert, laten we niet zien. Met Berend wel, en dan moet hij doen wat hij zegt: "man"
+// kiezen blijft staan, ook als een ouder daarna op de tekst "Stem van Pip" tikt (die drukte
+// eerst stilletjes "vrouw" in), en "Standaard voor …" gooit de keuze niet weg.
+for (const metBerend of [false, true]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  await ctx.addInitScript(() => {
+    if (sessionStorage.getItem('s')) return
+    sessionStorage.setItem('s', '1')
+    localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 5, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
+  })
+  const zinnen = { a: {}, b: {} }
+  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
+  await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
+  await losRekenslot(p)
+  const groep = p.getByRole('group', { name: 'Stem van Pip' })
+  await p.waitForTimeout(300)
+  if (!metBerend) {
+    meld('ouderscherm: zonder ingesproken Berend geen stemkeuze', (await groep.count()) === 0)
+  } else {
+    await groep.getByRole('button', { name: 'man' }).click()
+    await p.getByText('Stem van Pip', { exact: true }).click()
+    const naTekst = await groep.getByRole('button', { name: 'man' }).getAttribute('aria-pressed')
+    await p.getByRole('button', { name: /Standaard voor/ }).click()
+    const naHerstel = await groep.getByRole('button', { name: 'man' }).getAttribute('aria-pressed')
+    const vrouwNaam = await groep.getByRole('button').first().getAttribute('aria-pressed')
+    meld(
+      'ouderscherm: stem "man" blijft gekozen, ook na een tik op de tekst en na "Standaard voor …"',
+      naTekst === 'true' && naHerstel === 'true' && vrouwNaam === 'false',
+      `na tekst ${naTekst}, na herstel ${naHerstel}`,
+    )
+  }
+  await ctx.close()
 }
 
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept

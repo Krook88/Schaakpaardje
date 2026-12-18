@@ -41,7 +41,7 @@ export const wereld11: World = {
           fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1',
           eis: 'rokeer',
           vraag: 'Rokeer! Tik je koning aan en zet hem twee velden opzij.',
-          foutTip: 'Pak de koning op e1 en zet hem op g1 of c1. De toren gaat vanzelf mee.',
+          foutTip: 'Pak je koning en zet hem twee velden opzij, naar een toren toe. De toren gaat vanzelf mee.',
         },
       ],
       zelf: [
@@ -68,7 +68,7 @@ export const wereld11: World = {
           fen: '4k3/8/8/8/8/8/8/R3K2R w K - 0 1',
           eis: 'rokeer',
           vraag: 'Hier mag er maar eentje. Zoek hem.',
-          foutTip: 'Alleen de korte rokade mag hier nog. Zet je koning naar g1.',
+          foutTip: 'Alleen de korte rokade mag hier nog. Zet je koning twee velden naar rechts.',
         },
       ],
       toets: [
@@ -120,7 +120,7 @@ export const wereld11: World = {
           kind: 'regelZet',
           fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3KN1R w KQkq - 0 1',
           eis: 'rokeer',
-          vraag: 'Je paard staat op f1. Welke rokade kan nu nog?',
+          vraag: 'Je paard staat vlak naast je koning, aan de kant van de korte rokade. Welke rokade kan nu nog?',
           foutTip: 'Kort kan niet, want tussen koning en toren moet alles leeg zijn. Rokeer lang.',
         },
         {
@@ -146,7 +146,7 @@ export const wereld11: World = {
           kind: 'regelZet',
           fen: '4k1r1/8/8/8/8/8/8/R3K2R w KQ - 0 1',
           eis: 'rokeer',
-          vraag: 'De zwarte toren kijkt naar g1. Welke rokade mag er nu?',
+          vraag: 'De zwarte toren kijkt naar het veld waar je koning bij de korte rokade zou landen. Welke rokade mag er nu?',
           foutTip: 'Je koning mag niet door een aangevallen veld heen. Rokeer naar de andere kant.',
         },
         {
@@ -218,7 +218,7 @@ export const wereld11: World = {
       toets: [
         {
           kind: 'quiz',
-          vraag: 'Welke van deze vier hoort er NIET bij de rokaderegels?',
+          vraag: 'Welke van deze vier hoort er níet bij de rokaderegels?',
           opties: [
             { label: 'je dame moet nog op haar plek staan', emoji: '👑', goed: true },
             { label: 'ertussen moet alles leeg zijn', emoji: '🕳️' },

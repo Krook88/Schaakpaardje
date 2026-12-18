@@ -26,7 +26,7 @@ import { execSync } from 'node:child_process'
 import { readdirSync, readFileSync, statSync, existsSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { alleZinnen } from '../src/content/validate'
-import { zinSleutel } from '../src/audio/voice'
+import { STEMMEN, opnameBestand, stemMap, zinSleutel } from '../src/audio/voice'
 import * as pip from '../src/content/voice'
 
 /**
@@ -179,12 +179,15 @@ const paginaKlachten = klachten.length
  * ---------------------------------------------------------------- */
 async function manifestVan(soort: string) {
   const antwoord = await haal(`/${soort}/manifest.json`)
-  if (antwoord.status === 404) return { sleutels: null as string[] | null, uitleg: 'geen manifest (404)' }
-  if (antwoord.status !== 200) return { sleutels: null, uitleg: `manifest geeft ${antwoord.status}` }
+  type Inhoud = Record<string, { bestand?: string }> | null
+  if (antwoord.status === 404)
+    return { sleutels: null as string[] | null, inhoud: null as Inhoud, uitleg: 'geen manifest (404)' }
+  if (antwoord.status !== 200) return { sleutels: null, inhoud: null, uitleg: `manifest geeft ${antwoord.status}` }
   try {
-    return { sleutels: Object.keys(JSON.parse(antwoord.html)), uitleg: null }
+    const inhoud = JSON.parse(antwoord.html) as Record<string, { bestand?: string }>
+    return { sleutels: Object.keys(inhoud), inhoud, uitleg: null }
   } catch {
-    return { sleutels: null, uitleg: 'manifest is geen geldige JSON' }
+    return { sleutels: null, inhoud: null, uitleg: 'manifest is geen geldige JSON' }
   }
 }
 
@@ -193,7 +196,7 @@ const nu: Record<string, number | null> = {}
 
 console.log('Opnames op de server:')
 
-const { sleutels, uitleg } = await manifestVan('audio')
+const { sleutels, inhoud: audioInhoud, uitleg } = await manifestVan('audio')
 nu.audio = sleutels?.length ?? null
 if (!sleutels) {
   klachten.push(['/audio/manifest.json', uitleg!])
@@ -227,6 +230,49 @@ if (!sleutels) {
   // Weesbestanden zijn geen fout: een aangepaste zin krijgt een nieuwe naam en de
   // oude blijft achter. Ze kosten alleen ruimte, dus melden en verder niets.
   if (wees > 0) console.log(`     (${wees} opname${wees === 1 ? '' : 's'} van zinnen die niet meer bestaan)`)
+}
+
+/**
+ * Staan de opnames waar het manifest naar wijst ook echt op de server? Sinds v4 heet een
+ * opnieuw ingesproken zin `<sleutel>.eleven_v4.mp3`. Bleef een upload halverwege steken,
+ * dan wijst het manifest naar een bestand dat er niet is en zwijgt die zin (78e review).
+ * Een steekproef van vijf, verspreid over het manifest.
+ */
+async function steekproef(map: string, inhoud: Record<string, { bestand?: string }>) {
+  const sleutels = Object.keys(inhoud)
+  const stap = Math.max(1, Math.floor(sleutels.length / 5))
+  const gekozen = sleutels.filter((_, i) => i % stap === 0).slice(0, 5)
+  const weg: string[] = []
+  for (const sleutel of gekozen) {
+    const bestand = opnameBestand(sleutel, inhoud[sleutel])
+    const a = await haal(`/${map}/${bestand}`)
+    if (a.status !== 200) weg.push(`${bestand} (${a.status})`)
+  }
+  if (weg.length) {
+    klachten.push([`/${map}/`, `het manifest noemt opnames die er niet staan: ${weg.join(', ')}. Upload ${map}/ opnieuw.`])
+    console.log(`  ✗  ${map}: ${weg.length} van ${gekozen.length} opnames uit de steekproef ontbreken`)
+  }
+}
+if (sleutels && sleutels.length && audioInhoud) await steekproef('audio', audioInhoud)
+
+// De tweede stem. Een 404 is geen fout: zolang Berend niet is ingesproken, bestaat hij niet,
+// en verbergt het ouderscherm de keuze.
+for (const stem of STEMMEN.filter((s) => s !== 'pip')) {
+  const map = stemMap(stem).slice(1)
+  const m = await manifestVan(map)
+  nu[map] = m.sleutels?.length ?? null
+  if (!m.sleutels) {
+    console.log(`  ·  ${map}: nog niet online (${m.uitleg})`)
+    continue
+  }
+  const eerder = vorige[map]
+  if (eerder && m.sleutels.length < eerder) {
+    klachten.push([`/${map}/`, `${eerder} opnames vorige keer, nu ${m.sleutels.length}. Er zijn er weg.`])
+    console.log(`  ✗  ${map}: ${m.sleutels.length} (was ${eerder})`)
+  } else {
+    console.log(`  ✓  ${map}: ${m.sleutels.length} opnames`)
+  }
+  if (m.inhoud) await steekproef(map, m.inhoud)
 }
 
 const sfx = await manifestVan('sfx')

@@ -3,7 +3,8 @@
 import { Maatje } from '@/ui/Maatje'
 import { Beginscherm } from '@/ui/Beginscherm'
 import { useEffect, useRef, useState } from 'react'
-import { stemBeschikbaar } from '@/audio/voice'
+import { setVoiceConfig, speak, stemBeschikbaar } from '@/audio/voice'
+import { PRIJS } from '@/content/voice'
 import { WereldWapen } from '@/ui/beelden'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -91,6 +92,7 @@ function OuderPaneel() {
   // De mannenstem pas aanbieden als er iets van ingesproken is: anders kiest een ouder
   // hem en hoort er niets van.
   const [berendKlaar, setBerendKlaar] = useState(false)
+  const VOORPROEF = PRIJS[0]
   useEffect(() => {
     let weg = false
     void stemBeschikbaar('berend').then((ja) => !weg && setBerendKlaar(ja))
@@ -127,6 +129,42 @@ function OuderPaneel() {
       />
     </label>
   )
+
+  /**
+   * Een rij knoppen waarvan er één gekozen is (tempo, stem).
+   *
+   * Een groep en geen <label>: een label om knoppen heen gaf de eerste knop de hele
+   * labeltekst als naam ("Stem van Pip man" voor de knop vrouw), en een tik op de tekst
+   * drukte stilletjes de eerste knop in (78e review). Het label staat erboven, zodat de
+   * rijen op een telefoon allemaal hetzelfde afbreken.
+   */
+  const keuzeRij = (label: string, keuzes: { naam: string; gekozen: boolean; kies: () => void }[]) => {
+    const id = `keuze-${label.replace(/\W+/g, '-').toLowerCase()}`
+    return (
+      <div role="group" aria-labelledby={id} className="stack" style={{ gap: 8 }}>
+        <span id={id}>{label}</span>
+        <span className="row" style={{ flexWrap: 'wrap' }}>
+          {keuzes.map((k) => (
+            <button
+              key={k.naam}
+              type="button"
+              className="btn"
+              onClick={k.kies}
+              aria-pressed={k.gekozen}
+              style={{
+                minHeight: 44,
+                padding: '0 14px',
+                borderColor: k.gekozen ? 'var(--accent)' : undefined,
+                background: k.gekozen ? 'var(--accent-soft)' : undefined,
+              }}
+            >
+              {k.naam}
+            </button>
+          ))}
+        </span>
+      </div>
+    )
+  }
 
   // Nog geen enkel kind op dit apparaat. Hier stond dan het hele paneel, met een leeftijd
   // en schuifjes die stil niets deden: er is niemand om ze voor te bewaren.
@@ -356,48 +394,28 @@ function OuderPaneel() {
           {schakel('effecten', 'Geluidjes')}
           {schakel('coordinaten', 'Velden benoemen (a1, e4)', 'Handig vanaf een jaar of acht.')}
           {schakel('blunderWaarschuwing', 'Waarschuwen voor een blunder', 'Pip vraagt of je het zeker weet.')}
-          <label className="row" style={{ justifyContent: 'space-between' }}>
-            <span>Spreektempo</span>
-            <span className="row">
-              {([0.8, 1, 1.2] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="btn"
-                  onClick={() => zetInstelling('tempo', t)}
-                  aria-pressed={instellingen.tempo === t}
-                  style={{
-                    minHeight: 44, padding: '0 14px',
-                    borderColor: instellingen.tempo === t ? 'var(--accent)' : undefined,
-                  }}
-                >
-                  {t === 0.8 ? 'rustig' : t === 1 ? 'gewoon' : 'vlot'}
-                </button>
-              ))}
-            </span>
-          </label>
-          {(berendKlaar || instellingen.stem === 'berend') && (
-            <label className="row" style={{ justifyContent: 'space-between' }}>
-              <span>Stem van Pip</span>
-              <span className="row">
-                {([['pip', 'vrouw'], ['berend', 'man']] as const).map(([stem, naam]) => (
-                  <button
-                    key={stem}
-                    type="button"
-                    className="btn"
-                    onClick={() => zetInstelling('stem', stem)}
-                    aria-pressed={instellingen.stem === stem}
-                    style={{
-                      minHeight: 44, padding: '0 14px',
-                      borderColor: instellingen.stem === stem ? 'var(--accent)' : undefined,
-                    }}
-                  >
-                    {naam}
-                  </button>
-                ))}
-              </span>
-            </label>
+          {keuzeRij(
+            'Spreektempo',
+            ([[0.8, 'rustig'], [1, 'gewoon'], [1.2, 'vlot']] as const).map(([t, naam]) => ({
+              naam,
+              gekozen: instellingen.tempo === t,
+              kies: () => zetInstelling('tempo', t),
+            })),
           )}
+          {(berendKlaar || instellingen.stem === 'berend') &&
+            keuzeRij(
+              'Stem van Pip',
+              ([['pip', 'vrouw'], ['berend', 'man']] as const).map(([stem, naam]) => ({
+                naam,
+                gekozen: instellingen.stem === stem,
+                kies: () => {
+                  zetInstelling('stem', stem)
+                  // Meteen horen hoe het klinkt; anders merkt een ouder pas in de les iets.
+                  setVoiceConfig({ stem })
+                  void speak(VOORPROEF, true)
+                },
+              })),
+            )}
         </section>
 
         <Beginscherm kaart />

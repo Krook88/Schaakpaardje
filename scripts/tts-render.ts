@@ -38,7 +38,8 @@ import { join } from 'node:path'
 import { alleZinnen } from '../src/content/validate'
 import { vertelTekst } from '../src/content/types'
 import { WERELDEN } from '../src/content'
-import { STEMMEN, opnameBestand, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
+import { STEMMEN, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
+import { bestandsnaam as naamVoorModel, huidigModel, magLeegBeginnen, opruimen, plan, type Regel } from './tts-plan'
 import * as pip from '../src/content/voice'
 
 /**
@@ -111,24 +112,8 @@ const UITVOER = join(process.cwd(), 'public', ...stemMap(STEM).split('/').filter
 const MANIFEST = join(UITVOER, 'manifest.json')
 const MAPNAAM = `public${stemMap(STEM)}/`
 
-/** Het model van opnames zonder `model` in het manifest: alles van vóór december 2026. */
-const OUD_MODEL = 'eleven_multilingual_v2'
-
-type Regel = { tekst: string; bytes: number; model?: string; bestand?: string }
-
-/**
- * De naam waaronder dit model een zin opslaat. Het oude model houdt `<sleutel>.mp3`,
- * elk ander model krijgt zijn naam erbij, zodat een opnieuw ingesproken zin nooit de
- * oude naam hergebruikt (mp3's zijn een jaar `immutable`, zie opnameBestand in voice.ts).
- */
-function bestandsnaam(sleutel: string): string {
-  return MODEL === OUD_MODEL ? `${sleutel}.mp3` : `${sleutel}.${MODEL}.mp3`
-}
-
-/** Is deze opname met het huidige model gemaakt? Zo niet, dan spreken we hem opnieuw in. */
-function huidigModel(regel: Regel | undefined): boolean {
-  return !!regel && (regel.model ?? OUD_MODEL) === MODEL
-}
+/** De naam waaronder het huidige model een zin opslaat; zie scripts/tts-plan.ts. */
+const bestandsnaam = (sleutel: string) => naamVoorModel(sleutel, MODEL)
 
 const dry = args.includes('--dry')
 const force = args.includes('--force')
@@ -167,6 +152,12 @@ const PROEFZINNEN = [
   'Hoppa! Precies goed.',
   'Bijna. Kijk nog eens goed.',
   'Drie sterren! Je krijgt er een sticker bij.',
+  // Waar een nieuw model het eerst misgaat: korte zinnen (raadt hij de taal goed?) en
+  // notatie, die hij Engels kan uitspreken ("pee-ef three"). Eerst horen, dan alles (78e review).
+  'Ja hoor! Volgende.',
+  'De toren is T, het paard P, de loper L, de dame D en de koning K.',
+  'Speel Pf3: het paard naar f3.',
+  'Wat betekent Ld3?',
 ]
 
 type Blok = { naam: string; zinnen: string[] }
@@ -259,8 +250,22 @@ async function haalOnline(basis: string): Promise<Record<string, Regel>> {
     // gewoon leeg. Alleen een echte 404, en nooit voor Pip, want een kwijtgeraakt
     // manifest van Pip zou hier betekenen: alles opnieuw betalen.
     if (res.status === 404 && STEM !== 'pip') {
-      console.log(`${url} bestaat nog niet: ${STEM} begint vanaf nul.`)
-      return {}
+      // Staat er toch een opname van hem online, dan is het manifest zoek en niet de stem.
+      const proef = zinSleutel(PROEFZINNEN[0])
+      const map = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}`
+      const kandidaten = [`${map}/${bestandsnaam(proef)}`, `${map}/${proef}.mp3`]
+      const online = (
+        await Promise.all(kandidaten.map((u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok, () => false)))
+      ).some(Boolean)
+      if (magLeegBeginnen(res.status, STEM, online)) {
+        console.log(`${url} bestaat nog niet: ${STEM} begint vanaf nul.`)
+        return {}
+      }
+      console.error(
+        `${url} geeft 404, maar er staan wel opnames van ${STEM} online. Het manifest is zoek; ` +
+          `zet het terug voor je verder inspreekt, anders gaat het bij de upload verloren.`,
+      )
+      process.exit(1)
     }
     if (!res.ok) {
       console.error(`Kon ${url} niet ophalen (${res.status}). Draai zonder --vanaf, of controleer het adres.`)
@@ -351,19 +356,20 @@ async function main() {
       online.add(sleutel)
       manifest[sleutel] ??= waarde
     }
-    console.log(`${online.size} zinnen staan al op ${vanaf} en worden overgeslagen.`)
+    console.log(`${online.size} zinnen staan al op ${vanaf}.`)
   }
 
-  let teDoen = teksten.filter((tekst) => {
-    const sleutel = zinSleutel(tekst)
-    if (force) return true
-    if (!manifest[sleutel]) return true
-    // Met een ander model ingesproken: opnieuw. De oude regel blijft in het manifest staan
-    // tot de nieuwe er is, zodat een kind tot dan de oude opname hoort en niet de robot.
-    if (!huidigModel(manifest[sleutel])) return true
-    // Staat hij online, dan hoeft het bestand hier niet te liggen.
-    return !online.has(sleutel) && !existsSync(join(UITVOER, opnameBestand(sleutel, manifest[sleutel])))
+  const groepen = plan(teksten, manifest, {
+    model: MODEL,
+    online,
+    bestaat: (bestand) => existsSync(join(UITVOER, bestand)),
+    force,
   })
+  console.log(
+    `${groepen.ontbreekt.length} zinnen zonder opname (eerst), ` +
+      `${groepen.anderModel.length} met een ander model dan ${MODEL} (daarna).`,
+  )
+  let teDoen = [...groepen.ontbreekt, ...groepen.anderModel]
 
   if (proef) {
     const ontbreekt = PROEFZINNEN.filter((z) => !teksten.includes(z))
@@ -398,7 +404,7 @@ async function main() {
   console.log(`${teksten.length} zinnen in de content (${alles} tekens in totaal).`)
   console.log(`Nu aan de beurt: ${teDoen.length} zinnen, ${tekens} tekens.`)
   console.log(`Dat kost ongeveer ${tekens} credits bij ElevenLabs.`)
-  if (proef) console.log('Proefmodus: alleen de zes keurzinnen.')
+  if (proef) console.log(`Proefmodus: alleen de ${PROEFZINNEN.length} keurzinnen.`)
   if (limiet !== null) console.log(`Begrensd op ${limiet} zinnen.`)
   if (budget !== null) {
     console.log(`Budget: ${budget} credits — ${afgesneden} zinnen blijven voor een volgende keer.`)
@@ -461,25 +467,21 @@ async function main() {
   }
   if (prune && !proef && limiet === null) {
     const geldig = new Set(teksten.map(zinSleutel))
-    for (const bestand of readdirSync(UITVOER)) {
-      if (!bestand.endsWith('.mp3')) continue
-      const sleutel = bestand.split('.')[0]
-      // Een oude opname van een zin die inmiddels met een ander model is ingesproken.
-      if (geldig.has(sleutel) && manifest[sleutel] && opnameBestand(sleutel, manifest[sleutel]) !== bestand) {
-        unlinkSync(join(UITVOER, bestand))
-        console.log(`  – vervangen: ${bestand}`)
-        continue
-      }
-      if (!geldig.has(sleutel)) {
-        unlinkSync(join(UITVOER, bestand))
-        delete manifest[sleutel]
-        console.log(`  – opgeruimd: ${bestand}`)
-      }
+    const weg = opruimen(readdirSync(UITVOER), geldig, manifest)
+    for (const bestand of weg.vervangen) {
+      unlinkSync(join(UITVOER, bestand))
+      console.log(`  – vervangen: ${bestand}`)
+    }
+    for (const bestand of weg.opgeruimd) {
+      unlinkSync(join(UITVOER, bestand))
+      delete manifest[bestand.split('.')[0]]
+      console.log(`  – opgeruimd: ${bestand}`)
     }
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2))
   }
 
-  const over = teksten.filter((t) => !manifest[zinSleutel(t)]).length
+  const nog = teksten.filter((t) => !huidigModel(manifest[zinSleutel(t)], MODEL))
+  const over = nog.length
   console.log(`Klaar. ${klaar} zinnen ingesproken, manifest bijgewerkt.`)
   if (vanaf) {
     console.log(
@@ -488,7 +490,7 @@ async function main() {
     )
   }
   if (over) {
-    const tekens = teksten.filter((t) => !manifest[zinSleutel(t)]).reduce((n, t) => n + t.length, 0)
+    const tekens = nog.reduce((n, t) => n + t.length, 0)
     console.log(`Nog ${over} zinnen te gaan (${tekens} credits). Draai dit script opnieuw wanneer je wilt.`)
   }
 }

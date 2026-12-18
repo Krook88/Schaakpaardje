@@ -393,9 +393,16 @@ describe('een andere stem kiezen', () => {
     expect(gespeeld).toEqual([`/audio/${sleutel(BEIDE)}.mp3`])
   })
 
-  it('biedt Berend alleen aan als er iets van hem ingesproken is', async () => {
-    const { stemBeschikbaar } = await metTweeStemmen()
-    expect(await stemBeschikbaar('berend')).toBe(true)
+  it('biedt Berend pas aan als hij (bijna) alles heeft wat Pip heeft', async () => {
+    // Berend heeft één van de twee zinnen: dan zou Pip binnen een les van stem wisselen.
+    const { stemBeschikbaar, zinSleutel } = await metTweeStemmen()
+    expect(await stemBeschikbaar('berend')).toBe(false)
+    vi.resetModules()
+    zetBrowserNeer()
+    const alles = { [zinSleutel(BEIDE)]: {}, [zinSleutel(ALLEEN_PIP)]: {} }
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => alles }))
+    const vol = await import('@/audio/voice')
+    expect(await vol.stemBeschikbaar('berend')).toBe(true)
     vi.resetModules()
     zetBrowserNeer() // fetch geeft nu niets
     const leeg = await import('@/audio/voice')

@@ -88,6 +88,9 @@ export const wereld14: World = {
     },
     {
       id: 'eindspel-2',
+      // Pip noemt hier velden bij naam (g6, b1); de notatie is geleerd, maar de randen
+      // staan standaard uit (78e review).
+      toonCoordinaten: true,
       wereldId: 'eindspel',
       titel: 'Mat met dame en met toren',
       icoon: '👸',

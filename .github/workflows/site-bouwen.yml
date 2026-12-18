@@ -19,12 +19,12 @@ on:
       stem:
         description: 'Pip inspreken? (kost ongeveer 38.000 ElevenLabs-credits)'
         type: choice
-        options: ['nee', 'alleen de zes proefzinnen', 'ja, alles']
+        options: ['nee', 'alleen de proefzinnen', 'ja, alles']
         default: 'nee'
       berend:
         description: 'Berend (de mannenstem) inspreken? (kost ongeveer 38.000 credits)'
         type: choice
-        options: ['nee', 'alleen de zes proefzinnen', 'ja, alles']
+        options: ['nee', 'alleen de proefzinnen', 'ja, alles']
         default: 'nee'
       geluiden:
         description: 'Bordgeluiden ophalen? (9 aanroepen, spotgoedkoop)'
@@ -58,7 +58,7 @@ jobs:
             echo "::warning::Geen ELEVENLABS_API_KEY ingesteld — Pip blijft de stem van het apparaat gebruiken."
             exit 0
           fi
-          if [ "${{ inputs.stem }}" = "alleen de zes proefzinnen" ]; then
+          if [ "${{ inputs.stem }}" = "alleen de proefzinnen" ]; then
             npm run audio:render -- --proef
           else
             npm run audio:render
@@ -74,7 +74,7 @@ jobs:
             echo "::warning::Geen ELEVENLABS_API_KEY ingesteld — Berend wordt niet ingesproken."
             exit 0
           fi
-          if [ "${{ inputs.berend }}" = "alleen de zes proefzinnen" ]; then
+          if [ "${{ inputs.berend }}" = "alleen de proefzinnen" ]; then
             npm run audio:render -- --stem berend --proef
           else
             npm run audio:render -- --stem berend
@@ -123,3 +123,6 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Maak de webmap eerst leeg, en let erop dat je SFTP-programma verborgen" >> $GITHUB_STEP_SUMMARY
           echo "bestanden meeneemt — anders mis je de \`.htaccess\`." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Let op: leeg je de webmap, dan gaan ook \`audio/\` en \`audio/berend/\` weg. Zitten die" >> $GITHUB_STEP_SUMMARY
+          echo "niet in deze zip (niet ingesproken bij deze run), zet ze dan eerst apart en daarna terug." >> $GITHUB_STEP_SUMMARY

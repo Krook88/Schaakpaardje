@@ -269,6 +269,9 @@ function laadManifest(stem: Stem): Promise<Manifest | null> {
       const res = await fetch(`${BASIS}${stemMap(stem)}/manifest.json`, { cache: 'no-cache' })
       if (res.ok) manifest = await res.json()
     } catch {
+      // Netwerkfout (offline, wifi weg): niet voor de hele sessie onthouden, de volgende
+      // zin probeert het opnieuw. Een 404 hierboven is wél een antwoord en blijft staan.
+      manifestBeloftes.delete(stem)
       manifest = null // nog niets ingesproken: we gebruiken de stem van het apparaat
     }
     return manifest
@@ -278,12 +281,17 @@ function laadManifest(stem: Stem): Promise<Manifest | null> {
 }
 
 /**
- * Is er voor deze stem al iets ingesproken? Voor het ouderscherm: een keuze die niets
- * verandert, laten we niet zien.
+ * Is deze stem (bijna) helemaal ingesproken? Voor het ouderscherm.
+ *
+ * Niet al bij één zin: met een half gevulde map wisselt Pip binnen één les van stem,
+ * want een ontbrekende zin valt terug op de vrouwenstem (78e review). Negen op de tien
+ * van wat Pip heeft is genoeg; een paar nieuwe zinnen die nog wachten, vallen niet op.
  */
 export async function stemBeschikbaar(stem: Stem): Promise<boolean> {
-  const m = await laadManifest(stem)
-  return !!m && Object.keys(m).length > 0
+  const [m, pip] = await Promise.all([laadManifest(stem), laadManifest('pip')])
+  const aantal = m ? Object.keys(m).length : 0
+  const vol = pip ? Object.keys(pip).length : 0
+  return aantal > 0 && aantal >= 0.9 * vol
 }
 
 /**
@@ -302,8 +310,10 @@ export function opnameBestand(sleutel: string, regel: unknown): string {
 /** Het mp3-adres van een zin: eerst de gekozen stem, dan de vrouwenstem, anders niets. */
 async function opnameVoor(sleutel: string): Promise<string | null> {
   const volgorde: Stem[] = config.stem === 'pip' ? ['pip'] : [config.stem, 'pip']
-  for (const stem of volgorde) {
-    const m = await laadManifest(stem)
+  // Tegelijk ophalen: na elkaar wachtte de eerste terugvalzin twee keer op het netwerk.
+  const manifesten = await Promise.all(volgorde.map(laadManifest))
+  for (const [i, stem] of volgorde.entries()) {
+    const m = manifesten[i]
     if (m && sleutel in m) return `${BASIS}${stemMap(stem)}/${opnameBestand(sleutel, m[sleutel])}`
   }
   return null
