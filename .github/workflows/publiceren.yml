@@ -34,7 +34,7 @@ on:
         type: boolean
         default: true
       inspreken:
-        description: 'Nieuwe zinnen van Pip inspreken (alleen wat nog niet op de server staat)'
+        description: 'Zinnen van Pip inspreken: eerst wat nog niet op de server staat, dan wat met een ouder model is ingesproken'
         type: boolean
         default: true
       budget:
