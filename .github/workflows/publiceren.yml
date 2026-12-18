@@ -41,6 +41,10 @@ on:
         description: 'Hoogstens zoveel tekens inspreken (1 teken is ongeveer 1 credit)'
         type: string
         default: '3000'
+      budget_berend:
+        description: 'Berend (de mannenstem): hoogstens zoveel tekens inspreken. 0 = overslaan. Alles samen is ongeveer 38.000.'
+        type: string
+        default: '0'
 
 permissions:
   contents: read
@@ -108,10 +112,31 @@ jobs:
             npx tsx scripts/tts-render.ts --vanaf https://schaakmaatje.nl --budget "$BUDGET"
           fi
 
+      # Berend, de mannenstem, in zijn eigen map (public/audio/berend/). Een apart budget,
+      # want hem helemaal inspreken kost een keer zo'n 38.000 credits. Staat zijn manifest
+      # nog niet online, dan begint het script vanaf nul in plaats van te stoppen.
+      - name: Berend inspreken (of tellen)
+        if: ${{ inputs.inspreken && inputs.budget_berend != '0' }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          PROEF: ${{ inputs.proef }}
+          BUDGET: ${{ inputs.budget_berend }}
+        run: |
+          if [ "$PROEF" = "true" ]; then
+            npx tsx scripts/tts-render.ts --stem berend --vanaf https://schaakmaatje.nl --budget "$BUDGET" --dry
+          else
+            if [ -z "$ELEVENLABS_API_KEY" ]; then
+              echo "Geen ELEVENLABS_API_KEY ingesteld. Zet hem als geheim, of zet budget_berend op 0."
+              exit 1
+            fi
+            npx tsx scripts/tts-render.ts --stem berend --vanaf https://schaakmaatje.nl --budget "$BUDGET"
+          fi
+
       - name: Opnames uploaden
         if: ${{ inputs.inspreken && !inputs.proef }}
         run: |
-          # Alleen wat het inspreken net heeft gemaakt: nieuwe mp3's en het manifest.
+          # Alleen wat het inspreken net heeft gemaakt: nieuwe mp3's en het manifest,
+          # ook die van Berend in audio/berend/ (mirror neemt submappen mee).
           # Geen --delete, dus de bestaande opnames blijven staan.
           lftp -u "$SFTP_USER," \
             -e "set sftp:connect-program 'ssh -a -x -i ~/.ssh/id_ed25519'; set net:max-retries 2; mirror --reverse --verbose --exclude-glob .gitkeep public/audio/ $SFTP_MAP/audio/; bye" \

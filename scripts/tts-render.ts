@@ -97,7 +97,16 @@ if (!(STEMMEN as readonly string[]).includes(stemVlag)) {
 }
 const STEM = stemVlag as Stem
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID ?? STEM_IDS[STEM]
-const MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2'
+/**
+ * Het model per stem. Berend is gekozen op Eleven v4 en klinkt daar zoals Kaj hem hoorde;
+ * Pip blijft op het model waarmee ze al ingesproken is, anders klinkt een nieuwe zin
+ * anders dan de rest.
+ */
+const STEM_MODELLEN: Record<Stem, string> = {
+  pip: 'eleven_multilingual_v2',
+  berend: 'eleven_v4',
+}
+const MODEL = process.env.ELEVENLABS_MODEL ?? STEM_MODELLEN[STEM]
 const UITVOER = join(process.cwd(), 'public', ...stemMap(STEM).split('/').filter(Boolean))
 const MANIFEST = join(UITVOER, 'manifest.json')
 const MAPNAAM = `public${stemMap(STEM)}/`
@@ -227,13 +236,20 @@ async function haalOnline(basis: string): Promise<Record<string, { tekst: string
   const url = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}/manifest.json`
   try {
     const res = await fetch(url)
+    // Een nieuwe stem staat nog niet online: dan is er niets over te slaan en begint hij
+    // gewoon leeg. Alleen een echte 404, en nooit voor Pip, want een kwijtgeraakt
+    // manifest van Pip zou hier betekenen: alles opnieuw betalen.
+    if (res.status === 404 && STEM !== 'pip') {
+      console.log(`${url} bestaat nog niet: ${STEM} begint vanaf nul.`)
+      return {}
+    }
     if (!res.ok) {
       console.error(`Kon ${url} niet ophalen (${res.status}). Draai zonder --vanaf, of controleer het adres.`)
       process.exit(1)
     }
     const inhoud = (await res.json()) as Record<string, { tekst: string; bytes: number }>
     const aantal = Object.keys(inhoud).length
-    if (!aantal) {
+    if (!aantal && STEM === 'pip') {
       console.error(`${url} is leeg. Dan valt er niets over te slaan — draai zonder --vanaf.`)
       process.exit(1)
     }
