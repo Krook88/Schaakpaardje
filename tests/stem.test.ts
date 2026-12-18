@@ -402,3 +402,18 @@ describe('een andere stem kiezen', () => {
     expect(await leeg.stemBeschikbaar('berend')).toBe(false)
   })
 })
+
+/**
+ * Een opnieuw ingesproken zin heeft een nieuwe bestandsnaam. Mp3's zijn een jaar
+ * `immutable` (public/.htaccess): onder de oude naam bleef een kind de oude Pip horen.
+ */
+describe('opnieuw ingesproken zinnen', () => {
+  it('gebruikt de bestandsnaam uit het manifest, en anders <sleutel>.mp3', async () => {
+    const { opnameBestand } = await import('@/audio/voice')
+    expect(opnameBestand('abc', { bestand: 'abc.eleven_v4.mp3' })).toBe('abc.eleven_v4.mp3')
+    expect(opnameBestand('abc', { tekst: 'oud' })).toBe('abc.mp3')
+    // Een manifest is geen plek om een kind ergens anders heen te sturen.
+    expect(opnameBestand('abc', { bestand: '../../elders.mp3' })).toBe('abc.mp3')
+    expect(opnameBestand('abc', { bestand: 'https://x.nl/a.mp3' })).toBe('abc.mp3')
+  })
+})

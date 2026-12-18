@@ -38,7 +38,7 @@ import { join } from 'node:path'
 import { alleZinnen } from '../src/content/validate'
 import { vertelTekst } from '../src/content/types'
 import { WERELDEN } from '../src/content'
-import { STEMMEN, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
+import { STEMMEN, opnameBestand, stemMap, zinSleutel, type Stem } from '../src/audio/voice'
 import * as pip from '../src/content/voice'
 
 /**
@@ -110,6 +110,25 @@ const MODEL = process.env.ELEVENLABS_MODEL ?? STEM_MODELLEN[STEM]
 const UITVOER = join(process.cwd(), 'public', ...stemMap(STEM).split('/').filter(Boolean))
 const MANIFEST = join(UITVOER, 'manifest.json')
 const MAPNAAM = `public${stemMap(STEM)}/`
+
+/** Het model van opnames zonder `model` in het manifest: alles van vóór december 2026. */
+const OUD_MODEL = 'eleven_multilingual_v2'
+
+type Regel = { tekst: string; bytes: number; model?: string; bestand?: string }
+
+/**
+ * De naam waaronder dit model een zin opslaat. Het oude model houdt `<sleutel>.mp3`,
+ * elk ander model krijgt zijn naam erbij, zodat een opnieuw ingesproken zin nooit de
+ * oude naam hergebruikt (mp3's zijn een jaar `immutable`, zie opnameBestand in voice.ts).
+ */
+function bestandsnaam(sleutel: string): string {
+  return MODEL === OUD_MODEL ? `${sleutel}.mp3` : `${sleutel}.${MODEL}.mp3`
+}
+
+/** Is deze opname met het huidige model gemaakt? Zo niet, dan spreken we hem opnieuw in. */
+function huidigModel(regel: Regel | undefined): boolean {
+  return !!regel && (regel.model ?? OUD_MODEL) === MODEL
+}
 
 const dry = args.includes('--dry')
 const force = args.includes('--force')
@@ -232,7 +251,7 @@ function alleTeksten(): string[] {
  * de aanvulling — de nieuwe mp3's plus een manifest waar oud én nieuw in staat. Dat
  * mapje zet je erbij op de server; je gooit er niets voor weg.
  */
-async function haalOnline(basis: string): Promise<Record<string, { tekst: string; bytes: number }>> {
+async function haalOnline(basis: string): Promise<Record<string, Regel>> {
   const url = `${basis.replace(/\/+$/, '')}${stemMap(STEM)}/manifest.json`
   try {
     const res = await fetch(url)
@@ -247,7 +266,7 @@ async function haalOnline(basis: string): Promise<Record<string, { tekst: string
       console.error(`Kon ${url} niet ophalen (${res.status}). Draai zonder --vanaf, of controleer het adres.`)
       process.exit(1)
     }
-    const inhoud = (await res.json()) as Record<string, { tekst: string; bytes: number }>
+    const inhoud = (await res.json()) as Record<string, Regel>
     const aantal = Object.keys(inhoud).length
     if (!aantal && STEM === 'pip') {
       console.error(`${url} is leeg. Dan valt er niets over te slaan — draai zonder --vanaf.`)
@@ -282,7 +301,7 @@ async function rendeer(tekst: string, sleutel: string, apiKey: string): Promise<
     throw new Error(`ElevenLabs gaf ${res.status}: ${(await res.text()).slice(0, 200)}`)
   }
   const buffer = Buffer.from(await res.arrayBuffer())
-  writeFileSync(join(UITVOER, `${sleutel}.mp3`), buffer)
+  writeFileSync(join(UITVOER, bestandsnaam(sleutel)), buffer)
   return buffer.byteLength
 }
 
@@ -290,7 +309,7 @@ async function main() {
   const teksten = alleTeksten()
   mkdirSync(UITVOER, { recursive: true })
 
-  const manifest: Record<string, { tekst: string; bytes: number }> =
+  const manifest: Record<string, Regel> =
     existsSync(MANIFEST) && !force ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : {}
 
   /*
@@ -308,9 +327,15 @@ async function main() {
   let hersteld = 0
   for (const tekst of teksten) {
     const sleutel = zinSleutel(tekst)
-    const bestand = join(UITVOER, `${sleutel}.mp3`)
-    if (manifest[sleutel] || !existsSync(bestand)) continue
-    manifest[sleutel] = { tekst, bytes: statSync(bestand).size }
+    if (manifest[sleutel]) continue
+    // Eerst een opname met het huidige model, anders een oude: die speelt tot hij vervangen is.
+    const nieuw = join(UITVOER, bestandsnaam(sleutel))
+    const oud = join(UITVOER, `${sleutel}.mp3`)
+    if (existsSync(nieuw)) {
+      manifest[sleutel] = { tekst, bytes: statSync(nieuw).size, model: MODEL, bestand: bestandsnaam(sleutel) }
+    } else if (existsSync(oud)) {
+      manifest[sleutel] = { tekst, bytes: statSync(oud).size }
+    } else continue
     hersteld++
   }
   if (hersteld) {
@@ -333,8 +358,11 @@ async function main() {
     const sleutel = zinSleutel(tekst)
     if (force) return true
     if (!manifest[sleutel]) return true
+    // Met een ander model ingesproken: opnieuw. De oude regel blijft in het manifest staan
+    // tot de nieuwe er is, zodat een kind tot dan de oude opname hoort en niet de robot.
+    if (!huidigModel(manifest[sleutel])) return true
     // Staat hij online, dan hoeft het bestand hier niet te liggen.
-    return !online.has(sleutel) && !existsSync(join(UITVOER, `${sleutel}.mp3`))
+    return !online.has(sleutel) && !existsSync(join(UITVOER, opnameBestand(sleutel, manifest[sleutel])))
   })
 
   if (proef) {
@@ -414,7 +442,7 @@ async function main() {
     const sleutel = zinSleutel(tekst)
     try {
       const bytes = await rendeer(tekst, sleutel, apiKey)
-      manifest[sleutel] = { tekst, bytes }
+      manifest[sleutel] = { tekst, bytes, model: MODEL, bestand: bestandsnaam(sleutel) }
       klaar++
       console.log(`  ✓ ${sleutel}  ${tekst.slice(0, 60)}`)
     } catch (e) {
@@ -435,7 +463,13 @@ async function main() {
     const geldig = new Set(teksten.map(zinSleutel))
     for (const bestand of readdirSync(UITVOER)) {
       if (!bestand.endsWith('.mp3')) continue
-      const sleutel = bestand.replace(/\.mp3$/, '')
+      const sleutel = bestand.split('.')[0]
+      // Een oude opname van een zin die inmiddels met een ander model is ingesproken.
+      if (geldig.has(sleutel) && manifest[sleutel] && opnameBestand(sleutel, manifest[sleutel]) !== bestand) {
+        unlinkSync(join(UITVOER, bestand))
+        console.log(`  – vervangen: ${bestand}`)
+        continue
+      }
       if (!geldig.has(sleutel)) {
         unlinkSync(join(UITVOER, bestand))
         delete manifest[sleutel]

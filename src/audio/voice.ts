@@ -286,12 +286,25 @@ export async function stemBeschikbaar(stem: Stem): Promise<boolean> {
   return !!m && Object.keys(m).length > 0
 }
 
+/**
+ * De bestandsnaam van een opname, zoals het manifest hem noemt.
+ *
+ * Een opname met een nieuw model krijgt een nieuwe naam (`<sleutel>.eleven_v4.mp3`). De
+ * server stuurt mp3's als `immutable` voor een jaar mee (public/.htaccess): onder de oude
+ * naam zou een kind dat Pip al eens hoorde nog een jaar de oude opname krijgen. Oude
+ * manifesten kennen `bestand` niet; daar is het gewoon `<sleutel>.mp3`.
+ */
+export function opnameBestand(sleutel: string, regel: unknown): string {
+  const bestand = (regel as { bestand?: unknown } | null)?.bestand
+  return typeof bestand === 'string' && /^[\w.-]+\.mp3$/.test(bestand) ? bestand : `${sleutel}.mp3`
+}
+
 /** Het mp3-adres van een zin: eerst de gekozen stem, dan de vrouwenstem, anders niets. */
 async function opnameVoor(sleutel: string): Promise<string | null> {
   const volgorde: Stem[] = config.stem === 'pip' ? ['pip'] : [config.stem, 'pip']
   for (const stem of volgorde) {
     const m = await laadManifest(stem)
-    if (m && sleutel in m) return `${BASIS}${stemMap(stem)}/${sleutel}.mp3`
+    if (m && sleutel in m) return `${BASIS}${stemMap(stem)}/${opnameBestand(sleutel, m[sleutel])}`
   }
   return null
 }
