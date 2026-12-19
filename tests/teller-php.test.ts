@@ -112,7 +112,14 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect((await stuur(lastig)).status).toBe(204)
     expect((await stuur({ name: 'pageview', url: '/schaakregels/en-passant/' })).status).toBe(204)
     // Pips stem: hoe hij klonk, hoe de uitleg afliep, en wie het geluid uitzette.
-    expect((await stuur({ name: 'Stem', url: '/les/weide-1/', props: { bron: 'apparaat' } })).status).toBe(204)
+    // Welke stem er aan stond: alleen vrouw of man, niets anders. Zonder stemkeuze (een tabblad
+    // met de vorige versie) mag tot en met OUDE_STEM_TOT, daarna niet meer.
+    const stemTot = readFileSync('public/teller/opslag.php', 'utf8').match(/const OUDE_STEM_TOT = '(\d{4}-\d{2}-\d{2})'/)![1]
+    const stemOud = new Date().toISOString().slice(0, 10) <= stemTot
+    expect((await stuur({ name: 'Stem', url: '/les/weide-1/', props: { bron: 'apparaat' } })).status).toBe(stemOud ? 204 : 400)
+    expect((await stuur({ name: 'Stem', url: '/les/weide-1/', props: { stemkeuze: 'man' } })).status).toBe(400)
+    expect((await stuur({ name: 'Stem', url: '/stal/', props: { bron: 'opname', stemkeuze: 'man' } })).status).toBe(204)
+    expect((await stuur({ name: 'Stem', url: '/stal/', props: { bron: 'opname', stemkeuze: 'berend' } })).status).toBe(400)
     const uitleg = { les: 'weide-1', einde: 'weg', zin: 2, doorgetikt: 'meestal', stem: 'aan' }
     expect((await stuur({ name: 'Uitleg', url: '/les/weide-1/', props: uitleg })).status).toBe(204)
     expect((await stuur({ name: 'Geluid', url: '/les/weide-1/', props: { aan: 'nee', door: 'kind' } })).status).toBe(204)
@@ -209,6 +216,8 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(open).toContain('Gespeeld')
     expect(open).toContain('meteen (nog geen les)')
     expect(open).toContain('Waar verbeteren?')
+    expect(open).toContain('Welke stem stond aan?')
+    expect(open).toContain('mannenstem (Berend)')
     // Een versie van gisteren: een streepje in de grafieken en in woorden eronder. Deze test
     // schrijft hem zelf, zodat hij niet leunt op de versietest erboven (76e review).
     const gisteren = new Date(Date.now() - 86400000).toISOString().slice(0, 10)

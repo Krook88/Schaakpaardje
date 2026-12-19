@@ -31,7 +31,7 @@ const TELLINGEN = [
     'Opgave lastig' => ['les', 'opgave', 'hulp'],
     'Gedeeld' => ['hoe', 'waar'],
     'Held naar les' => [],
-    'Stem' => ['bron'],
+    'Stem' => ['bron', 'stemkeuze'],
     'Uitleg' => ['les', 'einde', 'zin', 'doorgetikt', 'stem'],
     'Geluid' => ['aan', 'door'],
     'Terugblik' => ['soort'],
@@ -47,6 +47,7 @@ const VASTE_WAARDEN = [
     'apparaat' => ['nieuw', 'bekend'],
     'binnen' => ['ja', 'nee'],
     'bron' => ['opname', 'apparaat'],
+    'stemkeuze' => ['vrouw', 'man'],
     'einde' => ['verder', 'weg'],
     'doorgetikt' => ['geen', 'soms', 'meestal'],
     'stem' => ['aan', 'uit'],
@@ -73,6 +74,9 @@ const BEKEND_PAD = '#^/(|(les|lessen|kaart|spel|spelen|stal|ouders|over|diploma|
 
 /** Tot en met deze dag neemt de teller 'Les begonnen' nog aan in de vorm van vóór november 2026. */
 const OUDE_LES_TOT = '2026-12-31';
+// 'Stem' kreeg op 19 december 2026 'stemkeuze' (vrouw of man). Een tabblad met de vorige versie
+// stuurt alleen bron; dat mag tot en met deze dag, daarna kan de regel weg.
+const OUDE_STEM_TOT = '2027-01-31';
 
 /** Grootste dagbestand. Daarboven wordt niets meer bewaard: zo kan niemand de schijf vullen. */
 const MAX_DAG = 1024 * 1024; // ruim 10.000 echte tellingen
@@ -99,7 +103,8 @@ function schoonmaken(array $in): ?array
     // herlaadt) stuurt alleen les en hervat. Die telling is nog steeds waar. Daarna mag deze
     // regel weg; tot die dag niet, zei het commentaar al (codebase, 76e review).
     $oudeLes = $naam === 'Les begonnen' && $sleutels === ['hervat', 'les'] && gmdate('Y-m-d') <= OUDE_LES_TOT;
-    if ($sleutels !== $nodig && !$oudeLes) return null;
+    $oudeStem = $naam === 'Stem' && $sleutels === ['bron'] && gmdate('Y-m-d') <= OUDE_STEM_TOT;
+    if ($sleutels !== $nodig && !$oudeLes && !$oudeStem) return null;
     if ($gekregen) {
         foreach ($gekregen as $k => $v) {
             if (!in_array($k, TELLINGEN[$naam], true)) return null;

@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useProfielStore, useToestandGeladen } from '@/progress/store'
 import { dagenKlasse, duurKlasse, hoogsteOefendagen, tel, telScherm } from '@/progress/tellen'
-import { onStemBron } from '@/audio/voice'
+import { getVoiceConfig, onStemBron, type Stem } from '@/audio/voice'
 
 /**
  * Telt welke schermen geopend worden, hoe lang er gespeeld wordt en hoe vaak mensen
@@ -15,6 +15,9 @@ import { onStemBron } from '@/audio/voice'
  * dit apparaat geoefend is, ook in klassen. Samen laten die zien wanneer kinderen stoppen
  * zonder dat er een ID nodig is.
  */
+/** Komt er een stem bij, dan klaagt de typecheck hier; pas dan ook VASTE_WAARDEN en het dashboard aan. */
+const STEMKEUZE: Record<Stem, 'vrouw' | 'man'> = { pip: 'vrouw', berend: 'man' }
+
 export function Tellingen() {
   const pad = usePathname()
   const geladen = useToestandGeladen()
@@ -30,14 +33,15 @@ export function Tellingen() {
     tel('Bezoek', { geoefend: dagen ? dagenKlasse(dagen) : 'nog niet' })
   }, [geladen])
 
-  // Hoe klinkt Pip op dit apparaat: opname of robotstem? Eén keer per bezoek, bij het
-  // eerste geluid. Zegt iets over het toestel, niets over het kind.
+  // Hoe klinkt Pip op dit apparaat: opname of robotstem, en welke stem staat er aan
+  // (vrouw of man)? Eén keer per bezoek, bij het eerste geluid. Een instelling, niets wat
+  // een kind intypt; gevraagd door Kaj (december 2026).
   useEffect(() => {
     let gemeld = false
     onStemBron((bron) => {
       if (gemeld) return
       gemeld = true
-      tel('Stem', { bron })
+      tel('Stem', { bron, stemkeuze: STEMKEUZE[getVoiceConfig().stem] })
     })
     return () => onStemBron(null)
   }, [])

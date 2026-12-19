@@ -180,8 +180,9 @@ describe('wat er geteld wordt, ligt vast', () => {
     Gedeeld: ['hoe', 'waar'],
     // Alleen óf het paard op de startpagina iemand naar de les brengt.
     'Held naar les': [],
-    // Hoe Pip klonk op dit apparaat: opname of de robotstem van het toestel.
-    Stem: ['bron'],
+    // Hoe Pip klonk op dit apparaat: opname of de robotstem van het toestel, en welke stem
+    // er aan stond (vrouw of man).
+    Stem: ['bron', 'stemkeuze'],
     // De uitleg: uitgeluisterd, doorgetikt of weggegaan, bij welke zin, stem aan of uit.
     Uitleg: ['les', 'einde', 'zin', 'doorgetikt', 'stem'],
     // Geluid aan of uit gezet, door een kind (bel) of een ouder (ouderscherm).
