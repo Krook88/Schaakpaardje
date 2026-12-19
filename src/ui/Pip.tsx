@@ -55,6 +55,7 @@ export function Pip({
   klein = false,
   groot = false,
   vanzelf = true,
+  naam,
   onKlaar,
 }: {
   zegt?: string
@@ -70,6 +71,8 @@ export function Pip({
    * de luidspreker tikt.
    */
   vanzelf?: boolean
+  /** Zeg eerst "Hoi <naam>!", één keer per bezoek (zie speak in audio/voice.ts). */
+  naam?: string
   onKlaar?: () => void
 }) {
   const [ondertitel, setOndertitel] = useState<string | null>(null)
@@ -100,9 +103,9 @@ export function Pip({
 
   useEffect(() => {
     if (!zegt || !vanzelf) return
-    void speak(zegt)
+    void speak(zegt, false, naam)
     return () => stopSpeaking()
-  }, [zegt, vanzelf])
+  }, [zegt, vanzelf, naam])
 
   const tekst = ondertitel ?? zegt ?? null
 
@@ -115,7 +118,7 @@ export function Pip({
         // (wereld af dwars: daar juicht Pip al groot naast het wapen).
         data-pip-gezicht=""
         onClick={() => {
-          if (zegt) void speak(zegt, true)
+          if (zegt) void speak(zegt, true, naam)
           onKlaar?.()
         }}
         aria-label={zegt ? `Pip zegt: ${zegt}. Tik om het nog eens te horen.` : 'Pip'}
@@ -148,7 +151,7 @@ export function Pip({
             <button
               type="button"
               className={styles.luister}
-              onClick={() => void speak(zegt, true)}
+              onClick={() => void speak(zegt, true, naam)}
               aria-label="Zeg het nog eens"
               title="Zeg het nog eens"
             >
