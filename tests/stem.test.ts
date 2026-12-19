@@ -393,6 +393,20 @@ describe('een andere stem kiezen', () => {
     expect(gespeeld).toEqual([`/audio/${sleutel(BEIDE)}.mp3`])
   })
 
+  it('telt oude zinnen van Pip niet mee die niet opnieuw zijn ingesproken', async () => {
+    // Zo stond het live: Pip 720 zinnen in v4 plus 86 oude zonder model, Berend 720 in v4.
+    vi.resetModules()
+    zetBrowserNeer()
+    const v4 = Object.fromEntries(Array.from({ length: 720 }, (_, i) => [`n${i}`, { model: 'eleven_v4' }]))
+    const oud = Object.fromEntries(Array.from({ length: 86 }, (_, i) => [`o${i}`, {}]))
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: true,
+      json: async () => (url.includes('/audio/berend/') ? v4 : { ...v4, ...oud }),
+    }))
+    const { stemBeschikbaar } = await import('@/audio/voice')
+    expect(await stemBeschikbaar('berend')).toBe(true)
+  })
+
   it('biedt Berend pas aan als hij (bijna) alles heeft wat Pip heeft', async () => {
     // Berend heeft één van de twee zinnen: dan zou Pip binnen een les van stem wisselen.
     const { stemBeschikbaar, zinSleutel } = await metTweeStemmen()

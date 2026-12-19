@@ -289,8 +289,15 @@ function laadManifest(stem: Stem): Promise<Manifest | null> {
  */
 export async function stemBeschikbaar(stem: Stem): Promise<boolean> {
   const [m, pip] = await Promise.all([laadManifest(stem), laadManifest('pip')])
-  const aantal = m ? Object.keys(m).length : 0
-  const vol = pip ? Object.keys(pip).length : 0
+  if (!m || !pip) return false
+  // Alleen tellen wat Pip in hetzelfde model heeft. Haar manifest houdt met opzet de regels
+  // van zinnen die niet meer in de app staan (voor tablets met een oudere versie), en die
+  // worden niet opnieuw ingesproken. Met alles meegeteld had Berend na het volledig
+  // inspreken 720 van de 806, net onder de grens: de keuze bleef onzichtbaar (december 2026).
+  const model = (r: unknown) => ((r as { model?: unknown } | null)?.model as string | undefined) ?? 'oud'
+  const modellen = new Set(Object.values(m).map(model))
+  const aantal = Object.keys(m).length
+  const vol = Object.values(pip).filter((r) => modellen.has(model(r))).length
   return aantal > 0 && aantal >= 0.9 * vol
 }
 

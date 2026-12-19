@@ -2046,7 +2046,10 @@ function zinSleutel(tekst) {
 }
 /** Het voorbeeld van de stemkiezer: src/content/voice.ts, STEM_PROEF. Moet in elke stem bestaan. */
 const STEM_PROEF = 'Hoi! Zo praat ik nu.'
-const stemManifest = () => ({ a: {}, [zinSleutel(STEM_PROEF)]: {} })
+const stemManifest = () => ({ a: { model: 'eleven_v4' }, [zinSleutel(STEM_PROEF)]: { model: 'eleven_v4' } })
+// Zo staat Pip live: naast de zinnen in v4 ook oude zinnen die niet meer in de app staan en
+// dus nooit opnieuw worden ingesproken. Die telden eerst mee, en dan bleef de keuze weg.
+const pipManifest = () => ({ ...stemManifest(), oud1: {}, oud2: {} })
 
 // De stem van Pip (78e review). Zonder ingesproken Berend geen keuze: een knop die niets
 // verandert, laten we niet zien. Met Berend wel, en dan moet hij doen wat hij zegt: "man"
@@ -2060,7 +2063,7 @@ for (const metBerend of [false, true]) {
     localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 5, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
   })
   const zinnen = stemManifest()
-  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
+  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: pipManifest() }))
   await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
   const p = await ctx.newPage()
   await p.goto(`${URL}/ouders/`, { waitUntil: 'networkidle' })
@@ -2095,7 +2098,7 @@ for (const metBerend of [false, true]) {
     localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 4, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
   })
   const zinnen = stemManifest()
-  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: zinnen }))
+  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: pipManifest() }))
   await ctx.route('**/audio/berend/manifest.json', (r) => (metBerend ? r.fulfill({ json: zinnen }) : r.fulfill({ status: 404, body: '' })))
   // Welke opname er speelt: het voorbeeld moet in de gekozen stem klinken (79e review).
   const gespeeld = []
