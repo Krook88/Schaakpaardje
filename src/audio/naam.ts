@@ -7,7 +7,8 @@
  * /audio/namen/m.json, en voor Berend /audio/berend/namen/m.json. De app haalt het hele
  * pakketje van die letter op en zoekt de naam er zelf in. De server ziet dus hoogstens de
  * "m", nooit "Maartje"; ook geen hash van de naam, want die is met de lijst terug te
- * rekenen.
+ * rekenen. Pas na "Beginnen" en alleen als Pip echt gaat praten, niet al tijdens het
+ * typen: dan zag de server elke letter waarmee een kind begon en weer wiste (80e review).
  *
  * Een naam die niet in de lijst staat, zegt Pip niet. Nooit via de stem van het apparaat:
  * die kan in Chrome via Google lopen, en dan ging de naam alsnog naar buiten.
@@ -74,10 +75,4 @@ export async function naamOpname(map: string, naam: string): Promise<string | nu
     }
   }
   return null
-}
-
-/** Alleen ophalen, zodat het pakketje er al is als het kind op "Beginnen" tikt. */
-export function haalNaamVooruit(map: string, naam: string): void {
-  const letter = naamLetter(naamSleutel(naam))
-  if (letter) void laadPakket(map, letter)
 }

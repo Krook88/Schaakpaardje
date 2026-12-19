@@ -153,7 +153,10 @@ jobs:
                 echo "Geen ELEVENLABS_API_KEY ingesteld. Zet hem als geheim, of zet budget_namen op 0."
                 exit 1
               fi
-              npx tsx scripts/namen-render.ts --stem "$stem" --vanaf https://schaakmaatje.nl --budget "$BUDGET"
+              # Mislukt één stem, dan toch door: wat de andere al heeft ingesproken (en
+              # betaald), moet bij de upload hieronder mee (codebase, 80e review).
+              npx tsx scripts/namen-render.ts --stem "$stem" --vanaf https://schaakmaatje.nl --budget "$BUDGET" \
+                || echo "::warning::Voornamen voor $stem mislukt; de rest gaat wel mee."
             fi
           done
 

@@ -64,9 +64,9 @@ describe('de naam opzoeken', () => {
   })
 
   it('stuurt de naam nooit mee, ook niet in een adres', async () => {
-    const { naamOpname, haalNaamVooruit } = await import('@/audio/naam')
-    haalNaamVooruit('/audio', 'Nova')
+    const { naamOpname } = await import('@/audio/naam')
     await naamOpname('/audio', 'Nova')
+    await naamOpname('/audio', 'nova')
     for (const url of gevraagd) expect(url.toLowerCase()).not.toContain('nova')
     // En maar één keer: het pakketje wordt bewaard.
     expect(gevraagd).toHaveLength(1)
@@ -149,5 +149,27 @@ describe('Pip begroet bij naam', () => {
     await Promise.all([speak(ZIN), speak(ZIN)])
     expect(gespeeld.filter((g) => g === 'naam')).toHaveLength(1)
     expect(gespeeld.at(-1)).toBe('zin')
+  })
+
+  it('zegt de zin niet meer als er tijdens de naam gestopt wordt', async () => {
+    const { begroetMetNaam, speak, stopSpeaking } = await opzetten(true)
+    begroetMetNaam('Maartje')
+    const bezig = speak(ZIN)
+    // Het kind tikt weg terwijl "Hoi Maartje!" nog klinkt.
+    await new Promise((r) => setTimeout(r, 0))
+    stopSpeaking()
+    await bezig
+    await new Promise((r) => setTimeout(r, 5))
+    expect(gespeeld).not.toContain('zin')
+    expect(gezegd).toEqual([])
+  })
+
+  it('zegt de zin niet als er gestopt wordt terwijl het pakketje nog laadt', async () => {
+    const { begroetMetNaam, speak, stopSpeaking } = await opzetten(true)
+    begroetMetNaam('Maartje')
+    const bezig = speak(ZIN)
+    stopSpeaking()
+    await bezig
+    expect(gespeeld).toEqual([])
   })
 })

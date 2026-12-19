@@ -222,11 +222,12 @@ export default function Privacy() {
             naar dat bedrijf. Dat zijn altijd vaste zinnen van Pip, nooit de naam van je kind.
           </p>
           <p>
-            Bij het begin zegt Pip de naam van je kind, als die in de lijst van zo&apos;n duizend
-            ingesproken voornamen staat. Daarvoor haalt de app alle namen met dezelfde
-            beginletter op van de eigen website, en zoekt de naam op het apparaat zelf op. De
-            server ziet dus hoogstens de beginletter, nooit de naam. Staat de naam niet in de
-            lijst, dan zegt Pip hem niet, ook niet met de stem van het apparaat.
+            Na <strong>Beginnen</strong> zegt Pip de naam van je kind, als die in de lijst van
+            zo&apos;n duizend ingesproken voornamen staat. Daarvoor haalt de app alle namen met
+            dezelfde beginletter op van de eigen website (tot ongeveer een megabyte), en zoekt de
+            naam op het apparaat zelf op. De server ziet dus hoogstens de beginletter, nooit de
+            naam. Staat de naam niet in de lijst, dan zegt Pip hem niet, ook niet met de stem
+            van het apparaat.
           </p>
           <p>
             Zoals elke website ziet de server van TransIP je IP-adres als je de site opent.

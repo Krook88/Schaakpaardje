@@ -2158,6 +2158,8 @@ for (const metBerend of [false, true]) {
   await p.goto(URL, { waitUntil: 'networkidle' })
   await p.getByRole('textbox').first().fill('Nova')
   await p.waitForTimeout(300)
+  // Typen alleen haalt nog niets op: anders ziet de server elke letter (80e review).
+  const tijdensTypen = verzoeken.filter((u) => u.includes('/namen/')).length
   await p.getByRole('button', { name: /Beginnen/ }).click()
   await p.waitForTimeout(1500)
   const gespeeld = await p.evaluate(() => window.__gespeeld)
@@ -2167,8 +2169,8 @@ for (const metBerend of [false, true]) {
   const daarna = gespeeld.indexOf('naam') >= 0 && gespeeld.slice(gespeeld.indexOf('naam')).some((g) => g.includes(zinSleutel(EERSTE_KEER)))
   meld(
     'nieuw kind: Pip zegt eerst de naam en dan het welkom, en alleen de beginletter gaat over de lijn',
-    lek.length === 0 && pakket.length > 0 && pakket.every((u) => u.endsWith('/audio/namen/n.json')) && daarna,
-    `gespeeld ${JSON.stringify(gespeeld.map((g) => (g === 'naam' ? g : g.split('/').pop())))}, pakket ${pakket.join(' ')}, lek ${lek.join(' ') || 'geen'}`,
+    lek.length === 0 && tijdensTypen === 0 && pakket.length > 0 && pakket.every((u) => u.endsWith('/audio/namen/n.json')) && daarna,
+    `tijdens typen ${tijdensTypen}, gespeeld ${JSON.stringify(gespeeld.map((g) => (g === 'naam' ? g : g.split('/').pop())))}, pakket ${pakket.join(' ')}, lek ${lek.join(' ') || 'geen'}`,
   )
 }
 

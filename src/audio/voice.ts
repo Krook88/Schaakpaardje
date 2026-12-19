@@ -15,7 +15,7 @@
  * kwaliteit verschilt per toestel — het is dus geen productie-oplossing.
  */
 
-import { haalNaamVooruit, naamOpname } from './naam'
+import { naamOpname } from './naam'
 
 /**
  * Met welke stem Pip praat. Kinderen (en ouders) kiezen zelf.
@@ -262,13 +262,7 @@ export function begroetMetNaam(naam: string | null) {
   voorafNaam = naam?.trim() || null
   // Alleen bij het begin. Staat het geluid uit, dan hoort niemand hem, en dan moet de
   // luidsprekerknop een uur later niet ineens "Hoi Maartje!" zeggen.
-  voorafTot = Date.now() + 60_000
-}
-
-/** Het pakketje van deze beginletter alvast ophalen, in de stem die nu aan staat. */
-export function haalNaamOpnameVooruit(naam: string) {
-  if (typeof window === 'undefined') return
-  haalNaamVooruit(`${BASIS}${stemMap(config.stem)}`, naam)
+  voorafTot = Date.now() + 15_000
 }
 
 /**
@@ -276,9 +270,11 @@ export function haalNaamOpnameVooruit(naam: string) {
  * andere zin begon, 'mis' als het niet lukte (dan gewoon door met de zin zelf), en
  * 'geweigerd' als de browser nog op een tik wacht.
  */
-function speelVooraf(adres: string, mijnBeurt: number): Promise<'klaar' | 'weg' | 'mis' | 'geweigerd'> {
+function speelVooraf(
+  audio: HTMLAudioElement,
+  mijnBeurt: number,
+): Promise<'klaar' | 'weg' | 'mis' | 'geweigerd'> {
   return new Promise((klaar) => {
-    const audio = new Audio(adres)
     audio.playbackRate = config.tempo
     huidigeAudio = audio
     let klaarGemeld = false
@@ -398,6 +394,9 @@ async function opnameVoor(sleutel: string): Promise<string | null> {
 let stilteControle: ReturnType<typeof setTimeout> | null = null
 
 export function stopSpeaking() {
+  // Wie stopt, maakt ook een zin af die nog aan het laden is (een manifest, een
+  // namenpakketje): die mag daarna niet alsnog beginnen. Codebase, 80e review.
+  beurt++
   if (stilteControle) {
     clearTimeout(stilteControle)
     stilteControle = null
@@ -446,8 +445,8 @@ export function kies(varianten: readonly string[], groep = 'algemeen'): string {
  */
 export async function speak(tekst: string, opVerzoek = false): Promise<void> {
   if (!tekst) return
-  const mijnBeurt = ++beurt
   stopSpeaking()
+  const mijnBeurt = ++beurt
   if (typeof window === 'undefined') return
   // Eerst de vraag "mag dit al?", pas daarna de ondertitel. Andersom verscheen de
   // ondertitel met de standaardinstelling in beeld voordat bekend was wat de ouder
@@ -464,20 +463,30 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
   if (mijnBeurt !== beurt) return
 
   if (voorafNaam && Date.now() > voorafTot) voorafNaam = null
+  // Hetzelfde geluidselement voor naam en zin: Safari staat een tweede, nieuw element na
+  // het wachten niet altijd toe zonder een nieuwe tik (codebase, 80e review).
+  let hergebruik: HTMLAudioElement | null = null
   if (adres && voorafNaam) {
-    const naamAdres = await naamOpname(`${BASIS}${stemMap(config.stem)}`, voorafNaam)
+    // Niet eindeloos wachten op het pakketje: op een trage lijn liever meteen het welkom
+    // dan seconden stilte (conversie, 80e review).
+    const naamAdres = await Promise.race([
+      naamOpname(`${BASIS}${stemMap(config.stem)}`, voorafNaam),
+      new Promise<null>((los) => setTimeout(() => los(null), 2500)),
+    ])
     if (mijnBeurt !== beurt) return
     if (!naamAdres) voorafNaam = null
     else {
       beginTeSpreken()
-      const uitkomst = await speelVooraf(naamAdres, mijnBeurt)
+      hergebruik = new Audio(naamAdres)
+      const uitkomst = await speelVooraf(hergebruik, mijnBeurt)
       if (uitkomst === 'weg') return
       if (uitkomst !== 'geweigerd') voorafNaam = null
     }
   }
 
   if (adres) {
-    const audio = new Audio(adres)
+    const audio = hergebruik ?? new Audio(adres)
+    if (hergebruik) audio.src = adres
     audio.playbackRate = config.tempo
     huidigeAudio = audio
     audio.addEventListener('playing', () => {
@@ -486,7 +495,8 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
     audio.addEventListener('ended', klaarMetSpreken, { once: true })
     audio.addEventListener('error', klaarMetSpreken, { once: true })
     try {
-      beginTeSpreken()
+      // Na de naam loopt het al: anders lost "uitgesproken" op tussen naam en zin.
+      if (!hergebruik) beginTeSpreken()
       await audio.play()
       bronListener?.('opname')
       return
