@@ -29,6 +29,10 @@ ErrorDocument 404 /404.html
   <FilesMatch "^manifest\.json$">
     Header set Cache-Control "no-cache, must-revalidate"
   </FilesMatch>
+  # De namenpakketjes (audio/namen/m.json): er komen namen bij onder dezelfde bestandsnaam.
+  <FilesMatch "^[a-z]\.json$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
 </IfModule>
 
 # Zonder dit serveren sommige hosts het webmanifest als platte tekst.

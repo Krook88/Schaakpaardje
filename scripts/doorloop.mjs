@@ -54,7 +54,8 @@ const page = await context.newPage()
  */
 // Ook het manifest van een tweede stem (audio/berend/manifest.json): zolang die stem niet
 // is ingesproken bestaat het niet, en verbergt het ouderscherm de stemkeuze.
-const VERWACHTE_404 = /(audio(\/[\w-]+)?|sfx)\/manifest\.json/
+// Ook de namenpakketjes (audio/namen/t.json): die staan niet in git en lokaal dus niet klaar.
+const VERWACHTE_404 = /(audio(\/[\w-]+)?|sfx)\/manifest\.json|audio(\/[\w-]+)?\/namen\/[a-z]\.json/
 const consolefouten = []
 page.on(
   'console',
@@ -2133,6 +2134,42 @@ for (const metBerend of [false, true]) {
     )
   }
   await ctx.close()
+}
+
+// Pip zegt de naam van een nieuw kind ("Hoi Nova!"), uit het pakketje van de beginletter.
+// De naam zelf mag in geen enkel verzoek staan: alleen /audio/namen/n.json. Kaj, december 2026.
+{
+  const EERSTE_KEER = 'Welkom in mijn stal! Druk op de grote knop, dan gaan we samen beginnen.'
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 950 } })
+  await ctx.addInitScript(() => {
+    window.__gespeeld = []
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      window.__gespeeld.push(this.src.startsWith('data:') ? 'naam' : this.src)
+      return play.call(this)
+    }
+  })
+  const verzoeken = []
+  ctx.on('request', (r) => verzoeken.push(r.url()))
+  await ctx.route('**/audio/manifest.json', (r) => r.fulfill({ json: { [zinSleutel(EERSTE_KEER)]: { model: 'eleven_v4' } } }))
+  await ctx.route('**/audio/namen/*.json', (r) => r.fulfill({ json: { nova: { model: 'eleven_v4', mp3: 'SUQz' } } }))
+  await ctx.route('**/audio/*.mp3', (r) => r.fulfill({ status: 204, body: '' }))
+  const p = await ctx.newPage()
+  await p.goto(URL, { waitUntil: 'networkidle' })
+  await p.getByRole('textbox').first().fill('Nova')
+  await p.waitForTimeout(300)
+  await p.getByRole('button', { name: /Beginnen/ }).click()
+  await p.waitForTimeout(1500)
+  const gespeeld = await p.evaluate(() => window.__gespeeld)
+  await ctx.close()
+  const lek = verzoeken.filter((u) => u.toLowerCase().includes('nova'))
+  const pakket = verzoeken.filter((u) => u.includes('/namen/')).map((u) => new globalThis.URL(u).pathname)
+  const daarna = gespeeld.indexOf('naam') >= 0 && gespeeld.slice(gespeeld.indexOf('naam')).some((g) => g.includes(zinSleutel(EERSTE_KEER)))
+  meld(
+    'nieuw kind: Pip zegt eerst de naam en dan het welkom, en alleen de beginletter gaat over de lijn',
+    lek.length === 0 && pakket.length > 0 && pakket.every((u) => u.endsWith('/audio/namen/n.json')) && daarna,
+    `gespeeld ${JSON.stringify(gespeeld.map((g) => (g === 'naam' ? g : g.split('/').pop())))}, pakket ${pakket.join(' ')}, lek ${lek.join(' ') || 'geen'}`,
+  )
 }
 
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept

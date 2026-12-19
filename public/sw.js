@@ -74,8 +74,10 @@ self.addEventListener('fetch', (event) => {
   // includes in plaats van startsWith: met een NEXT_PUBLIC_BASE_PATH staat de app in
   // een submap en begint het pad daarmee, niet met /audio/.
   // Elke stem heeft zijn eigen manifest: /audio/manifest.json, /audio/berend/manifest.json.
+  // De namenpakketjes (/audio/namen/m.json) ook: daar komen namen bij, onder dezelfde naam.
   const isAudioManifest =
     (url.pathname.includes('/audio/') && url.pathname.endsWith('/manifest.json')) ||
+    (url.pathname.includes('/audio/') && url.pathname.includes('/namen/')) ||
     url.pathname.endsWith('/sfx/manifest.json')
   const isBlijvend =
     !isAudioManifest &&

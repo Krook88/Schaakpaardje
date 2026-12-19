@@ -152,5 +152,9 @@ Meng ze niet. Een opgave die met schaak te maken heeft, hoort een `regelZet` te 
   wordt op het apparaat getekend en mag via het deelmenu van het apparaat gedeeld worden.
   De app stuurt het nergens heen. Ook een kind kan op "Delen" tikken: Kaj koos bewust
   voor geen rekenslot ervoor (74e review); het deelmenu vraagt altijd om een ontvanger.
+  Ook een besluit van Kaj (december 2026): Pip zegt de naam van het kind ("Hoi Maartje!")
+  uit een vooraf ingesproken lijst (`src/content/namen.ts`). De app haalt het pakketje van
+  de hele beginletter op en zoekt zelf; de naam gaat nooit over de lijn, ook niet als hash,
+  en nooit naar ElevenLabs. Zie `src/audio/naam.ts`.
 - Iets toevoegen wat geld kost (een dienst, een abonnement) zonder het eerst aan Kaj
   voor te leggen.

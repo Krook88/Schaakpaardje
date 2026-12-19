@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { Pip } from '@/ui/Pip'
 import { Voet } from '@/ui/Voet'
 import { GeluidKnop } from '@/ui/GeluidKnop'
-import { alGetikt, kies } from '@/audio/voice'
+import { alGetikt, begroetMetNaam, haalNaamOpnameVooruit, kies } from '@/audio/voice'
 import { EERSTE_KEER, WELKOM, pipZinnen } from '@/content/voice'
 import { lesMet, WERELDEN } from '@/content'
 import { kiesOpfrisopgaven } from '@/lesson/opfrisser'
@@ -66,6 +66,13 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
   // eerste tik van een pratend paardje. Eén keer vastgelegd: anders gaat hij alsnog
   // praten zodra er later iets op dit scherm verandert.
   const [vanzelf] = useState(alGetikt)
+  // Net een profiel gemaakt: dan is er getikt (op Beginnen) en begroet Pip het kind bij
+  // naam, als die naam is ingesproken (src/audio/naam.ts). Besloten door Kaj, december 2026.
+  const [netGemaakt, setNetGemaakt] = useState(false)
+  const gemaakt = (naam: string) => {
+    begroetMetNaam(naam)
+    setNetGemaakt(true)
+  }
 
   // Het ouderscherm stuurt hierheen met #nieuw-kind. Het huidige kind blijft zolang
   // actief: zette je het eerst op "geen kind", dan kon een kind dat weer ging spelen een
@@ -127,6 +134,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             onKies={kiesProfiel}
             onMaak={(naam, leeftijd, avatar) => {
               const id = maakProfiel(naam, leeftijd, avatar)
+              gemaakt(naam)
               sluitNieuwKind()
               return id
             }}
@@ -151,6 +159,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             }}
             onMaak={(naam, leeftijd, avatar) => {
               const id = maakProfiel(naam, leeftijd, avatar)
+              gemaakt(naam)
               naarBoven()
               return id
             }}
@@ -231,7 +240,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
           stemming="blij"
           // Wie de site net opent, hoort Pip pas als hij op hem tikt. Wie terugkomt van
           // een les, heeft al getikt en hoort hem wel vanzelf. Zie `vanzelf` hierboven.
-          vanzelf={vanzelf}
+          vanzelf={vanzelf || netGemaakt}
         />
 
         {/* Voortgang zonder letters: elke wereld één plaatje, in kleur als hij uit is.
@@ -576,7 +585,12 @@ function NieuwProfiel({
           <input
             value={naam}
             ref={naamVeld}
-            onChange={(e) => setNaam(e.target.value)}
+            onChange={(e) => {
+              setNaam(e.target.value)
+              // Het pakketje van de beginletter alvast halen, zodat Pip de naam meteen
+              // kan zeggen. Alleen de letter gaat over de lijn, niet de naam.
+              if (e.target.value.trim().length >= 2) haalNaamOpnameVooruit(e.target.value)
+            }}
             placeholder="Je naam"
             aria-describedby={vraagNaam ? 'naam-vraag' : undefined}
             maxLength={16}

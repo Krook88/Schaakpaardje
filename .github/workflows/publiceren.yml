@@ -45,6 +45,10 @@ on:
         description: 'Berend (de mannenstem): hoogstens zoveel tekens inspreken. 0 = overslaan. Alles samen is ongeveer 38.000.'
         type: string
         default: '0'
+      budget_namen:
+        description: 'Voornamen ("Hoi Maartje!"): hoogstens zoveel tekens per stem, voor Pip én Berend. 0 = overslaan. Alles is ongeveer 10.200 per stem.'
+        type: string
+        default: '0'
 
 permissions:
   contents: read
@@ -132,11 +136,32 @@ jobs:
             npx tsx scripts/tts-render.ts --stem berend --vanaf https://schaakmaatje.nl --budget "$BUDGET"
           fi
 
+      # De voornamen, in pakketjes per beginletter (public/audio/namen/, public/audio/berend/namen/).
+      # Zie src/audio/naam.ts: de app haalt een hele letter op, zodat de server nooit de naam ziet.
+      - name: Voornamen inspreken (of tellen)
+        if: ${{ inputs.inspreken && inputs.budget_namen != '0' }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          PROEF: ${{ inputs.proef }}
+          BUDGET: ${{ inputs.budget_namen }}
+        run: |
+          for stem in pip berend; do
+            if [ "$PROEF" = "true" ]; then
+              npx tsx scripts/namen-render.ts --stem "$stem" --vanaf https://schaakmaatje.nl --budget "$BUDGET" --dry
+            else
+              if [ -z "$ELEVENLABS_API_KEY" ]; then
+                echo "Geen ELEVENLABS_API_KEY ingesteld. Zet hem als geheim, of zet budget_namen op 0."
+                exit 1
+              fi
+              npx tsx scripts/namen-render.ts --stem "$stem" --vanaf https://schaakmaatje.nl --budget "$BUDGET"
+            fi
+          done
+
       - name: Opnames uploaden
         if: ${{ inputs.inspreken && !inputs.proef }}
         run: |
           # Alleen wat het inspreken net heeft gemaakt: nieuwe mp3's en het manifest,
-          # ook die van Berend in audio/berend/ (mirror neemt submappen mee).
+          # ook die van Berend in audio/berend/ en de namenpakketjes (mirror neemt submappen mee).
           # Geen --delete, dus de bestaande opnames blijven staan.
           lftp -u "$SFTP_USER," \
             -e "set sftp:connect-program 'ssh -a -x -i ~/.ssh/id_ed25519'; set net:max-retries 2; mirror --reverse --verbose --exclude-glob .gitkeep public/audio/ $SFTP_MAP/audio/; bye" \

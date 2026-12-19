@@ -11,6 +11,7 @@ public/sfx/*.mp3
 # leeg {} — en dat overschreef bij elke `git pull` het echte manifest van wie de
 # opnames al had staan. Die spraken daarna tweehonderd zinnen opnieuw in.
 public/audio/**/manifest.json
+public/audio/**/namen/
 public/sfx/manifest.json
 !public/audio/.gitkeep
 !public/sfx/.gitkeep
