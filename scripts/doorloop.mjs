@@ -2136,6 +2136,31 @@ for (const metBerend of [false, true]) {
   await ctx.close()
 }
 
+// De blunderwaarschuwing noemt het stuk dat de ander pakt. Een dame die voor een loper weg
+// ging (9 min 3 = 6), heette "toren": het scherm raadde het stuk uit het verlies. Gemeld
+// door Kaj, december 2026. Samen spelen: 1.e3 e5 2.c3 Lc5 3.Da4 Pf6 4.Db4?
+{
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 950 } })
+  await ctx.addInitScript(() => {
+    if (sessionStorage.getItem('b')) return
+    sessionStorage.setItem('b', '1')
+    localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Noor', leeftijd: 8, modus: 'schaker', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: {}, instellingen: {} } }))
+  })
+  const p = await ctx.newPage()
+  await p.goto(`${URL}/spelen/samen/`, { waitUntil: 'networkidle' })
+  await p.waitForTimeout(500)
+  await p.getByRole('button', { name: 'Beginnen', exact: true }).click()
+  await p.waitForTimeout(400)
+  for (const [a, z] of [['e2', 'e3'], ['e7', 'e5'], ['c2', 'c3'], ['f8', 'c5'], ['d1', 'a4'], ['g8', 'f6'], ['a4', 'b4']]) {
+    await p.locator(`[data-square="${a}"]`).click()
+    await p.locator(`[data-square="${z}"]`).click()
+    await p.waitForTimeout(700)
+  }
+  const tekst = (await p.getByRole('alertdialog').textContent().catch(() => '')) ?? ''
+  await ctx.close()
+  meld('blunderwaarschuwing noemt het stuk dat de ander pakt: je dame, geen toren', /je dame pakken/.test(tekst) && !/toren/.test(tekst), tekst.trim().slice(0, 90) || 'geen waarschuwing')
+}
+
 // Pip zegt de naam van een nieuw kind ("Hoi Nova!"), uit het pakketje van de beginletter.
 // De naam zelf mag in geen enkel verzoek staan: alleen /audio/namen/n.json. Kaj, december 2026.
 {

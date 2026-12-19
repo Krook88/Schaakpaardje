@@ -34,7 +34,7 @@ import {
   TERUGBLIK_MOOI,
 } from '@/content/voice'
 import { PIECE_NAME, type PieceType, type Square } from '@/engine/board'
-import { Game, blunderVerlies, isPromotie, materialBalance } from '@/engine/game'
+import { Game, blunderRisico, isPromotie, materialBalance } from '@/engine/game'
 import { getBot, KidBot } from '@/engine/bots'
 import { useInstellingen, useModus, useProfielStore } from '@/progress/store'
 import { OPSTELLING } from './opstellingen'
@@ -50,6 +50,10 @@ type Uitslag = 'gewonnen' | 'verloren' | 'remise' | null
 
 /** Zo lang blijft een zet bij samen spelen staan voor het bord draait, met het bord op slot. */
 const BEURTWISSEL_MS = 900
+
+
+/** Hoe Pip de stukken noemt in een waarschuwing. Een pion telt niet: die is geen 3 waard. */
+const STUK_NAAM = { q: 'dame', r: 'toren', b: 'loper', n: 'paard' } as const
 
 export function PartijScherm({ botId }: { botId: string }) {
   const bot = useMemo(() => (botId === 'samen' ? null : (getBot(botId) ?? null)), [botId])
@@ -79,7 +83,12 @@ export function PartijScherm({ botId }: { botId: string }) {
   useEffect(() => () => { if (verrastTimer.current) clearTimeout(verrastTimer.current) }, [])
   // Verrast gaat voor denkt: de bot begint meteen na de slag te denken, anders zag je het nooit.
   const botStemming: BotStemming = botVerrast ? 'verrast' : botDenkt ? 'denkt' : 'blij'
-  const [twijfel, setTwijfel] = useState<{ van: Square; naar: Square; verlies: number; promotie: PieceType } | null>(null)
+  const [twijfel, setTwijfel] = useState<{
+    van: Square
+    naar: Square
+    stuk: keyof typeof STUK_NAAM | null
+    promotie: PieceType
+  } | null>(null)
   const [zetten, setZetten] = useState(0)
   const [samenWinnaar, setSamenWinnaar] = useState<'w' | 'b' | null>(null)
   /** Wat Pip terugzag in de partij: berekend na de uitslag, getoond op een tik. */
@@ -283,12 +292,13 @@ export function PartijScherm({ botId }: { botId: string }) {
   /** De zet doen, of eerst waarschuwen als hij een stuk kost. */
   const probeer = useCallback(
     (van: Square, naar: Square, promotie: PieceType = 'q') => {
-      const verlies = instellingen.blunderWaarschuwing ? blunderVerlies(gameRef.current, van, naar, promotie) : 0
-      if (verlies >= 3) {
-        setTwijfel({ van, naar, verlies, promotie })
-        // Bij samen spelen alleen de eerste zin: de tweede zegt "hij", en het andere
-        // kind kan net zo goed een meisje zijn.
-        setZin(samen ? BLUNDER_WAARSCHUWING[0] : kies(BLUNDER_WAARSCHUWING, 'blunder'))
+      const risico = instellingen.blunderWaarschuwing
+        ? blunderRisico(gameRef.current, van, naar, promotie)
+        : { verlies: 0, stuk: null }
+      if (risico.verlies >= 3) {
+        const stuk = risico.stuk && risico.stuk in STUK_NAAM ? (risico.stuk as keyof typeof STUK_NAAM) : null
+        setTwijfel({ van, naar, stuk, promotie })
+        setZin(BLUNDER_WAARSCHUWING[stuk ?? 'stuk'])
         setStemming('verrast')
         return
       }
@@ -592,8 +602,10 @@ export function PartijScherm({ botId }: { botId: string }) {
         {twijfel && (
           <div className="card stack" role="alertdialog" aria-label="Weet je het zeker?">
             <p>
-              Als je dat doet, kan {bot?.naam ?? 'de ander'} je{' '}
-              {twijfel.verlies >= 9 ? 'dame' : twijfel.verlies >= 5 ? 'toren' : 'stuk'} pakken.
+              {/* Het stuk dat de ander pakt, uitgerekend; niet geraden uit het verlies, want
+                  een dame voor een loper (9 min 3) heette dan "toren" (Kaj, december 2026). */}
+              Als je dat doet, kan {bot?.naam ?? 'de ander'}{' '}
+              {twijfel.stuk ? `je ${STUK_NAAM[twijfel.stuk]}` : 'een stuk van je'} pakken.
             </p>
             <div className="row">
               <button

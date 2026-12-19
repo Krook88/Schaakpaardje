@@ -174,13 +174,28 @@ export function materialBalance(fen: string): number {
  * bij kon; hier wel.
  */
 export function blunderVerlies(game: Game, van: string, naar: string, promotie: PieceType = 'q'): number {
+  return blunderRisico(game, van, naar, promotie).verlies
+}
+
+/**
+ * Als blunderVerlies, plus wélk stuk de ander dan pakt. Het scherm raadde dat eerst uit
+ * het verlies: een dame die voor een loper weg ging (9 min 3 is 6), heette daar "toren"
+ * (gemeld door Kaj, december 2026).
+ */
+export function blunderRisico(
+  game: Game,
+  van: string,
+  naar: string,
+  promotie: PieceType = 'q',
+): { verlies: number; stuk: PieceType | null } {
   const kant = game.turn === 'w' ? 1 : -1
   const balans = (f: string) => kant * materialBalance(f)
   const proef = game.clone()
   // Met het gekozen stuk: een paard dat op de overkant geslagen kan worden, is 3 kwijt, geen 9.
-  if (!proef.move(van as never, naar as never, promotie as never)) return 0
+  if (!proef.move(van as never, naar as never, promotie as never)) return { verlies: 0, stuk: null }
   const balansNa = balans(proef.fen)
   let ergste = 0
+  let stuk: PieceType | null = null
   for (const reactie of proef.legalMoves()) {
     if (!reactie.isCapture) continue
     const na = proef.clone()
@@ -193,9 +208,14 @@ export function blunderVerlies(game: Game, van: string, naar: string, promotie: 
       besteHerovering = Math.max(besteHerovering, balans(daarna.fen))
     }
     const verlies = balansNa - besteHerovering
-    if (verlies > ergste) ergste = verlies
+    if (verlies > ergste) {
+      ergste = verlies
+      // Slaat de ander met promotie, dan is het grootste gevaar de nieuwe dame en niet het
+      // geslagen stuk: dan de algemene zin (schaakmeester, 82e review).
+      stuk = reactie.promotion ? null : (reactie.captured ?? null)
+    }
   }
-  return ergste
+  return { verlies: ergste, stuk }
 }
 
 /** Is dit een pionzet naar de overkant, waarbij gekozen moet worden waarin hij verandert? */

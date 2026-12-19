@@ -40,7 +40,8 @@ function teSprekenZinnen(): string[] {
   const uit = new Set<string>(alleZinnen())
   for (const waarde of Object.values(pip)) {
     if (typeof waarde === 'string') uit.add(waarde)
-    else if (Array.isArray(waarde)) waarde.forEach((z) => typeof z === 'string' && uit.add(z))
+    // Een lijst of een vaste set per soort (BLUNDER_WAARSCHUWING: één zin per stuk).
+    else if (waarde && typeof waarde === 'object') Object.values(waarde).forEach((z) => typeof z === 'string' && uit.add(z))
   }
   uit.delete('Pip')
   return [...uit]

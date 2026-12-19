@@ -74,10 +74,19 @@ export const PARTIJ_REMISE = ['Gelijkspel! Niemand wint, allebei goed gespeeld.'
 export const TERUGBLIK_GEMIST = 'Kijk eens wat ik zag. Hier kon jij een stuk pakken!'
 export const TERUGBLIK_MOOI = 'Kijk eens wat jij deed. Daar pakte je een stuk. Knap!'
 
-export const BLUNDER_WAARSCHUWING = [
-  'Weet je het zeker? Dan staat je stuk te pakken.',
-  'Kijk nog eens: kan de ander nu iets van je slaan?',
-] as const
+/**
+ * Pip waarschuwt voor een zet die een stuk kost, en noemt het stuk dat de ander dan pakt.
+ * Eén zin per stuk, zodat ze vast zijn en ingesproken kunnen worden. "De ander", niet
+ * "hij": bij samen spelen kan het andere kind net zo goed een meisje zijn.
+ * Vervangt "Dan staat je stuk te pakken", dat niet zei welk stuk (Kaj, december 2026).
+ */
+export const BLUNDER_WAARSCHUWING = {
+  q: 'Wacht even! Als je dat doet, kan de ander je dame pakken.',
+  r: 'Wacht even! Als je dat doet, kan de ander je toren pakken.',
+  b: 'Wacht even! Als je dat doet, kan de ander je loper pakken.',
+  n: 'Wacht even! Als je dat doet, kan de ander je paard pakken.',
+  stuk: 'Wacht even! Als je dat doet, kan de ander een stuk van je pakken.',
+} as const
 
 export const SCHAAK_TEGEN_JOU = [
   'Schaak! Je koning wordt aangevallen.',
