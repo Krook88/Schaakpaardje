@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Game, blunderVerlies, isPromotie } from '@/engine/game'
+import { Game, blunderRisico, blunderVerlies, isPromotie } from '@/engine/game'
 
 /**
  * De blunderwaarschuwing rekent vanuit wie er zet.
@@ -32,6 +32,22 @@ describe('blunderVerlies, voor wit en voor zwart', () => {
     const g = new Game('1r5k/P7/8/8/8/8/8/K7 w - - 0 1')
     expect(blunderVerlies(g, 'a7', 'a8', 'q')).toBe(9)
     expect(blunderVerlies(g, 'a7', 'a8', 'n')).toBe(3)
+  })
+})
+
+describe('blunderRisico: welk stuk de ander pakt', () => {
+  it('een dame die voor een loper weg gaat, is een dame en geen toren', () => {
+    // Gemeld door Kaj (december 2026), stelling uit zijn partij: Dg4-g3 of -f4 laat de loper
+    // van d6 de dame slaan, en wit slaat terug. Netto 6, en het scherm zei "toren".
+    const g = new Game('1rb2k2/1ppp1pp1/3b4/p2P4/4B1Q1/8/PPP2PPP/R1B2RK1 w - - 0 18')
+    expect(blunderRisico(g, 'g4', 'g3')).toEqual({ verlies: 6, stuk: 'q' })
+    expect(blunderRisico(g, 'g4', 'f4')).toEqual({ verlies: 6, stuk: 'q' })
+    expect(blunderRisico(g, 'g4', 'e2')).toEqual({ verlies: 0, stuk: null })
+  })
+  it('noemt een paard een paard', () => {
+    // Pc3-e4: de pion van d5 slaat hem, en niemand slaat terug.
+    const g = new Game('rnbqkbnr/ppp2ppp/8/3p4/8/2N5/PPPP1PPP/R1BQKBNR w KQkq - 0 3')
+    expect(blunderRisico(g, 'c3', 'e4').stuk).toBe('n')
   })
 })
 

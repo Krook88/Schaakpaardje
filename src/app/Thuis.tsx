@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { Pip } from '@/ui/Pip'
 import { Voet } from '@/ui/Voet'
 import { GeluidKnop } from '@/ui/GeluidKnop'
-import { alGetikt, kies } from '@/audio/voice'
+import { alGetikt, begroetMetNaam, kies } from '@/audio/voice'
 import { EERSTE_KEER, WELKOM, pipZinnen } from '@/content/voice'
 import { lesMet, WERELDEN } from '@/content'
 import { kiesOpfrisopgaven } from '@/lesson/opfrisser'
@@ -66,6 +66,13 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
   // eerste tik van een pratend paardje. Eén keer vastgelegd: anders gaat hij alsnog
   // praten zodra er later iets op dit scherm verandert.
   const [vanzelf] = useState(alGetikt)
+  // Net een profiel gemaakt: dan is er getikt (op Beginnen) en begroet Pip het kind bij
+  // naam, als die naam is ingesproken (src/audio/naam.ts). Besloten door Kaj, december 2026.
+  const [netGemaakt, setNetGemaakt] = useState(false)
+  const gemaakt = (naam: string) => {
+    begroetMetNaam(naam)
+    setNetGemaakt(true)
+  }
 
   // Het ouderscherm stuurt hierheen met #nieuw-kind. Het huidige kind blijft zolang
   // actief: zette je het eerst op "geen kind", dan kon een kind dat weer ging spelen een
@@ -127,6 +134,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             onKies={kiesProfiel}
             onMaak={(naam, leeftijd, avatar) => {
               const id = maakProfiel(naam, leeftijd, avatar)
+              gemaakt(naam)
               sluitNieuwKind()
               return id
             }}
@@ -146,11 +154,13 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             bestaand={profielen.map((p) => ({ id: p.id, naam: p.naam, avatar: p.avatar }))}
             bezet={profielen.map((p) => p.avatar)}
             onKies={(id) => {
+              begroetMetNaam(null)
               kiesProfiel(id)
               naarBoven()
             }}
             onMaak={(naam, leeftijd, avatar) => {
               const id = maakProfiel(naam, leeftijd, avatar)
+              gemaakt(naam)
               naarBoven()
               return id
             }}
@@ -218,6 +228,9 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
         </div>
 
         <Pip
+          // Een nieuw profiel is een nieuwe Pip: dan begint hij opnieuw te praten, ook als
+          // hij al vanzelf mocht (een tweede kind via het ouderscherm, 80e review).
+          key={profiel.id}
           // Geen naam en geen lestitel in de gesproken zin: die verschilt per kind en
           // per moment, en kan dus nooit ingesproken worden. Zo'n zin valt terug op de
           // stem van de tablet, precies tussen alle zinnen die Pip zelf zegt in — dat
@@ -231,7 +244,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
           stemming="blij"
           // Wie de site net opent, hoort Pip pas als hij op hem tikt. Wie terugkomt van
           // een les, heeft al getikt en hoort hem wel vanzelf. Zie `vanzelf` hierboven.
-          vanzelf={vanzelf}
+          vanzelf={vanzelf || netGemaakt}
         />
 
         {/* Voortgang zonder letters: elke wereld één plaatje, in kleur als hij uit is.
@@ -352,7 +365,11 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
                   key={p.id}
                   type="button"
                   className="btn btn--big"
-                  onClick={() => kiesProfiel(p.id)}
+                  onClick={() => {
+                    // Een ander kind: dan geen "Hoi Maartje!" meer voor de volgende zin.
+                    begroetMetNaam(null)
+                    kiesProfiel(p.id)
+                  }}
                   aria-pressed={p.id === profiel.id}
                   style={p.id === profiel.id ? { borderColor: 'var(--accent)' } : undefined}
                 >
@@ -594,8 +611,8 @@ function NieuwProfiel({
         </label>
         {/* Direct onder de vraag om een naam: dat is het moment waarop een ouder twijfelt. */}
         <p className="muted" style={{ fontSize: '0.95rem', margin: 0 }}>
-          Alles blijft op dit apparaat. Er gaat niets over je kind naar internet en je hoeft nergens een
-          account voor te maken.
+          Alles blijft op dit apparaat. Pip kent veel namen uit zijn hoofd, dus ook je naam gaat
+          nergens heen. Een account is niet nodig.
         </p>
 
         <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
