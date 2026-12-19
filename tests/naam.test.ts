@@ -81,11 +81,15 @@ describe('Pip begroet bij naam', () => {
   let gespeeld: string[]
   let gezegd: string[]
 
-  async function opzetten(naamBestaat: boolean) {
+  let tikken: (() => void)[] = []
+  let weigerTot = 0
+  async function opzetten(naamBestaat: boolean, eerstGeweigerd = 0) {
+    tikken = []
+    weigerTot = eerstGeweigerd
     vi.resetModules()
     gespeeld = []
     gezegd = []
-    vi.stubGlobal('window', { speechSynthesis: { speak: (u: { text: string }) => gezegd.push(u.text), cancel() {}, getVoices: () => [] }, addEventListener() {}, removeEventListener() {} })
+    vi.stubGlobal('window', { speechSynthesis: { speak: (u: { text: string }) => gezegd.push(u.text), cancel() {}, getVoices: () => [] }, addEventListener: (naam: string, fn: () => void) => naam === 'pointerdown' && tikken.push(fn), removeEventListener() {} })
     vi.stubGlobal('speechSynthesis', { speak: (u: { text: string }) => gezegd.push(u.text), cancel() {}, getVoices: () => [] })
     const { zinSleutel } = await import('@/audio/voice')
     vi.stubGlobal('fetch', async (url: string) => ({
@@ -100,6 +104,12 @@ describe('Pip begroet bij naam', () => {
         luisteraars: Record<string, (() => void)[]> = {}
         constructor(public src: string) {}
         play() {
+          if (weigerTot > 0) {
+            weigerTot--
+            const fout = new Error('nog niet getikt')
+            fout.name = 'NotAllowedError'
+            return Promise.reject(fout)
+          }
           gespeeld.push(this.src.startsWith('data:') ? 'naam' : 'zin')
           // Na een tel klaar, zoals een echte korte opname.
           setTimeout(() => {
@@ -174,5 +184,30 @@ describe('Pip begroet bij naam', () => {
     stopSpeaking()
     await bezig
     expect(gespeeld).toEqual([])
+  })
+
+  it('begroet bij terugkomst één keer per bezoek, niet bij elke zin', async () => {
+    const { speak } = await opzetten(true)
+    await speak(ZIN, true, 'Maartje')
+    await speak(ZIN, true, 'Maartje')
+    expect(gespeeld).toEqual(['naam', 'zin', 'zin'])
+  })
+
+  it('begroet na een nieuw profiel niet nog eens bij terugkomst op het beginscherm', async () => {
+    const { begroetMetNaam, speak } = await opzetten(true)
+    begroetMetNaam('Maartje')
+    await speak(ZIN, false, 'Maartje')
+    await speak(ZIN, false, 'Maartje')
+    expect(gespeeld.filter((g) => g === 'naam')).toHaveLength(1)
+  })
+
+  it('zegt de naam alsnog als de browser eerst weigerde en het kind dan tikt', async () => {
+    // Naam en zin allebei geweigerd: de zin wacht op de eerste tik, en de naam hoort erbij.
+    const { speak } = await opzetten(true, 2)
+    await speak(ZIN, false, 'Maartje')
+    expect(gespeeld).toEqual([])
+    tikken.forEach((f) => f())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(gespeeld).toEqual(['naam', 'zin'])
   })
 })

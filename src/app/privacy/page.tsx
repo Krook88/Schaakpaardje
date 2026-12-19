@@ -222,9 +222,10 @@ export default function Privacy() {
             naar dat bedrijf. Dat zijn altijd vaste zinnen van Pip, nooit de naam van je kind.
           </p>
           <p>
-            Na <strong>Beginnen</strong> zegt Pip de naam van je kind, als die in de lijst van
+            Na <strong>Beginnen</strong>, en één keer per bezoek op het beginscherm, zegt Pip de
+            naam van je kind, als die in de lijst van
             zo&apos;n duizend ingesproken voornamen staat. Daarvoor haalt de app alle namen met
-            dezelfde beginletter op van de eigen website (tot ongeveer een megabyte), en zoekt de
+            dezelfde beginletter op van de eigen website (hooguit iets meer dan een megabyte), en zoekt de
             naam op het apparaat zelf op. De server ziet dus hoogstens de beginletter, nooit de
             naam. Staat de naam niet in de lijst, dan zegt Pip hem niet, ook niet met de stem
             van het apparaat.

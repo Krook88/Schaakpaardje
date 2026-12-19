@@ -2199,6 +2199,47 @@ for (const metBerend of [false, true]) {
   )
 }
 
+// Bij terugkomst zegt Pip "Hoi Nova!" voor zijn welkom, op de eerste tik, en één keer per
+// bezoek: na een les terug op het beginscherm niet nog eens. Kaj, december 2026.
+{
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 950 } })
+  await ctx.addInitScript(() => {
+    window.__gespeeld = []
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      window.__gespeeld.push(this.src.startsWith('data:') ? 'naam' : 'zin')
+      return play.call(this)
+    }
+    // Elke zin heeft een opname, zodat het welkom (welke variant ook) uit een mp3 komt.
+    const echtFetch = window.fetch.bind(window)
+    window.fetch = (url, ...rest) =>
+      String(url).endsWith('/audio/manifest.json')
+        ? Promise.resolve({ ok: true, json: async () => new Proxy({}, { has: (_, k) => typeof k === 'string' && /^[0-9a-f]{8}$/.test(k), get: (_, k) => (typeof k === 'string' && /^[0-9a-f]{8}$/.test(k) ? {} : undefined) }) })
+        : echtFetch(url, ...rest)
+    if (sessionStorage.getItem('t')) return
+    sessionStorage.setItem('t', '1')
+    localStorage.setItem('schaakmaatje-v1', JSON.stringify({ version: 0, state: { profielen: [{ id: 'k', naam: 'Nova', leeftijd: 6, modus: 'pip', avatar: '🦊', gemaakt: 'x' }], actiefId: 'k', voortgang: { k: { 'weide-1': { sterren: 3, fouten: 0, hints: 0, laatst: 'x' } } }, instellingen: {} } }))
+  })
+  await ctx.route('**/audio/namen/*.json', (r) => r.fulfill({ json: { nova: { model: 'eleven_v4', mp3: 'SUQz' } } }))
+  await ctx.route('**/audio/*.mp3', (r) => r.fulfill({ status: 204, body: '' }))
+  const p = await ctx.newPage()
+  await p.goto(URL, { waitUntil: 'networkidle' })
+  await p.waitForTimeout(500)
+  const vooraf = (await p.evaluate(() => window.__gespeeld)).length
+  await p.getByRole('button', { name: 'Zeg het nog eens' }).first().click()
+  await p.waitForTimeout(1500)
+  const eerste = await p.evaluate(() => window.__gespeeld.slice())
+  await p.getByRole('button', { name: 'Zeg het nog eens' }).first().click()
+  await p.waitForTimeout(1500)
+  const tweede = (await p.evaluate(() => window.__gespeeld.slice())).slice(eerste.length)
+  await ctx.close()
+  meld(
+    'terugkomst: Pip zegt de naam voor zijn welkom op de eerste tik, en daarna niet nog eens',
+    vooraf === 0 && eerste[0] === 'naam' && !tweede.includes('naam'),
+    `vooraf ${vooraf}, eerste tik ${JSON.stringify(eerste)}, tweede tik ${JSON.stringify(tweede)}`,
+  )
+}
+
 // De installatieknop: verschijnt zodra de browser de installatievraag geeft, en roept
 // die pas op als de ouder tikt.
 {

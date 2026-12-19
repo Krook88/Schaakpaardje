@@ -15,7 +15,7 @@
  * kwaliteit verschilt per toestel — het is dus geen productie-oplossing.
  */
 
-import { naamOpname } from './naam'
+import { naamOpname, naamSleutel } from './naam'
 
 /**
  * Met welke stem Pip praat. Kinderen (en ouders) kiezen zelf.
@@ -191,6 +191,7 @@ export function alGetikt(): boolean {
 
 let geblokkeerdeZin: string | null = null
 let geblokkeerdeBeurt = 0
+let geblokkeerdeNaam: string | undefined
 let luistertNaarTik = false
 
 function wachtOpEersteTik() {
@@ -202,10 +203,13 @@ function wachtOpEersteTik() {
     luistertNaarTik = false
     const zin = geblokkeerdeZin
     const vanBeurt = geblokkeerdeBeurt
+    const naam = geblokkeerdeNaam
     geblokkeerdeZin = null
+    geblokkeerdeNaam = undefined
     // Alleen als er ondertussen niets nieuwers gevraagd is. Anders overstemt een
     // begroeting van drie schermen terug wat er nú op het scherm staat.
-    if (zin && vanBeurt === beurt) void speak(zin, true)
+    // Met de naam erbij: anders viel de begroeting met de naam weg als de browser eerst weigerde (83e review).
+    if (zin && vanBeurt === beurt) void speak(zin, true, naam)
   }
   window.addEventListener('pointerdown', los, { once: true })
   window.addEventListener('keydown', los, { once: true })
@@ -258,6 +262,12 @@ export function setVoiceConfig(next: Partial<Config>) {
  */
 let voorafNaam: string | null = null
 let voorafTot = 0
+/**
+ * Wie Pip dit bezoek al bij naam begroet heeft. Een begroeting bij terugkomst klinkt één
+ * keer per bezoek, niet na elke les opnieuw. Alleen in het geheugen: herladen is een
+ * nieuw bezoek. Kaj, december 2026.
+ */
+const gegroet = new Set<string>()
 export function begroetMetNaam(naam: string | null) {
   voorafNaam = naam?.trim() || null
   // Alleen bij het begin. Staat het geluid uit, dan hoort niemand hem, en dan moet de
@@ -443,7 +453,11 @@ export function kies(varianten: readonly string[], groep = 'algemeen'): string {
  * om. Zonder dit onderscheid was die knop dood voor precies het kind dat hem nodig
  * heeft — een van vier, dat de tekst eronder niet kan lezen.
  */
-export async function speak(tekst: string, opVerzoek = false): Promise<void> {
+/**
+ * @param naam Zeg eerst "Hoi <naam>!", als dat dit bezoek nog niet gebeurd is en de naam
+ *   is ingesproken (het welkom op het beginscherm, Thuis.tsx).
+ */
+export async function speak(tekst: string, opVerzoek = false, naam?: string): Promise<void> {
   if (!tekst) return
   stopSpeaking()
   const mijnBeurt = ++beurt
@@ -463,24 +477,39 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
   if (mijnBeurt !== beurt) return
 
   if (voorafNaam && Date.now() > voorafTot) voorafNaam = null
+  const uitVooraf = Boolean(voorafNaam)
+  const naamNu = voorafNaam ?? (naam?.trim() && !gegroet.has(naamSleutel(naam)) ? naam.trim() : null)
   // Hetzelfde geluidselement voor naam en zin: Safari staat een tweede, nieuw element na
   // het wachten niet altijd toe zonder een nieuwe tik (codebase, 80e review).
   let hergebruik: HTMLAudioElement | null = null
-  if (adres && voorafNaam) {
+  if (adres && naamNu) {
     // Niet eindeloos wachten op het pakketje: op een trage lijn liever meteen het welkom
     // dan seconden stilte (conversie, 80e review).
+    let teLaat = false
     const naamAdres = await Promise.race([
-      naamOpname(`${BASIS}${stemMap(config.stem)}`, voorafNaam),
-      new Promise<null>((los) => setTimeout(() => los(null), 2500)),
+      naamOpname(`${BASIS}${stemMap(config.stem)}`, naamNu),
+      new Promise<null>((los) =>
+        setTimeout(() => {
+          teLaat = true
+          los(null)
+        }, 2500),
+      ),
     ])
     if (mijnBeurt !== beurt) return
-    if (!naamAdres) voorafNaam = null
-    else {
+    if (!naamAdres) {
+      if (uitVooraf) voorafNaam = null
+      // Niet ingesproken: dit bezoek niet nog eens proberen. Kwam het pakketje alleen niet op
+      // tijd, dan bij de volgende zin wel; dan staat het er inmiddels (83e review).
+      if (!teLaat) gegroet.add(naamSleutel(naamNu))
+    } else {
       beginTeSpreken()
       hergebruik = new Audio(naamAdres)
       const uitkomst = await speelVooraf(hergebruik, mijnBeurt)
       if (uitkomst === 'weg') return
-      if (uitkomst !== 'geweigerd') voorafNaam = null
+      if (uitkomst !== 'geweigerd') {
+        if (uitVooraf) voorafNaam = null
+        gegroet.add(naamSleutel(naamNu))
+      }
     }
   }
 
@@ -512,6 +541,7 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
       if ((e as DOMException)?.name === 'NotAllowedError') {
         geblokkeerdeZin = tekst
         geblokkeerdeBeurt = mijnBeurt
+        geblokkeerdeNaam = naam
         wachtOpEersteTik()
         return
       }
@@ -528,6 +558,7 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
   if (activatie && !activatie.hasBeenActive) {
     geblokkeerdeZin = tekst
     geblokkeerdeBeurt = mijnBeurt
+    geblokkeerdeNaam = naam
     wachtOpEersteTik()
     return
   }
@@ -583,6 +614,7 @@ export async function speak(tekst: string, opVerzoek = false): Promise<void> {
       klaarMetSpreken()
       geblokkeerdeZin = tekst
       geblokkeerdeBeurt = mijnBeurt
+      geblokkeerdeNaam = naam
       wachtOpEersteTik()
     }, GEEN_GELUID_MS)
   }

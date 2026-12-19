@@ -245,6 +245,10 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
           // Wie de site net opent, hoort Pip pas als hij op hem tikt. Wie terugkomt van
           // een les, heeft al getikt en hoort hem wel vanzelf. Zie `vanzelf` hierboven.
           vanzelf={vanzelf || netGemaakt}
+          // "Hoi Maartje!" voor het welkom, één keer per bezoek: de eerste keer dat Pip hier
+          // het welkom zegt (op een tik, of vanzelf na een les), niet na elke les opnieuw
+          // (Kaj, december 2026).
+          naam={profiel.naam}
         />
 
         {/* Voortgang zonder letters: elke wereld één plaatje, in kleur als hij uit is.
