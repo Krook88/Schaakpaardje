@@ -37,3 +37,10 @@ Na de verwerking: `npm run check` groen (840 tests), doorloop 117/117.
 
 Niet aangepast: de omschrijving van /over/ ("niets over je kind online"). Er gaat geen naam
 heen en er wordt niets bewaard, alleen een beginletter wordt opgevraagd; dat laat ik aan Kaj.
+
+## Na de review (Kaj, 19 december 2026)
+
+De namenlijst komt nu uit de Nederlandse Voornamenbank van het Meertens Instituut (657 van
+de 1000 namen, op populariteit; zie de kop van `src/content/namen.ts`), aangevuld uit de
+vorige lijst. De lijst staat in inspreekvolgorde; Maartje, Tygo en Nova gaan voor (`EERST`).
+Alleen data en de volgorde in het script; geen nieuwe review nodig. Check groen (840).

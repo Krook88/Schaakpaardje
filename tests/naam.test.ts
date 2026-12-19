@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { NAMEN } from '@/content/namen'
+import { EERST, NAMEN } from '@/content/namen'
 import { naamLetter, naamSleutel } from '@/audio/naam'
 import { namenPerSleutel } from '../scripts/namen-render'
 
@@ -18,6 +18,9 @@ describe('de namenlijst', () => {
 
   it('kent de namen waar Kaj naar vroeg', () => {
     for (const naam of ['Maartje', 'Nova', 'Tygo']) expect(NAMEN).toContain(naam)
+    // En die gaan voor bij het inspreken.
+    expect([...EERST].sort()).toEqual(['Maartje', 'Nova', 'Tygo'])
+    for (const naam of EERST) expect(NAMEN).toContain(naam)
   })
 
   it('schrijft namen met een hoofdletter, zoals op een kaartje', () => {

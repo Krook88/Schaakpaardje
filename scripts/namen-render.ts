@@ -14,7 +14,7 @@
  */
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { NAMEN } from '../src/content/namen'
+import { EERST, NAMEN } from '../src/content/namen'
 import { naamBegroeting, naamLetter, naamSleutel, type NaamPakket } from '../src/audio/naam'
 import { STEMMEN, stemMap, type Stem } from '../src/audio/voice'
 
@@ -83,7 +83,9 @@ async function rendeer(tekst: string, apiKey: string): Promise<string> {
 }
 
 async function main() {
-  const namen = namenPerSleutel(NAMEN)
+  // Eerst de namen waar Kaj om vroeg, dan de lijst in zijn eigen volgorde (populairste eerst):
+  // met een krap budget komen zo de namen aan de beurt die de meeste kinderen hebben.
+  const namen = namenPerSleutel([...EERST, ...NAMEN.filter((n) => !EERST.includes(n))])
   const pakketten = new Map<string, NaamPakket>()
   for (const letter of LETTERS) {
     const oud = await haalPakket(letter)
