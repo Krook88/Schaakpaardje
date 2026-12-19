@@ -164,6 +164,7 @@ $verwijzers = [];
 $uren = array_fill(0, 24, 0);
 /** Pips stem: hoe hij klonk, hoe de uitleg afliep, wie het geluid aan- of uitzette. */
 $stemBron = [];
+$stemKeuze = [];
 $uitleg = [];
 $geluid = [];
 /** Per dag de cijfers voor het verloop. */
@@ -188,7 +189,7 @@ $vorig = ['bezoek' => 0, 'terug' => 0, 'bekend' => 0, 'nieuw' => 0, 'lesNieuw' =
 
 loopDagen($periode * 2, function (string $dag, ?array $r) use (
     &$totaal, &$lessen, &$duur, &$geoefend, &$partijen, &$spellen, &$lastig, &$binnenkomst, &$profielNa, &$schermen, &$verwijzers, &$uren,
-    &$dagen, $leeg, &$stemBron, &$uitleg, &$geluid, $start, &$vorig, &$knoppen
+    &$dagen, $leeg, &$stemBron, &$stemKeuze, &$uitleg, &$geluid, $start, &$vorig, &$knoppen
 ) {
     if ($dag < $start) {
         if ($r === null || $dag < SCHOON_VANAF) return;
@@ -307,6 +308,9 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
         case 'Stem':
             $k = $e['bron'] ?? '?';
             $stemBron[$k] = ($stemBron[$k] ?? 0) + 1;
+            // De ingestelde stem, niet wat er klonk: ontbreekt een zin bij Berend, dan klinkt Pip.
+            // Pas sinds 19 december 2026; oudere bezoeken hebben geen stemkeuze en tellen hier niet.
+            if (isset($e['stemkeuze'])) $stemKeuze[$e['stemkeuze']] = ($stemKeuze[$e['stemkeuze']] ?? 0) + 1;
             break;
         case 'Uitleg':
             $id = $e['les'] ?? '?';
@@ -1070,6 +1074,17 @@ if ($bronTotaal) {
         $n = $stemBron[$k] ?? 0;
         $h .= '<tr><td>' . e($label) . '</td><td class="n">' . $n . '</td><td class="n">' . pct($n, $bronTotaal) . '%</td><td>'
             . balk($n, $bronTotaal, $k === 'apparaat') . '</td></tr>';
+    }
+    $h .= '</table>';
+}
+$keuzeTotaal = array_sum($stemKeuze);
+if ($keuzeTotaal) {
+    $h .= '<h3 class="klein">Welke stem stond aan? (één keer per bezoek, sinds 19 december 2026)</h3>'
+        . '<table><tr><th>Stem</th><th class="n">Aantal</th><th class="n">%</th><th></th></tr>';
+    foreach (['vrouw' => 'vrouwenstem', 'man' => 'mannenstem (Berend)'] as $k => $label) {
+        $n = $stemKeuze[$k] ?? 0;
+        $h .= '<tr><td>' . e($label) . '</td><td class="n">' . $n . '</td><td class="n">' . pct($n, $keuzeTotaal) . '%</td><td>'
+            . balk($n, $keuzeTotaal) . '</td></tr>';
     }
     $h .= '</table>';
 }

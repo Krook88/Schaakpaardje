@@ -20,7 +20,7 @@ export const TELLING_UITLEG: Record<string, string> = {
   Terugblik: 'Of er na een partij op "Wat zag Pip?" getikt werd, en wat voor terugblik dat was.',
   Speelduur: 'Hoe lang er gespeeld werd, in grove klassen.',
   'Profiel gemaakt': 'Dat er een kind bij kwam, en hoeveel lessen er toen al af waren, in klassen. Niet de naam of leeftijd.',
-  Stem: 'Of Pip klonk met de ingesproken stem of met de stem van het apparaat.',
+  Stem: 'Of Pip klonk met de ingesproken stem of met de stem van het apparaat, en of de vrouwen- of de mannenstem gekozen is.',
   Geluid: 'Of het geluid aan- of uitgezet werd, en of het kind of de ouder dat deed.',
   Gedeeld: 'Of er een diploma of afgeronde wereld gedeeld, gekopieerd of als afbeelding bewaard werd.',
   'Held naar les': 'Of iemand vanaf het springende paard op de startpagina naar de eerste les ging.',
