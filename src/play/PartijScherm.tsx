@@ -2,7 +2,7 @@
 
 import { botBeeld, type BotStemming } from '@/ui/beelden'
 import { Maatje } from '@/ui/Maatje'
-import { GLYPH } from '@/board/pieces'
+import { Stuk } from '@/board/Stuk'
 import styles from './PartijScherm.module.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -571,10 +571,10 @@ export function PartijScherm({ botId }: { botId: string }) {
         {!samen && !uitslag && (geslagen.vanZwart.length > 0 || geslagen.vanWit.length > 0) && (
           <div className={`row ${styles.geslagen}`}>
             <span>
-              {geslagen.vanZwart.length > 0 && <>Jij pakte <span className={styles.geslagenZwart} aria-hidden="true">{geslagen.vanZwart.map((t) => GLYPH[t]).join('')}</span><span className="visually-hidden">{geslagen.vanZwart.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
+              {geslagen.vanZwart.length > 0 && <>Jij pakte <span className={styles.geslagenZwart} aria-hidden="true">{geslagen.vanZwart.map((t, i) => <Stuk key={i} stuk={t} kleur="b" maat="1em" />)}</span><span className="visually-hidden">{geslagen.vanZwart.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
             </span>
             <span>
-              {geslagen.vanWit.length > 0 && <>Kwijt <span className={styles.geslagenWit} aria-hidden="true">{geslagen.vanWit.map((t) => GLYPH[t]).join('')}</span><span className="visually-hidden">{geslagen.vanWit.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
+              {geslagen.vanWit.length > 0 && <>Kwijt <span className={styles.geslagenWit} aria-hidden="true">{geslagen.vanWit.map((t, i) => <Stuk key={i} stuk={t} kleur="w" maat="1em" />)}</span><span className="visually-hidden">{geslagen.vanWit.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
             </span>
           </div>
         )}

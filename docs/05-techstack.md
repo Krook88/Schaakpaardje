@@ -86,8 +86,8 @@ Vier bewuste afwijkingen van het plan, gemaakt tijdens het bouwen:
    `src/play`). Een monorepo verdient zichzelf terug zodra er een tweede app is
    (de contenttool); nu kostte hij alleen maar tijd.
 2. **Eigen bordcomponent in plaats van react-chessboard.** Het bord moet tik-tik-invoer
-   doen, velden laten gloeien, stippen en ringen tonen, en straks dierenstukken laten
-   zien. Dat is precies de laag die je bij een kant-en-klaar bord weer moet omzeilen.
+   doen, velden laten gloeien, stippen en ringen tonen, en de eigen getekende stukken
+   laten zien. Dat is precies de laag die je bij een kant-en-klaar bord weer moet omzeilen.
    Het eigen bord is ongeveer 130 regels en heeft geen afhankelijkheden.
 3. **Twee zetmotoren, met opzet.** `engine/board.ts` rekent meetkundig uit waar een los
    stuk heen kan (voor de lessen: één paard op een leeg bord is volgens de officiële

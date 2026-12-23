@@ -1,5 +1,6 @@
 'use client'
 
+import { MetStukken } from '@/board/Stuk'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Icoon, WereldWapen, kaartBeeld, pipLos, type IcoonNaam } from '@/ui/beelden'
 import Link from 'next/link'
@@ -814,7 +815,7 @@ export function LessonPlayer({
                 ) : (
                   optie.emoji && (
                     <span className={styles.quizBeeld} aria-hidden="true">
-                      {optie.emoji}
+                      <MetStukken tekst={optie.emoji} />
                     </span>
                   )
                 )}

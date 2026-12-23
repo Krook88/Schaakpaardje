@@ -228,6 +228,7 @@ async function altijdEenUitweg() {
   const schermen = ['/', '/kaart/', '/lessen/', '/over/', '/schaakregels/', '/schaakregels/paard/', '/schaakclub/', '/stal/', '/spelen/', '/opfrissen/', '/ouders/', '/les/weide-1/']
   const zonder = []
   const zonderKop = []
+  const metTeken = []
   for (const pad of schermen) {
     await page.goto(URL + pad, { waitUntil: 'networkidle' })
     await page.waitForTimeout(500)
@@ -236,9 +237,13 @@ async function altijdEenUitweg() {
     // Precies één hoofdkop: de bovenbalk had een h2, zodat een schermlezer op de kaart,
     // de stal of een les geen h1 vond. Hier ook geteld, want het scheelt een rondje laden.
     const h1 = await page.locator('h1').count()
+    // Een schaakteken als letter wordt op een iPhone een emoji; het hoort een tekening te
+    // zijn (board/Stuk.tsx, MetStukken).
+    if (/[♔-♟]/u.test(await page.locator('body').innerText())) metTeken.push(pad)
     if (h1 !== 1) zonderKop.push(`${pad} (${h1})`)
   }
   meld('elk scherm heeft een uitweg', zonder.length === 0, zonder.join(', '))
+  meld('nergens een schaakteken als letter: de stukken zijn getekend', metTeken.length === 0, metTeken.join(', '))
   meld('elk scherm heeft precies één hoofdkop', zonderKop.length === 0, zonderKop.join(', '))
 }
 
@@ -270,7 +275,7 @@ async function uitlegbordSpeelt() {
   const torens = await bord.evaluate((el) => {
     const b = el.querySelector('[role="img"]').getBoundingClientRect()
     return [...el.querySelectorAll('[role="img"] > span[aria-hidden]')]
-      .filter((s) => s.textContent.startsWith('♜') && getComputedStyle(s).opacity !== '0')
+      .filter((s) => s.querySelector('[data-stuk$="r"]') && getComputedStyle(s).opacity !== '0')
       .map((s) => {
         const r = s.getBoundingClientRect()
         return `${'abcdefgh'[Math.round((r.left - b.left) / r.width)]}${8 - Math.round((r.top - b.top) / r.height)}`
@@ -538,7 +543,7 @@ async function opAfstandSpelen() {
   await ander.waitForTimeout(600)
   const beurt = await ander.locator('p.muted[aria-live=polite]').innerText().catch(() => '')
   const omgedraaid = (await ander.locator('[data-square]').first().getAttribute('data-square')) === 'h1'
-  const e4 = (await ander.locator('[data-square="e4"]').innerText()).trim() !== ''
+  const e4 = (await ander.locator('[data-square="e4"] [data-stuk]').count()) > 0
   await ander.goto(`${URL}/spelen/afstand/#rommel`, { waitUntil: 'networkidle' })
   await ander.waitForTimeout(400)
   const uitweg = await ander.getByRole('link', { name: /nieuwe partij/ }).count()
@@ -601,11 +606,11 @@ async function promotieMetKeuze() {
   if (kiezer) await page.getByRole('button', { name: 'Paard', exact: true }).click()
   await page.waitForTimeout(500)
   if (groot) await page.setViewportSize(groot)
-  const opA8 = (await page.locator('[data-square="a8"]').innerText()).trim()
+  const opA8 = await page.locator('[data-square="a8"] [data-stuk]').getAttribute('data-stuk', { timeout: 2000 }).catch(() => null)
   await zetModus(was)
   meld(
     naam,
-    kiezer > 0 && inBeeld && opA8.startsWith('♞'),
+    kiezer > 0 && inBeeld && opA8 === 'wn',
     !kiezer ? 'er kwam geen keuze' : !inBeeld ? 'de keuze stond niet in beeld' : `op a8 staat "${opA8}"`,
   )
 }
@@ -697,7 +702,7 @@ async function liveMetEenVriendje() {
     }
     return false
   }
-  const stuk = async (p, veld) => (await p.locator(`[data-square="${veld}"]`).innerText()).trim() !== ''
+  const stuk = async (p, veld) => (await p.locator(`[data-square="${veld}"] [data-stuk]`).count()) > 0
   const magZetten = async (p, veld) => !(await p.locator(`[data-square="${veld}"]`).isDisabled())
   const zet = async (p, van, naar) => {
     await p.locator(`[data-square="${van}"]`).click()

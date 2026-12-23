@@ -133,12 +133,12 @@ self.addEventListener('fetch', (event) => {
 })
 
 /**
- * Eén bestand in de nieuwe cache. Gehashte bestanden (_next/static, fonts) veranderen
+ * Eén bestand in de nieuwe cache. Gehashte bestanden (_next/static) veranderen
  * nooit: staan ze nog in een vorige cache, dan nemen we ze daarvandaan mee in plaats van
  * bij elke uitrol 1,3 MB opnieuw te downloaden op schoolwifi.
  */
 async function voorraad(cache, pad) {
-  if (pad.includes('/_next/static/') || pad.includes('/fonts/')) {
+  if (pad.includes('/_next/static/')) {
     const oud = await caches.match(pad)
     if (oud) return cache.put(pad, oud)
   }

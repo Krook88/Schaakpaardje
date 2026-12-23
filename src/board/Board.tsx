@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './Board.module.css'
-import { GLYPH } from './pieces'
+import { Stuk } from './Stuk'
 import { pipLos } from '@/ui/beelden'
 import {
   FILES,
@@ -245,10 +245,10 @@ export function Board({
                   )}
                   {piece && !isPip && (
                     <span
-                      className={`${styles.piece} ${piece.color === 'w' ? styles.white : styles.black}`}
+                      className={`${styles.piece} ${styles.stuk} ${isTarget ? styles.inRing : ''}`}
                       aria-hidden="true"
                     >
-                      {GLYPH[piece.type]}
+                      <Stuk stuk={piece.type} kleur={piece.color} />
                     </span>
                   )}
                   {isTarget && !piece && <span className={styles.dot} aria-hidden="true" />}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import type { PieceType } from '@/engine/board'
-import { GLYPH } from '@/board/pieces'
+import { Stuk } from '@/board/Stuk'
 
 const KEUZES: { stuk: PieceType; naam: string }[] = [
   { stuk: 'q', naam: 'Dame' },
@@ -29,7 +29,6 @@ export function PromotieKiezer({
   onKies: (stuk: PieceType) => void
   onAnnuleer: () => void
 }) {
-  const wit = kleur === 'w'
   const eerste = useRef<HTMLButtonElement>(null)
   const annuleer = useRef(onAnnuleer)
   annuleer.current = onAnnuleer
@@ -84,16 +83,9 @@ export function PromotieKiezer({
                   height: 48,
                   borderRadius: 8,
                   background: 'var(--light-sq)',
-                  fontFamily: "'Schaakstukken', sans-serif",
-                  fontVariantEmoji: 'text',
-                  fontSize: 38,
-                  lineHeight: 1,
-                  color: wit ? '#fcf8ef' : '#2b2823',
-                  WebkitTextStroke: wit ? '1.5px #33302a' : '1.2px #efe7d6',
-                  paintOrder: 'stroke fill',
-                } as React.CSSProperties}
+                }}
               >
-                {GLYPH[stuk]}
+                <Stuk stuk={stuk} kleur={kleur} maat={44} />
               </span>
               <small style={{ fontWeight: 600 }}>{naam}</small>
             </button>

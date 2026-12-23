@@ -204,7 +204,7 @@ export const wereld14: World = {
           opties: [
             { label: 'een dame', emoji: '👑', goed: true },
             { label: 'een paard', emoji: '🐴' },
-            { label: 'niets, hij blijft pion', emoji: '♟️' },
+            { label: 'niets, hij blijft pion', emoji: '♙' },
           ],
           foutTip: 'De dame is het sterkste stuk. Kies er bijna altijd eentje.',
         },

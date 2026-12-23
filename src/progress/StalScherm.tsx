@@ -1,5 +1,6 @@
 'use client'
 
+import { MetStukken } from '@/board/Stuk'
 import { useState } from 'react'
 import { Kop } from '@/ui/Kop'
 import { Pip } from '@/ui/Pip'
@@ -89,7 +90,7 @@ export function StalScherm() {
                   aria-label={vak.bezit ? `${vak.naam}, verzameld` : `${vak.naam}, nog niet. ${vak.hoe}`}
                 >
                   <span className={styles.teken} aria-hidden="true">
-                    {vak.teken}
+                    <MetStukken tekst={vak.teken} />
                   </span>
                   <span className={styles.naam}>{vak.naam}</span>
                 </button>

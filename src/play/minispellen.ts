@@ -359,7 +359,7 @@ export const MINISPELLEN: Minispel[] = [
   {
     id: 'pionnenspel',
     naam: 'Pionnenspel',
-    emoji: '♟️',
+    emoji: '♙',
     // Niet "wie het eerst de overkant haalt, wint": hier is geen tegenstander. Dat is
     // het echte pionnenspel, tegen Mila (75e review).
     uitleg: 'Breng je pion naar de overkant.',
@@ -746,7 +746,7 @@ export const MINISPELLEN: Minispel[] = [
   {
     id: 'laatste-pion',
     naam: 'Laatste pion',
-    emoji: '♟️',
+    emoji: '♙',
     uitleg: 'Breng je pion naar de overkant.',
     maakOpgave(niveau, random = Math.random) {
       for (let poging = 0; poging < 200; poging++) {

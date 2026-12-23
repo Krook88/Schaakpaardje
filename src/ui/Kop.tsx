@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { MetStukken } from '@/board/Stuk'
 import { Icoon } from '@/ui/beelden'
 import { useRouter } from 'next/navigation'
 import { stopSpeaking } from '@/audio/voice'
@@ -29,7 +30,7 @@ export function Kop({ titel, terug = '/', kop: Titel = 'h1' }: { titel: string; 
         <span aria-hidden="true">←</span>
         <span className={styles.woord}>Terug</span>
       </button>
-      <Titel className={styles.titel}>{titel}</Titel>
+      <Titel className={styles.titel}><MetStukken tekst={titel} /></Titel>
       <GeluidKnop className={styles.knop} />
       <Link href="/ouders/" className={`btn btn--ghost ${styles.knop}`} aria-label="Voor ouders">
         <Icoon naam="instellingen" maat={30} />
