@@ -173,6 +173,18 @@ export const WELKOM_TERUG = [
 export const EERSTE_KEER =
   'Welkom in mijn stal! Druk op de grote knop, dan gaan we samen beginnen.'
 
+/**
+ * Welke knop een kind moet indrukken, op het moment dat het hem voor het eerst nodig heeft
+ * (src/lesson/wegwijzer.ts). Het plaatje noemen, nooit de kleur: die verschilt per thema.
+ */
+export const KNOP_VERDER = 'Druk op het driehoekje, dan gaan we verder.'
+export const KNOP_PROBEREN = 'Druk op de knop met de handjes.'
+export const KNOP_LUISTER = 'Nog eens horen? Druk op de luidspreker.'
+export const KNOP_TIPJE = 'Weet je het niet? Druk op het lampje, dan help ik je.'
+export const KNOP_VOLGENDE_LES = 'Druk op de grote knop voor de volgende les.'
+export const ZO_ZET_JE = 'Tik eerst op het stuk. Tik daarna op een stip.'
+export const ZO_ZET_JE_PARTIJ = 'Jij mag beginnen. Tik op een stuk, en daarna op een stip.'
+
 /** Bij een partijtje samen op één tablet, als er geen tegenstander gekozen is. */
 export const SAMEN_SPELEN = 'Samen spelen! Wit begint.'
 /** Na elke zet bij samen spelen: anders bleef "Wit begint" of "Pas op, schaak!" staan. */

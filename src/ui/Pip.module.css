@@ -38,6 +38,24 @@
   font-size: 24px; line-height: 1; cursor: pointer;
   display: grid; place-items: center;
 }
+/* De ring om de zichtbare cirkel (52), binnen het raakvlak: anders liep hij over de tekst. */
+.luister.wijs { animation: none !important; box-shadow: none !important; }
+.luister.wijs::after {
+  content: ''; position: absolute; inset: 6px; border-radius: 50%; animation: wijsRing 1.6s ease-in-out infinite;
+}
+@keyframes wijsRing {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 75%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luister.wijs::after { animation: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
+}
+/* Zolang Pip de knoppen uitlegt wisselt de zin binnen één scherm. Plek voor drie regels, zodat
+   bord en knop niet verspringen net als een kind wil tikken. */
+@media (max-width: 480px) { .ruim .ballon { min-height: 90px; } }
+/* In de kijkfase zijn het vanaf 375 px maar twee regels, en duwde de extra ruimte het bord
+   uit beeld. */
+@media (max-width: 360px) { .ruimSmal .ballon { min-height: 90px; } }
 .luister:active { transform: translateY(-50%) scale(0.94); }
 /* Om de zichtbare cirkel (52), niet om het raakvlak (64): anders sneed de ring door de
    ballonrand. */
