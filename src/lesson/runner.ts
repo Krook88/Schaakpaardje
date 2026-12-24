@@ -402,6 +402,16 @@ function tikRegelZet(
   }
 }
 
+/** Moest het kind in deze opgave meer dan één ding vinden of slaan? */
+export function hadMeerdere(stand: OpgaveStand): boolean {
+  if (stand.gevonden.length > 1) return true
+  // De stukken van het begin tellen, niet de zetten: één pion kan ook met een omweg.
+  const o = stand.opgave
+  if (o.kind !== 'captureAll') return false
+  const begin = parseBoard(o.fen)
+  return vijandenOver(begin, begin[o.from].color) > 1
+}
+
 type Eis = Extract<Exercise, { kind: 'regelZet' }>['eis']
 
 /**

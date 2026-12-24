@@ -184,6 +184,8 @@ export type Lesson = {
   vertelPip?: boolean
   /** Velden die tijdens het hele vertellen oplichten, ongeacht welke zin er klinkt. */
   vertelWijs?: Square[]
+  /** Een ster op het bord tijdens het vertellen, voor als Pip hem al noemt. */
+  vertelDoel?: Square
   meedoen: Exercise[]
   zelf: Exercise[]
   toets: Exercise[]

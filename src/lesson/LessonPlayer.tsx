@@ -16,13 +16,14 @@ import { gebruikTip } from '@/ui/gebruikTip'
 import { sfx } from '@/audio/sfx'
 import { kies, praatNu, speak, stopSpeaking, wachtTotUitgesproken } from '@/audio/voice'
 import {
-  EERSTE_GOED, HINT_GEGEVEN, OPNIEUW_PROBEREN, pipZinnen } from '@/content/voice'
+  EERSTE_GOED, HINT_GEGEVEN, OPNIEUW_PROBEREN, bijnaZinnen, klaarZinnen, pipZinnen } from '@/content/voice'
 import { WERELDEN, volgendeLes, wereldMet, type Lesson, type World } from '@/content'
 import { vertelTekst, vertelWijzers } from '@/content/types'
 import { type Square } from '@/engine/board'
 import {
   antwoordQuiz,
   doelVelden,
+  hadMeerdere,
   hint as geefHint,
   mogelijkeVelden,
   startOpgave,
@@ -365,23 +366,28 @@ export function LessonPlayer({
   /* ---------- reageren op een tik ---------- */
 
   const reageer = useCallback(
-    (goed: boolean, klaar: boolean, tip?: string) => {
+    (goed: boolean, klaar: boolean, tip?: string, meerdere = false) => {
       if (goed) {
         if (instellingen.effecten) sfx.goed()
         // 'juicht' in plaats van 'blij': dat is ook de stemming waarin Pip staat als
         // er niets gebeurt, dus een goed antwoord veranderde visueel helemaal niets.
         setStemming('juicht')
+        if (!klaar) {
+          // Er is nog meer te vinden: na de lof de opdracht terug.
+          zegTip(kies(zinnen.PRIJS, 'prijs'), stand && 'vraag' in stand.opgave ? stand.opgave.vraag : '')
+          return
+        }
         tipAfbreken()
-        setZin(klaar && fase === 'meedoen' && opgaveIndex === 0 ? EERSTE_GOED : kies(klaar ? zinnen.PRIJS_LAATSTE : zinnen.PRIJS, 'prijs'))
+        setZin(fase === 'meedoen' && opgaveIndex === 0 ? EERSTE_GOED : kies(klaarZinnen(modus === 'schaker', meerdere), 'prijs'))
         // Het eerste succes van de les krijgt zijn feest (grote juichende Pip): 2,2 s.
-        if (klaar) naHetPraten(volgendeOpgave, fase === 'meedoen' && opgaveIndex === 0 ? 2200 : 1300)
+        naHetPraten(volgendeOpgave, fase === 'meedoen' && opgaveIndex === 0 ? 2200 : 1300)
       } else {
         if (instellingen.effecten) sfx.fout()
         setStemming('moedigt')
         // De opdracht komt na de tip terug: zonder dat was hij voorgoed weg, en Pips
         // ballon is de enige plek waar staat wat de bedoeling was.
         zegTip(
-          tip ?? kies(zinnen.BIJNA, 'bijna'),
+          tip ?? kies(bijnaZinnen(modus === 'schaker', stand?.opgave.kind ?? ''), 'bijna'),
           stand && 'vraag' in stand.opgave ? stand.opgave.vraag : '',
         )
       }
@@ -404,7 +410,7 @@ export function LessonPlayer({
           reageer(true, false)
           break
         case 'klaar':
-          reageer(true, true)
+          reageer(true, true, undefined, hadMeerdere(r.stand))
           break
         case 'fout': {
           // Even op null zetten, anders ziet het bord dezelfde waarde en schudt het niet
@@ -418,7 +424,7 @@ export function LessonPlayer({
         }
         case 'sla':
           if (instellingen.effecten) sfx.slaan()
-          setZin(kies(zinnen.PRIJS, 'prijs'))
+          zegTip(kies(zinnen.PRIJS, 'prijs'), 'vraag' in r.stand.opgave ? r.stand.opgave.vraag : '')
           break
         case 'zet':
           if (instellingen.effecten) sfx.zet()
@@ -465,7 +471,11 @@ export function LessonPlayer({
     setStemming('denkt')
     // HINT_GEGEVEN en niet dezelfde zin nog eens overgetypt: een letterlijke zin hier
     // ontsnapt aan `npm run audio:dekking` en wordt dus stilletjes niet ingesproken.
-    setZin(r.velden.length ? HINT_GEGEVEN : kies(zinnen.AANMOEDIGING, 'moed'))
+    // Daarna de opdracht weer terug, net als na een fout.
+    zegTip(
+      r.velden.length ? HINT_GEGEVEN : kies(zinnen.AANMOEDIGING, 'moed'),
+      'vraag' in stand.opgave ? stand.opgave.vraag : '',
+    )
     if (fase === 'toets') setToetsHints((n) => n + 1)
     lastig.hint(les.id, opgaveNu)
   }, [stand, fase, zinnen, lastig, les.id, opgaveNu])
@@ -537,7 +547,7 @@ export function LessonPlayer({
                 golf={vertelIndex === 0}
                 pipAlsPaard={Boolean(les.vertelPip)}
                 position={les.vertelFen}
-                marks={{ glow: les.vertelWijs, spoor }}
+                marks={{ glow: les.vertelWijs, spoor, goals: les.vertelDoel ? [les.vertelDoel] : undefined }}
                 showCoordinates={instellingen.coordinaten || Boolean(les.toonCoordinaten)}
                 label={`Uitleg bij ${les.titel}`}
               />

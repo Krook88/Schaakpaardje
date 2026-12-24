@@ -156,6 +156,7 @@ export const wereld0: World = {
             ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8'],
             ['h1', 'g2', 'f3', 'e4', 'd5', 'c6', 'b7', 'a8'],
           ],
+          wijs: ['a1'],
           vraag: 'En dit is een diagonaal: schuin van hoek tot hoek. Tik hem aan.',
           foutTip: 'Schuin! Steeds eentje opzij en eentje omhoog.',
         },

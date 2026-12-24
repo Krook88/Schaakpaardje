@@ -50,7 +50,7 @@ const SCHERMEN: { bron: string; titel: string; uitleg: string; alt: string }[] =
   {
     bron: `${BASIS}/schermen/partij.png`,
     titel: 'Echte partijtjes',
-    alt: 'Schermafbeelding van een partij tegen Mila de Muis: een bord met alleen pionnen en koningen. Pip zegt: Kijk goed wat je tegenstander doet.',
+    alt: 'Schermafbeelding van een partij tegen Mila de Muis: een bord met alleen pionnen en koningen. Pip zegt: Je speelt tegen Mila de Muis.',
     uitleg: 'Tegen zeven maatjes, van eentje die maar wat doet tot eentje die goed nadenkt.',
   },
 ]

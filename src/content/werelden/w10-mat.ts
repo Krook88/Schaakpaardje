@@ -32,7 +32,7 @@ export const wereld10: World = {
       vertel: [
         'Je weet nu wat schaak is, en dat er drie manieren zijn om eruit te komen.',
         'Maar wat als geen van die drie werkt? Niet weglopen, niet slaan, niets ertussen?',
-        'Dan is het schaakmat. De partij is afgelopen en jij hebt gewonnen.',
+        'Dan is het schaakmat. Wie mat staat, heeft verloren.',
       ],
       vertelFen: 'R6k/5ppp/8/8/8/8/8/6K1',
       vertelWijs: ['h8'],
@@ -42,7 +42,7 @@ export const wereld10: World = {
           fen: 'R6k/5ppp/8/8/8/8/8/6K1',
           correct: ['h8'],
           bedoeling: { soort: 'schaak' },
-          vraag: 'Deze koning staat mat. Tik hem aan.',
+          vraag: 'Welke koning staat mat? Tik hem aan.',
           foutTip: 'De zwarte koning kan nergens heen: zijn eigen pionnen staan in de weg.',
         },
       ],
@@ -80,7 +80,7 @@ export const wereld10: World = {
           correct: ['g8'],
           bedoeling: { soort: 'buurvelden', van: 'h8', filter: 'leeg' },
           vraag: 'Er is nog één leeg veld naast hem. Tik het aan.',
-          foutTip: 'Daar mag hij niet heen: de witte toren bewaakt die hele bovenste rij.',
+          foutTip: 'Kijk vlak naast de zwarte koning, op de bovenste rij.',
         },
       ],
       toets: [

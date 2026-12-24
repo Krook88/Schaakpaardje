@@ -19,10 +19,11 @@ export const OPSTELLING: Record<string, Opstelling> = {
   kiki: {
     fen: '4k3/3ppp2/8/8/8/8/3PPP2/4K3 w - - 0 1',
     winBijPromotie: true,
-    uitleg: 'Drie pionnen en een koning. Kort en overzichtelijk.',
+    uitleg: 'Drie pionnen en een koning. Wie het eerst de overkant haalt, wint.',
   },
   rens: {
-    fen: 'r3k3/3ppp2/8/8/8/8/3PPP2/R3K3 w - - 0 1',
+    // Met een pion voor elke toren: op een open a-lijn was Txa8 meteen mat (86e review).
+    fen: 'r3k3/p2ppp2/8/8/8/8/P2PPP2/R3K3 w - - 0 1',
     uitleg: 'Nu ook een toren erbij. Let op je stukken!',
   },
   bas: { uitleg: 'Een gewone partij met alle stukken. Bas kijkt een zetje vooruit.' },

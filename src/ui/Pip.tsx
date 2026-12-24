@@ -102,8 +102,10 @@ export function Pip({
   }, [zegt, stemming])
 
   useEffect(() => {
-    if (!zegt || !vanzelf) return
-    void speak(zegt, false, naam)
+    if (!zegt) return
+    if (vanzelf) void speak(zegt, false, naam)
+    // Ook opruimen bij een stille zin: na een tik op de luidspreker bleef de ondertitel
+    // anders staan, en toonde de ballon beurten lang een oude zin (86e review).
     return () => stopSpeaking()
   }, [zegt, vanzelf, naam])
 

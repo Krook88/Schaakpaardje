@@ -22,6 +22,7 @@ import {
   PROMOTIE_ANDERS,
   PROMOTIE_GEKOZEN,
   PROMOTIE_KIES,
+  ZET_TERUGGENOMEN,
   SCHAAK_TEGEN_JOU,
   SCHAAK_VAN_JOU,
 } from '@/content/voice'
@@ -278,6 +279,9 @@ export function AfstandScherm() {
     setLaatsteZet(null)
     setSlot(false)
     setLink(null)
+    // Anders bleef "Vraag papa of mama om je zet te versturen" staan.
+    setZin(ZET_TERUGGENOMEN)
+    setStemming('moedigt')
   }
 
   const verstuur = async () => {

@@ -25,12 +25,19 @@ export const PRIJS_LAATSTE = [
   'Dat was de laatste. Netjes!',
 ] as const
 
+/**
+ * Past bij elke misser, ook bij een quiz of een zet die wel mag maar niet de beste is.
+ * Iets over een veld of over hoe het stuk loopt staat apart: "Hm, die kan niet" bij een
+ * zet die gewoon mag, leert een kind iets verkeerds. Kiezen gaat via `bijnaZinnen`.
+ */
 export const BIJNA = [
   'Bijna. Kijk nog eens goed.',
-  'Nog niet. Probeer eens een ander veld.',
-  'Hm, die kan niet. Kijk waar het stuk heen mag.',
   'Nee joh, niet erg. Nog een keer.',
 ] as const
+/** Alleen als er een veld of stuk aangewezen moet worden. */
+export const BIJNA_VELD = ['Nog niet. Probeer eens een ander veld.'] as const
+/** Alleen als het stuk daar echt niet heen kan. */
+export const BIJNA_LOOP = ['Hm, die kan niet. Kijk waar het stuk heen mag.'] as const
 
 export const AANMOEDIGING = [
   'Je kunt dit.',
@@ -51,7 +58,9 @@ export const WERELD_AF = [
 
 export const PARTIJ_START = [
   'Veel plezier. Denk eerst even na, dan pas zetten.',
-  'Daar gaan we. Kijk goed wat je tegenstander doet.',
+  // Het kind heeft altijd wit. Hier stond "Kijk goed wat je tegenstander doet", en dan
+  // wacht een kind op een zet die niet komt (Kaj, december 2026).
+  'Daar gaan we. Jij mag beginnen!',
 ] as const
 
 export const PARTIJ_GEWONNEN = [
@@ -61,7 +70,8 @@ export const PARTIJ_GEWONNEN = [
 
 /** Het pionnenspel is afgelopen zodra iemand de overkant haalt. */
 export const PIONNENSPEL_GEWONNEN = 'Je pion is dame geworden. Gewonnen!'
-export const PIONNENSPEL_VERLOREN = 'Zijn pion is dame geworden. Deze keer wint hij.'
+// "De ander", geen "hij": Mila en Kiki, de twee van het pionnenspel, zijn meisjes.
+export const PIONNENSPEL_VERLOREN = 'De ander was het eerst aan de overkant. Volgende keer jij!'
 
 export const PARTIJ_VERLOREN = [
   'Deze ging naar de ander. Volgende keer pak jij hem.',
@@ -105,6 +115,9 @@ export const SCHAAK_VAN_JOU = [
  *  ("Mooi, schaak!" terwijl de bot net de dame sloeg, wow-meting traject 2). */
 // Zonder "hij": Mila, Kiki en Fien zijn meisjes (57e review).
 export const BOT_HEEFT_GEZET = 'Jouw beurt!'
+/** Zodra het kind gezet heeft. Anders bleef "Jouw beurt!" of een waarschuwing staan
+ *  terwijl de tegenstander nadenkt. Alleen in de ballon, Pip zegt het niet hardop. */
+export const BOT_DENKT_NA = 'Nu is de ander aan de beurt.'
 /** Na een botzet die een stuk van het kind sloeg: niet lachen, wel bemoedigen. */
 export const BOT_SLOEG = 'Er is een stuk van je weg. Jouw beurt!'
 
@@ -162,6 +175,9 @@ export const EERSTE_KEER =
 
 /** Bij een partijtje samen op één tablet, als er geen tegenstander gekozen is. */
 export const SAMEN_SPELEN = 'Samen spelen! Wit begint.'
+/** Na elke zet bij samen spelen: anders bleef "Wit begint" of "Pas op, schaak!" staan. */
+export const SAMEN_WIT_BEURT = 'Nu is wit aan de beurt.'
+export const SAMEN_ZWART_BEURT = 'Nu is zwart aan de beurt.'
 /** Uitslag bij samen spelen. Geen namen: die verschillen per kind en kunnen niet ingesproken worden. */
 export const SAMEN_WIT_WINT = 'Wit heeft gewonnen! Knap gespeeld, allebei.'
 export const SAMEN_ZWART_WINT = 'Zwart heeft gewonnen! Knap gespeeld, allebei.'
@@ -201,6 +217,7 @@ export const LIVE_VRIENDJE_ER = 'Je vriendje is er! Jij speelt wit. Doe je eerst
 export const LIVE_JIJ_ZWART = 'Je speelt tegen je vriendje. Jij speelt zwart. Wit begint, dus kijk even mee.'
 export const LIVE_DENKT_NA = 'Goed zo! Nu denkt je vriendje na.'
 export const LIVE_WEG = 'Je vriendje is even weg. Misschien komt het zo terug.'
+export const LIVE_VRIENDJE_TERUG = 'Je vriendje is er weer en denkt na.'
 export const LIVE_VOL = 'Hier spelen al twee kinderen. Je mag meekijken, of zelf een nieuwe partij beginnen.'
 export const LIVE_KAPOT = 'Deze speellink werkt niet meer. Maak samen een nieuwe.'
 export const LIVE_GEEN_VERBINDING = 'Ik kan je vriendje nu niet bereiken. Ik blijf het proberen.'
@@ -275,9 +292,10 @@ export const PRIJS_LAATSTE_OUDER = [
 
 export const BIJNA_OUDER = [
   'Nog niet. Kijk nog eens.',
-  'Die kan niet. Kijk waar het stuk heen mag.',
-  'Net niet. Probeer een ander veld.',
+  'Net niet. Nog een keer.',
 ] as const
+export const BIJNA_VELD_OUDER = ['Net niet. Probeer een ander veld.'] as const
+export const BIJNA_LOOP_OUDER = ['Die kan niet. Kijk waar het stuk heen mag.'] as const
 
 export const AANMOEDIGING_OUDER = ['Rustig kijken.', 'Neem de tijd.', 'Je komt er wel.'] as const
 
@@ -313,7 +331,6 @@ export function pipZinnen(ouder: boolean) {
   return {
     PRIJS: ouder ? PRIJS_OUDER : PRIJS,
     PRIJS_LAATSTE: ouder ? PRIJS_LAATSTE_OUDER : PRIJS_LAATSTE,
-    BIJNA: ouder ? BIJNA_OUDER : BIJNA,
     AANMOEDIGING: ouder ? AANMOEDIGING_OUDER : AANMOEDIGING,
     STER1: ouder ? STER1_OUDER : STER1,
     STER2: ouder ? STER2_OUDER : STER2,
@@ -322,6 +339,23 @@ export function pipZinnen(ouder: boolean) {
     WELKOM_TERUG: ouder ? WELKOM_TERUG_OUDER : WELKOM_TERUG,
     PARTIJ_VERLOREN: ouder ? PARTIJ_VERLOREN_OUDER : PARTIJ_VERLOREN,
   } satisfies Record<string, readonly string[]>
+}
+
+/** De aanmoediging na een misser, passend bij wat er gevraagd werd. */
+export function bijnaZinnen(ouder: boolean, soort: string): readonly string[] {
+  const algemeen = ouder ? BIJNA_OUDER : BIJNA
+  if (soort === 'tapSquares') return [...algemeen, ...(ouder ? BIJNA_VELD_OUDER : BIJNA_VELD)]
+  if (soort === 'tapMoves' || soort === 'reach') return [...algemeen, ...(ouder ? BIJNA_LOOP_OUDER : BIJNA_LOOP)]
+  return algemeen
+}
+
+/**
+ * De lof als een opgave af is. "Je hebt ze allemaal" en "Dat was de laatste" alleen als er
+ * echt meer te vinden waren: na één goed antwoord dacht een kind dat de les klaar was.
+ */
+export function klaarZinnen(ouder: boolean, meerdere: boolean): readonly string[] {
+  const z = pipZinnen(ouder)
+  return meerdere ? z.PRIJS_LAATSTE : z.PRIJS
 }
 
 /** Als een minispel na zes rondjes uit is. Zonder deze zin had het spel geen einde. */

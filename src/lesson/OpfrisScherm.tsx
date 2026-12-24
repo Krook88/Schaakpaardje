@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { Board, type BoardMarks } from '@/board/Board'
 import { Confetti } from '@/ui/Confetti'
 import { Kop } from '@/ui/Kop'
-import { pipZinnen } from '@/content/voice'
+import { bijnaZinnen, klaarZinnen, pipZinnen } from '@/content/voice'
 import { Teller } from '@/ui/Teller'
 import { gebruikTip } from '@/ui/gebruikTip'
 import { Pip, type PipStemming } from '@/ui/Pip'
@@ -18,12 +18,14 @@ import {
   OPFRISSER_KLAAR,
   OPFRISSER_LEEG,
   OPFRISSER_START,
+  OPNIEUW_PROBEREN,
   WEET_JE_HET_NOG,
 } from '@/content/voice'
 import { type Square } from '@/engine/board'
 import {
   antwoordQuiz,
   doelVelden,
+  hadMeerdere,
   hint as geefHint,
   mogelijkeVelden,
   startOpgave,
@@ -47,7 +49,8 @@ export function OpfrisScherm() {
   const geladen = useToestandGeladen()
   const voortgang = useVoortgang()
   const instellingen = useInstellingen()
-  const zinnen = pipZinnen(useModus() === 'schaker')
+  const modus = useModus()
+  const zinnen = pipZinnen(modus === 'schaker')
   const bewaarOpfrissing = useProfielStore((s) => s.bewaarOpfrissing)
   const bewaarOefendag = useProfielStore((s) => s.bewaarOefendag)
 
@@ -77,20 +80,28 @@ export function OpfrisScherm() {
 
   useEffect(() => {
     if (!huidig) return
+    // Een tip van de vorige opgave mag de nieuwe vraag niet meer overschrijven.
+    tipAfbreken()
     setStand(startOpgave(huidig.opgave))
     setZin('vraag' in huidig.opgave ? huidig.opgave.vraag : WEET_JE_HET_NOG)
     setStemming('denkt')
     setHintVelden([])
     setQuizFout(null)
     setQuizGoed(null)
-  }, [huidig])
+  }, [huidig, tipAfbreken])
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current)
   }, [])
 
+  /** Gaat omhoog bij elke stap: een oude wachttijd mag niet nog eens verder gaan. */
+  const beurt = useRef(0)
   const verder = useCallback(() => {
     if (!ronde) return
+    // Anders kwam de oude vraag nog over het eindscherm heen, of ging hij twee keer verder.
+    tipAfbreken()
+    if (timer.current) clearTimeout(timer.current)
+    beurt.current++
     // De les schuift terug in de rij: hij is net weer opgehaald.
     if (ronde[index]) bewaarOpfrissing(ronde[index].lesId)
     if (index + 1 < ronde.length) setIndex(index + 1)
@@ -104,13 +115,20 @@ export function OpfrisScherm() {
     }
   }, [ronde, index, bewaarOpfrissing, bewaarOefendag, instellingen.effecten])
 
-  const gelukt = useCallback(() => {
+  const gelukt = useCallback((meerdere: boolean) => {
+    tipAfbreken()
     if (instellingen.effecten) sfx.goed()
     setStemming('blij')
-    setZin(kies(zinnen.PRIJS_LAATSTE, 'prijs'))
+    setZin(kies(klaarZinnen(modus === 'schaker', meerdere), 'prijs'))
     if (timer.current) clearTimeout(timer.current)
     // Eerst Pip laten uitpraten, dan pas de volgende opgave.
-    timer.current = setTimeout(() => void wachtTotUitgesproken().then(verder), 700)
+    const mijn = ++beurt.current
+    timer.current = setTimeout(
+      () => void wachtTotUitgesproken().then(() => {
+        if (mijn === beurt.current) verder()
+      }),
+      700,
+    )
   }, [instellingen.effecten, verder])
 
   const opVeld = useCallback(
@@ -125,8 +143,7 @@ export function OpfrisScherm() {
           break
         case 'goed':
           if (instellingen.effecten) sfx.goed()
-          tipAfbreken()
-          setZin(kies(zinnen.PRIJS, 'prijs'))
+          zegTip(kies(zinnen.PRIJS, 'prijs'), opdracht)
           setStemming('juicht')
           break
         case 'zet':
@@ -136,13 +153,18 @@ export function OpfrisScherm() {
           if (instellingen.effecten) sfx.slaan()
           break
         case 'klaar':
-          gelukt()
+          gelukt(hadMeerdere(r.stand))
+          break
+        case 'opnieuw':
+          if (instellingen.effecten) sfx.fout()
+          zegTip(kies(OPNIEUW_PROBEREN, 'opnieuw'), opdracht)
+          setStemming('moedigt')
           break
         case 'fout': {
           if (instellingen.effecten) sfx.fout()
           setShake(null)
           setTimeout(() => setShake(veld), 0)
-          zegTip(foutZin(r.stand, r.reden) ?? kies(zinnen.BIJNA, 'bijna'), opdracht)
+          zegTip(foutZin(r.stand, r.reden) ?? kies(bijnaZinnen(modus === 'schaker', r.stand.opgave.kind), 'bijna'), opdracht)
           setStemming('moedigt')
           break
         }
@@ -159,13 +181,13 @@ export function OpfrisScherm() {
       if (r.goed) {
         setQuizGoed(i)
         setQuizFout(null)
-        gelukt()
+        gelukt(false)
       } else {
         setQuizFout(null)
         setTimeout(() => setQuizFout(i), 0)
         if (instellingen.effecten) sfx.fout()
         const tip = 'foutTip' in r.stand.opgave ? r.stand.opgave.foutTip : undefined
-        zegTip(tip ?? kies(zinnen.BIJNA, 'bijna'), opdracht)
+        zegTip(tip ?? kies(bijnaZinnen(modus === 'schaker', r.stand.opgave.kind), 'bijna'), opdracht)
         setStemming('moedigt')
       }
     },
@@ -291,7 +313,7 @@ export function OpfrisScherm() {
                 setStand(r.stand)
                 setHintVelden(r.velden)
                 setStemming('denkt')
-                setZin(HINT_GEGEVEN)
+                zegTip(HINT_GEGEVEN, opdracht)
               }}
             >
               <Icoon naam="hint" maat={32} />{' '}
