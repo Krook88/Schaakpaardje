@@ -115,7 +115,7 @@ export const wereld8: World = {
           goed: ['d8', 'd6', 'd5', 'd4', 'a3', 'b3', 'c3', 'e3', 'f3', 'g3', 'd2', 'd1'],
           bedoeling: 'veilig',
           vraag: 'De loper valt je toren aan. Breng hem in veiligheid.',
-          foutTip: 'Volg de diagonaal van de loper. Kies een veld dat daar niet op ligt.',
+          foutTip: 'De loper heeft twee diagonalen. Blijf van allebei af.',
         },
       ],
       zelf: [

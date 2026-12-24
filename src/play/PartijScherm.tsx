@@ -21,16 +21,18 @@ import {
   PARTIJ_REMISE,
   PARTIJ_START,
   PROMOTIE_ANDERS,
-  PROMOTIE_GEKOZEN,
   PROMOTIE_KIES,
   SAMEN_KIES,
   SAMEN_SPELEN,
+  SAMEN_WIT_BEURT,
   SAMEN_WIT_WINT,
+  SAMEN_ZWART_BEURT,
   SAMEN_ZWART_WINT,
   SCHAAK_TEGEN_JOU,
   SCHAAK_VAN_JOU,
   ZET_TERUGGENOMEN,
   pipZinnen,
+  BOT_DENKT_NA,
   BOT_HEEFT_GEZET,
   BOT_SLOEG,
   TERUGBLIK_GEMIST,
@@ -43,6 +45,7 @@ import { useInstellingen, useModus, useProfielStore } from '@/progress/store'
 import { OPSTELLING } from './opstellingen'
 import { SamenKiezer, type Speler } from './SamenKiezer'
 import { PromotieKiezer } from './PromotieKiezer'
+import { gebruikTip } from '@/ui/gebruikTip'
 import { tel } from '@/progress/tellen'
 import { nabespreking, type Moment } from '@/engine/nabespreking'
 import { terugblikStappen } from './terugblik'
@@ -53,6 +56,10 @@ type Uitslag = 'gewonnen' | 'verloren' | 'remise' | null
 
 /** Zo lang blijft een zet bij samen spelen staan voor het bord draait, met het bord op slot. */
 const BEURTWISSEL_MS = 900
+
+/** Wie er aan de beurt is, staat na elke zet in de ballon, maar Pip zegt het niet hardop. */
+const STIL = new Set<string>([BOT_DENKT_NA, SAMEN_WIT_BEURT, SAMEN_ZWART_BEURT])
+const samenBeurt = (kleur: 'w' | 'b') => (kleur === 'w' ? SAMEN_WIT_BEURT : SAMEN_ZWART_BEURT)
 
 
 /** Hoe Pip de stukken noemt in een waarschuwing. Een pion telt niet: die is geen 3 waard. */
@@ -75,7 +82,16 @@ export function PartijScherm({ botId }: { botId: string }) {
   const [laatsteZet, setLaatsteZet] = useState<[Square, Square] | null>(null)
   // Geen willekeurige zin in de eerste render: dat verschilt tussen de
   // voorgerenderde HTML en de browser, en dan klaagt React over hydratie.
-  const [zin, setZin] = useState<string>(PARTIJ_START[0])
+  const [zin, zetZin] = useState<string>(bot ? botBegroeting(bot) : SAMEN_KIES)
+  const { zegTip, afbreken } = gebruikTip(zetZin)
+  /** Elke nieuwe zin breekt de begroeting af, anders kwam "Jij mag beginnen!" er later overheen. */
+  const setZin = useCallback(
+    (z: string) => {
+      afbreken()
+      zetZin(z)
+    },
+    [afbreken],
+  )
   const [stemming, setStemming] = useState<PipStemming>('blij')
   const [uitslag, setUitslag] = useState<Uitslag>(null)
   const [botDenkt, setBotDenkt] = useState(false)
@@ -255,6 +271,9 @@ export function PartijScherm({ botId }: { botId: string }) {
       setFen(game.fen)
       setGeselecteerd(null)
       setZetten((n) => n + 1)
+      // Schaak en de uitslag gaan hier in controleerEinde nog overheen.
+      setZin(samen ? samenBeurt(game.turn) : BOT_DENKT_NA)
+      setStemming('blij')
       // De tegenstander kijkt verrast als het kind iets slaat; nooit boos.
       // Minstens 1,4 s, los van hoe snel de bot zet: na een halve seconde zag niemand het
       // (56e review).
@@ -289,7 +308,7 @@ export function PartijScherm({ botId }: { botId: string }) {
         }, BEURTWISSEL_MS)
       }
     },
-    [botAanZet, controleerEinde, eindig, instellingen.effecten, opzet?.winBijPromotie, samen],
+    [botAanZet, controleerEinde, eindig, instellingen.effecten, opzet?.winBijPromotie, samen, setZin],
   )
 
   /** De zet doen, of eerst waarschuwen als hij een stuk kost. */
@@ -353,8 +372,12 @@ export function PartijScherm({ botId }: { botId: string }) {
     stopDenken()
     const game = gameRef.current
     game.undo()
-    if (!samen) game.undo()
+    // Tot het kind weer aan zet is. Twee keer blind terugnemen liet zwart aan zet achter
+    // als de tegenstander nog dacht of het kind net mat gaf, en dan zat het bord vast.
+    if (!samen && game.turn !== 'w') game.undo()
     setPromotieVraag(null)
+    // Een open waarschuwing hoort bij de oude stand, en hield het bord op slot.
+    setTwijfel(null)
     if (wisselTimer.current) clearTimeout(wisselTimer.current)
     setBeurtWissel(false)
     setKantInBeeld(game.turn)
@@ -366,12 +389,21 @@ export function PartijScherm({ botId }: { botId: string }) {
     setZetten((n) => Math.max(0, n - 1))
     // Na een uitslag is terugnemen geen troost waard: dan troostte Pip de winnaar, alsof
     // winnen een fout was. Herreview negende review.
-    setZin(uitslag ? kies(PARTIJ_START, 'start') : ZET_TERUGGENOMEN)
+    const stand = game.status()
+    setZin(
+      !stand.over && stand.check
+        ? kies(SCHAAK_TEGEN_JOU, 'schaak')
+        : uitslag
+          ? samen
+            ? samenBeurt(game.turn)
+            : BOT_HEEFT_GEZET
+          : ZET_TERUGGENOMEN,
+    )
     // Geen verrast gezicht over een slag die er niet meer is (codebase-review traject 2).
     if (verrastTimer.current) clearTimeout(verrastTimer.current)
     setBotVerrast(false)
     setStemming(uitslag ? 'blij' : 'moedigt')
-  }, [samen, stopDenken, uitslag])
+  }, [samen, setZin, stopDenken, uitslag])
 
   // Na de uitslag even laten rekenen, zodat de uitslag eerst in beeld is. Alleen tegen
   // een bot: bij samen spelen zijn het twee kinderen, en wiens fout zou Pip aanwijzen?
@@ -425,6 +457,8 @@ export function PartijScherm({ botId }: { botId: string }) {
     setPartijNr((n) => n + 1)
     gameRef.current = new Game(opzet?.fen)
     setPromotieVraag(null)
+    // Een open waarschuwing hoort bij de oude stand, en hield het bord op slot.
+    setTwijfel(null)
     if (wisselTimer.current) clearTimeout(wisselTimer.current)
     setBeurtWissel(false)
     setKantInBeeld('w')
@@ -434,20 +468,17 @@ export function PartijScherm({ botId }: { botId: string }) {
     setUitslag(null)
     setSamenWinnaar(null)
     setZetten(0)
-    setZin(kies(PARTIJ_START, 'start'))
+    setZin(samen ? SAMEN_SPELEN : kies(PARTIJ_START, 'start'))
     // Geen verrast gezicht over een slag die er niet meer is (codebase-review traject 2).
     if (verrastTimer.current) clearTimeout(verrastTimer.current)
     setBotVerrast(false)
     setStemming('blij')
-  }, [opzet?.fen, stopDenken])
+  }, [opzet?.fen, samen, setZin, stopDenken])
 
   useEffect(() => {
-    setZin(kies(PARTIJ_START, 'start'))
-    // Geen verrast gezicht over een slag die er niet meer is (codebase-review traject 2).
-    if (verrastTimer.current) clearTimeout(verrastTimer.current)
-    setBotVerrast(false)
-    if (samen) setZin(SAMEN_KIES)
-    void speak(bot ? botBegroeting(bot) : SAMEN_KIES)
+    // Eerst wie de tegenstander is, dan dat het kind mag beginnen. De ballon toont wat Pip
+    // zegt: eerst stond er een andere zin dan je hoorde, en kapte die de begroeting soms af.
+    if (bot) zegTip(botBegroeting(bot), kies(PARTIJ_START, 'start'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -503,7 +534,13 @@ export function PartijScherm({ botId }: { botId: string }) {
         {/* Drie blokken: boven (Pip), het bord, onder (status, kaarten, knoppen). Dwars
             staat het bord links en de blokken rechts; geen rij-truc meer (codebase-review). */}
         <div className={`stack ${styles.boven}`}>
-        <Pip zegt={zin} stemming={stemming} klein />
+        <Pip
+          zegt={zin}
+          stemming={stemming}
+          klein
+          // "Jouw beurt!" alleen de eerste keer hardop, anders zegt Pip het na elke zet.
+          vanzelf={!STIL.has(zin) && !(zin === BOT_HEEFT_GEZET && zetten > 1)}
+        />
 
         {/* Bord plus kop, Pip, status en knoppen in één scherm: op 1440×900 vielen de
             knoppen eronder weg bij 70vh (45e review). Op lage liggende schermen blijft
@@ -588,8 +625,6 @@ export function PartijScherm({ botId }: { botId: string }) {
             onKies={(stuk) => {
               const v = promotieVraag
               setPromotieVraag(null)
-              // De vraag is beantwoord; wat de zet daarna oplevert (schaak, mat) mag eroverheen.
-              setZin(PROMOTIE_GEKOZEN)
               setStemming('blij')
               probeer(v.van, v.naar, stuk)
             }}

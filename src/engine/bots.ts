@@ -97,7 +97,7 @@ export const BOTS: Bot[] = [
     naam: 'Kip Kiki',
     roepnaam: 'Kiki',
     emoji: '🐣',
-    tagline: 'Kiki pakt alles wat ze gratis kan pakken. Pas op je stukken!',
+    tagline: 'Kiki pakt alles wat ze kan pakken. Pas op je stukken!',
     elo: 150,
     denktijd: 700,
     kies: (game, random = Math.random) => greedyChoice(game, random, false),

@@ -25,6 +25,7 @@ import {
   LIVE_VRIENDJE_BEGINT_OPNIEUW,
   LIVE_VRIENDJE_ER,
   LIVE_WACHT_OP_VRIENDJE,
+  LIVE_VRIENDJE_TERUG,
   LIVE_WEG,
   ONDERPROMOTIE_SCHAAK,
   PARTIJ_GEWONNEN,
@@ -79,6 +80,8 @@ function eenKeer(sleutel: string): boolean {
 
 /** Wat Pip zegt als het vriendje net gezet heeft (of als je terugkomt en aan zet bent). */
 function zinVoorJouwBeurt(p: LivePartij): string {
+  // Nog niets gezet: dan is "je vriendje heeft gezet" niet waar.
+  if (!p.zetten.length) return LIVE_VRIENDJE_ER
   const laatste = p.zetten.at(-1)
   const onder = laatste?.[4] ? 'rbn'.indexOf(laatste[4]) : -1
   // Wie schaak staat en het niet hoort, ziet alleen dat de stukken niet willen. En een
@@ -208,6 +211,13 @@ export function LiveScherm() {
         zeg(jij === 'w' ? LIVE_VRIENDJE_ER : LIVE_JIJ_ZWART)
         setStemming('blij')
         setLink(null)
+      } else if (oud?.ander === 'weg' && nieuw.ander !== 'weg') {
+        // Het vriendje is terug: niet "even weg" laten staan. Is dit kind zelf aan zet, dan
+        // staat er iets anders (schaak, een promotievraag) en blijft dat staan.
+        if (nieuw.game.turn !== jij) {
+          zeg(LIVE_VRIENDJE_TERUG, true)
+          setStemming('blij')
+        }
       } else if (oud?.ander !== 'weg' && nieuw.ander === 'weg' && nieuw.game.turn !== jij) {
         zeg(LIVE_WEG)
         setStemming('moedigt')
@@ -498,7 +508,7 @@ export function LiveScherm() {
         const na2 = a.stand.game.status()
         verwerk(a)
         if (!na2.over) {
-          zeg(na2.check ? kies(SCHAAK_VAN_JOU, 'schaak') : LIVE_DENKT_NA)
+          zeg(na2.check ? kies(SCHAAK_VAN_JOU, 'schaak') : a.stand.ander === 'weg' ? LIVE_WEG : LIVE_DENKT_NA)
           setStemming('trots')
         }
         return

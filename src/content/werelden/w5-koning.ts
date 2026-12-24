@@ -107,7 +107,7 @@ export const wereld5: World = {
         // De hele kring om de koning heen, zodat "vlak ernaast" een vorm krijgt.
         {
           tekst: 'Wel alleen op de velden waar hij bij kan. Dus vlak ernaast.',
-          wijs: ['d5', 'e5', 'e4', 'e3', 'd3', 'c3'],
+          wijs: ['c5', 'd5', 'e5', 'e4', 'e3', 'd3', 'c3'],
         },
         // De eigen pion licht níet op. Dat is de zin, zonder woorden.
         'En zijn eigen stukken laat hij natuurlijk staan.',

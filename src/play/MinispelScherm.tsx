@@ -11,10 +11,12 @@ import { Confetti } from '@/ui/Confetti'
 import { Teller } from '@/ui/Teller'
 import { sfx } from '@/audio/sfx'
 import { kies, wachtTotUitgesproken } from '@/audio/voice'
-import { HINT_GEGEVEN, OPNIEUW_PROBEREN, SPEL_UIT, pipZinnen } from '@/content/voice'
+import { HINT_GEGEVEN, OPNIEUW_PROBEREN, SPEL_UIT, bijnaZinnen, klaarZinnen, pipZinnen } from '@/content/voice'
 import { type Square } from '@/engine/board'
 import {
   doelVelden,
+  foutZin,
+  hadMeerdere,
   hint as geefHint,
   mogelijkeVelden,
   startOpgave,
@@ -35,7 +37,8 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
   const spel = useMemo(() => minispelMet(spelId) as Minispel, [spelId])
   const instellingen = useInstellingen()
   const bewaarOefendag = useProfielStore((s) => s.bewaarOefendag)
-  const zinnen = pipZinnen(useModus() === 'schaker')
+  const modus = useModus()
+  const zinnen = pipZinnen(modus === 'schaker')
   const [niveau, setNiveau] = useState(1)
   const [stand, setStand] = useState<OpgaveStand>(() => startOpgave(minispelMet(spelId)!.maakOpgave(1, zaad(1))))
   const [zin, setZin] = useState(() => minispelMet(spelId)!.uitleg)
@@ -117,7 +120,7 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
           tel('Minispel rondje', { spel: spel.id, rondje: gehaald + 1 })
           setGehaald((n) => n + 1)
           afbreken()
-          setZin(kies(zinnen.PRIJS_LAATSTE, 'prijs'))
+          setZin(kies(klaarZinnen(modus === 'schaker', hadMeerdere(r.stand)), 'prijs'))
           setStemming('trots')
           const laatste = niveau >= NIVEAUS
           if (laatste) setZin(SPEL_UIT)
@@ -136,7 +139,8 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
           // twee keer dezelfde misser maar één keer.
           setShake(null)
           setTimeout(() => setShake(veld), 0)
-          zegTip(kies(zinnen.BIJNA, 'bijna'), opdracht)
+          // Mag de zet niet volgens de regels, dan zegt Pip dat, net als in de lessen.
+          zegTip((r.reden && foutZin(r.stand, r.reden)) ?? kies(bijnaZinnen(modus === 'schaker', r.stand.opgave.kind), 'bijna'), opdracht)
           setStemming('moedigt')
           break
         case 'opnieuw':
@@ -148,13 +152,21 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
     [stand, instellingen.effecten, niveau, nieuwRondje, zegTip, afbreken, opdracht, zinnen, bewaarOefendag, gehaald, spel.id],
   )
 
+  // Staan er meer eigen stukken op het bord, dan licht op met welk stuk het moet: "breng
+  // deze pion naar de overkant" zei niet welke, en een andere aantikken telde als fout.
+  const startVeld = useMemo(() => {
+    const o = stand.opgave
+    if ((o.kind !== 'reach' && o.kind !== 'move') || !o.from || stand.zetten > 0 || stand.geselecteerd) return null
+    return Object.values(stand.board).filter((p) => p.color === 'w').length > 1 ? o.from : null
+  }, [stand])
+
   const marks: BoardMarks = useMemo(() => {
-    const m: BoardMarks = { good: stand.gevonden, glow: hintVelden, last: stand.laatsteZet ?? undefined }
+    const m: BoardMarks = { good: stand.gevonden, glow: hintVelden.length ? hintVelden : startVeld ? [startVeld] : [], last: stand.laatsteZet ?? undefined }
     if (stand.misser) m.bad = [stand.misser]
     if (stand.geselecteerd) m.targets = mogelijkeVelden(stand, stand.geselecteerd)
     if (stand.opgave.kind === 'reach') m.goals = [stand.opgave.doel]
     return m
-  }, [stand, hintVelden])
+  }, [stand, hintVelden, startVeld])
 
   const teVinden = stand.opgave.kind === 'tapSquares' ? doelVelden(stand.opgave).length : 0
 
@@ -225,7 +237,8 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
             type="button"
             className="btn"
             onClick={() => {
-              const r = geefHint(stand)
+              // Licht het stuk al op, dan wijst het eerste tipje meteen aan waar het heen moet.
+              const r = geefHint(startVeld ? { ...stand, hints: stand.hints + 1 } : stand)
               setStand(r.stand)
               setHintVelden(r.velden)
               // Niet setZin: dan was de opdracht de rest van het rondje weg. Zevende review.

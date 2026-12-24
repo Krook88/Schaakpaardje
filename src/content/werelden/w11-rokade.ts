@@ -67,8 +67,8 @@ export const wereld11: World = {
           kind: 'regelZet',
           fen: '4k3/8/8/8/8/8/8/R3K2R w K - 0 1',
           eis: 'rokeer',
-          vraag: 'Hier mag er maar eentje. Zoek hem.',
-          foutTip: 'Alleen de korte rokade mag hier nog. Zet je koning twee velden naar rechts.',
+          vraag: 'De toren links heeft al gezet. Rokeer!',
+          foutTip: 'Rokeer met de andere toren. Zet je koning twee velden naar rechts.',
         },
       ],
       toets: [
@@ -218,7 +218,7 @@ export const wereld11: World = {
       toets: [
         {
           kind: 'quiz',
-          vraag: 'Welke van deze vier hoort er níet bij de rokaderegels?',
+          vraag: 'Welke van deze drie hoort er níet bij de rokaderegels?',
           opties: [
             { label: 'je dame moet nog op haar plek staan', emoji: '👑', goed: true },
             { label: 'ertussen moet alles leeg zijn', emoji: '🕳️' },

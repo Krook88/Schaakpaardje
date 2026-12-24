@@ -164,7 +164,10 @@ function maakSlagketen(
     const gebruikt: Square[] = [start]
     let gelukt = true
     for (let i = 0; i < aantal; i++) {
-      const opties = pieceMoves(board, hier).all.filter(
+      // Kijk vanaf hier met het eigen stuk: er staat inmiddels een zwarte pion, en met
+      // pionzetten faalde elke keten van paardsprongen. Dan kwam altijd de noodstelling
+      // met één pion eruit (86e review).
+      const opties = pieceMoves(zet(board, hier, type, 'w'), hier).all.filter(
         (sq) => !gebruikt.includes(sq) && Number(sq[1]) > 1 && Number(sq[1]) < 8,
       )
       if (!opties.length) {

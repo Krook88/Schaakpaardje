@@ -38,10 +38,11 @@ export function gebruikTip(setZin: (zin: string) => void) {
       const mijn = ++beurt.current
       setZin(tip)
       if (!opdracht) return
-      void Promise.all([
-        wachtTotUitgesproken(),
-        new Promise((los) => setTimeout(los, MINSTENS_MS)),
-      ]).then(() => {
+      // Na elkaar, niet tegelijk: direct na setZin is Pip nog niet begonnen, en dan wacht je
+      // op de vorige zin. Een lange tip werd zo na drie seconden afgekapt (86e review).
+      void new Promise((los) => setTimeout(los, MINSTENS_MS))
+        .then(() => (mijn === beurt.current ? wachtTotUitgesproken() : undefined))
+        .then(() => {
         setTimeout(() => {
           // Alleen als er intussen niets anders gebeurd is: het kind kan het al goed
           // hebben gedaan, of naar de volgende opgave zijn gegaan.

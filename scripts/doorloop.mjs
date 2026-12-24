@@ -1384,6 +1384,45 @@ for (const [w, h] of [[1440, 900], [1366, 650], [1280, 800]]) {
   await ctx.close()
 }
 
+// Wat er in de ballon staat, past bij wie er aan de beurt is (Kaj, december 2026): bij de
+// start mag het kind beginnen, en terwijl de tegenstander denkt staat er geen "Jouw beurt!".
+// En terugnemen terwijl de tegenstander denkt, laat het kind aan zet: het bord zat dan vast.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(URL + '/spelen/mila/', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(400)
+  const zin = () => p.evaluate(() => document.querySelector('[aria-live="polite"]')?.textContent ?? '')
+  const start = await zin()
+  meld('partij: Pip begint met wie je tegenstander is', /Je speelt tegen Mila/.test(start) && !/wat je tegenstander doet/.test(start), JSON.stringify(start.slice(0, 80)))
+  const zet = async (van, naar) => {
+    await p.locator(`[data-square="${van}"]`).click()
+    await p.locator(`[data-square="${naar}"]`).click()
+  }
+  await zet('a2', 'a3')
+  const denkt = await zin()
+  meld('partij: terwijl de ander denkt is de ander aan de beurt', /Nu is de ander aan de beurt/.test(denkt), JSON.stringify(denkt.slice(0, 80)))
+  const wachtOpBeurt = () => p.getByText(/Jij bent aan zet/).waitFor({ timeout: 8000 })
+  await wachtOpBeurt()
+  await zet('h2', 'h3')
+  await p.getByRole('button', { name: /Terugnemen/ }).click()
+  await wachtOpBeurt()
+  await p.locator('[data-square="h2"]').click()
+  await p.locator('[data-square="h3"]').click()
+  await p.waitForTimeout(100)
+  const na = await p.locator('[data-square="h3"] [data-stuk]').count()
+  meld('partij: terugnemen terwijl de ander denkt laat het bord niet vastzitten', na === 1, `stukken op h3: ${na}`)
+  // Een tik op de luidspreker hield de ballon vast op die zin (86e review).
+  await wachtOpBeurt()
+  await p.getByRole('button', { name: 'Zeg het nog eens' }).click()
+  await p.waitForTimeout(300)
+  await zet('g2', 'g3')
+  await p.waitForTimeout(100)
+  const naLuister = await zin()
+  meld('partij: na de luidspreker loopt de ballon weer mee', /Nu is de ander aan de beurt/.test(naLuister), JSON.stringify(naLuister.slice(0, 80)))
+  await ctx.close()
+}
+
 // Startpagina staand: het paard met zijn stippen zichtbaar boven de vouw, de knop ook.
 for (const [w, h] of [[375, 667], [390, 844]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } })

@@ -214,6 +214,7 @@ export const wereld4: World = {
         'Denk even vooruit: welk veld pak je onderweg?',
       ],
       vertelFen: '8/8/8/8/8/8/8/N7',
+      vertelDoel: 'b3',
       meedoen: [
         {
           kind: 'reach',
