@@ -1,4 +1,4 @@
-import { GLYPH } from '@/board/pieces'
+import { MetStukken, Stuk } from '@/board/Stuk'
 import type { Onderwerp } from '@/content/schaakregels'
 import s from './Schaakregels.module.css'
 
@@ -6,7 +6,7 @@ import s from './Schaakregels.module.css'
 export function Beeldmerk({ onderwerp, groot }: { onderwerp: Onderwerp; groot?: boolean }) {
   return (
     <span aria-hidden="true" className={`${s.merk} ${groot ? s.merkGroot : ''}`}>
-      {onderwerp.stuk ? <span className={s.stuk}>{GLYPH[onderwerp.stuk]}</span> : <span className={s.teken}>{onderwerp.teken}</span>}
+      {onderwerp.stuk ? <Stuk stuk={onderwerp.stuk} kleur="w" maat="82%" /> : <span className={s.teken}><MetStukken tekst={onderwerp.teken ?? ''} /></span>}
     </span>
   )
 }

@@ -4,6 +4,7 @@ import { Maatje, MAATJE_NAAM } from '@/ui/Maatje'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icoon, WereldWapen, lesIcoon, pipLos } from '@/ui/beelden'
 import Link from 'next/link'
+import { MetStukken } from '@/board/Stuk'
 import { Pip } from '@/ui/Pip'
 import { Voet } from '@/ui/Voet'
 import { GeluidKnop } from '@/ui/GeluidKnop'
@@ -323,7 +324,7 @@ export function Thuis({ welkom }: { welkom: ReactNode }) {
             </Link>
             <Link href="/spelen/" className="btn btn--big" style={{ minHeight: 76 }}>
               <span aria-hidden="true" style={{ fontSize: 32 }}>
-                ♟️
+                <MetStukken tekst="♙" />
               </span>{' '}
               Een partijtje
             </Link>
@@ -477,7 +478,7 @@ function Stalrij({ vakken }: { vakken: { id: string; teken: string; naam: string
     <div className="row" style={{ gap: 8 }} aria-hidden="true">
       {heeft.map((v) => (
         <span key={v.id} title={v.naam} style={{ fontSize: 26 }}>
-          {v.teken}
+          <MetStukken tekst={v.teken} />
         </span>
       ))}
       {volgend.map((v) => (
@@ -486,7 +487,7 @@ function Stalrij({ vakken }: { vakken: { id: string; teken: string; naam: string
           title={`${v.naam}. ${v.hoe}`}
           style={{ fontSize: 26, filter: 'grayscale(1)', opacity: 0.32 }}
         >
-          {v.teken}
+          <MetStukken tekst={v.teken} />
         </span>
       ))}
       {verborgen > 0 && (
@@ -512,7 +513,7 @@ function Rondleiding() {
   const stappen: [string, string][] = [
     ['▶︎', 'Met de grote knop begin je de volgende les. Pip legt alles voor je uit.'],
     ['🗺️', 'Op de kaart zie je alle lessen achter elkaar, en waar jij nu bent.'],
-    ['♟️', 'Bij een partijtje speel je een echt spelletje tegen een maatje.'],
+    ['♙', 'Bij een partijtje speel je een echt spelletje tegen een maatje.'],
   ]
   return (
     <section className="card stack" aria-label="Zo werkt het">
@@ -520,7 +521,7 @@ function Rondleiding() {
       {stappen.map(([teken, uitleg]) => (
         <div key={uitleg} className="row" style={{ gap: 12, alignItems: 'flex-start' }}>
           <span aria-hidden="true" style={{ fontSize: 26, lineHeight: 1.2, width: 32 }}>
-            {teken}
+            <MetStukken tekst={teken} />
           </span>
           <p style={{ margin: 0, flex: 1 }}>{uitleg}</p>
         </div>

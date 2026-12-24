@@ -248,7 +248,7 @@ export const wereld6: World = {
           opties: [
             { label: 'een dame', emoji: '👑', goed: true },
             { label: 'een koning', emoji: '🤴' },
-            { label: 'niets, hij blijft pion', emoji: '♟️' },
+            { label: 'niets, hij blijft pion', emoji: '♙' },
           ],
           foutTip: 'Een tweede koning bestaat niet. Bijna iedereen kiest de dame.',
         },

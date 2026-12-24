@@ -12,15 +12,23 @@
  * Draai dit opnieuw als een wereldnaam, belofte, vraag of `kort` verandert: de tekst
  * staat in het plaatje gebakken. Alleen dan: elke generatie is ~2 MB in git.
  */
+import * as React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { WERELDEN } from '../src/content'
+import { MetStukken, Stuk } from '../src/board/Stuk'
+import type { PieceType } from '../src/engine/board'
 import { SCHAAKREGELS } from '../src/content/schaakregels'
 
 const UIT = join(process.cwd(), 'public', 'og')
 mkdirSync(UIT, { recursive: true })
-const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }
+// tsx vertaalt JSX naar React.createElement en verwacht React dan als globale naam.
+Object.assign(globalThis, { React })
+const teken = (stuk: PieceType) => renderToStaticMarkup(React.createElement(Stuk, { stuk, kleur: 'w', maat: 290 }))
+// Twee stukken (de rokade) passen alleen kleiner naast elkaar.
+const tekens = (t: string) => `<span style="white-space:nowrap;font-size:${/[♔-♟]{2}/u.test(t) ? 130 : 210}px">${renderToStaticMarkup(React.createElement(MetStukken, { tekst: t }))}</span>`
 
 const escape = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 /** Geen weesje: de laatste twee woorden blijven bij elkaar. En "L-sprong" breekt niet. */
@@ -67,10 +75,10 @@ for (const w of WERELDEN) {
   await maak(`wereld-${w.id}.png`, kaart({ toon: w.toon, beeld: emoji, label: `Wereld ${w.nummer}`, kop: w.naam, onder: w.belofte }))
 }
 for (const o of SCHAAKREGELS) {
-  const glyph = o.stuk ? GLYPH[o.stuk] : undefined
+  const glyph = o.stuk ? teken(o.stuk) : undefined
   // Twee tekens die weinig zeiden (34e review): een raster voor het bord, een pijl voor
   // en passant. Nu een echt bordje en de pion waar het over gaat.
-  const beeld = o.slug === 'schaakbord-opzetten' ? BORDJE : o.slug === 'en-passant' ? GLYPH.p : (glyph ?? o.teken ?? '♞')
+  const beeld = o.slug === 'schaakbord-opzetten' ? BORDJE : o.slug === 'en-passant' ? teken('p') : (glyph ?? tekens(o.teken ?? '♘'))
   await maak(`regel-${o.slug}.png`, kaart({ toon: 32, beeld, glyph: Boolean(glyph) || o.slug === 'en-passant', label: 'Schaakregels voor kinderen', kop: o.vraag, onder: o.kort }))
 }
 await maak('schaakclub.png', kaart({ toon: 140, beeld: '🏆', label: 'Voor ouders', kop: 'Een schaakclub voor je kind vinden', onder: 'Klaar voor het echte bord? Zo vind je een club in de buurt.' }))

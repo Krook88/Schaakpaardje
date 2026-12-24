@@ -9,6 +9,7 @@ import { MINISPELLEN } from '@/play/minispellen'
 import { ORGANISATIE, SITE, deelkaart, kruimels } from '@/seo'
 import { Gegevens } from '@/ui/Gegevens'
 import { Voet } from '@/ui/Voet'
+import { MetStukken } from '@/board/Stuk'
 import { StukKop } from '@/ui/StukKop'
 import { allePaginas } from '@/vindbaar'
 import s from '../../over/Over.module.css'
@@ -113,7 +114,7 @@ export default async function ArtikelPagina({ params }: Props) {
         <li key={m.id} className={`${s.band} ${s.heelTik}`}>
           <Link href={`/spel/${m.id}/`}>
             <strong>
-              <span aria-hidden="true">{m.emoji}</span> {m.naam}
+              <span aria-hidden="true"><MetStukken tekst={m.emoji} /></span> {m.naam}
             </strong>
           </Link>
           <span className={s.klein}>{m.uitleg}</span>

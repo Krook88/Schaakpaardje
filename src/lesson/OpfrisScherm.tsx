@@ -1,5 +1,6 @@
 'use client'
 
+import { MetStukken } from '@/board/Stuk'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icoon, lesIcoon } from '@/ui/beelden'
 import Link from 'next/link'
@@ -256,7 +257,7 @@ export function OpfrisScherm() {
               >
                 {optie.emoji && (
                   <span className={styles.quizBeeld} aria-hidden="true">
-                    {optie.emoji}
+                    <MetStukken tekst={optie.emoji} />
                   </span>
                 )}
                 <span className={styles.quizTekst}>{optie.label}</span>

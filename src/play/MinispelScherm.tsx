@@ -1,5 +1,6 @@
 'use client'
 
+import { MetStukken } from '@/board/Stuk'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icoon } from '@/ui/beelden'
 import Link from 'next/link'
@@ -166,7 +167,7 @@ export function MinispelScherm({ spelId }: { spelId: string }) {
           <div className="card stack center" style={{ position: 'relative', overflow: 'hidden' }}>
             <Confetti />
             <span aria-hidden="true" style={{ fontSize: 64, lineHeight: 1 }}>
-              {spel.emoji}
+              <MetStukken tekst={spel.emoji} />
             </span>
             <h2>{spel.naam}</h2>
             <Teller gevonden={gehaald} totaal={NIVEAUS} />

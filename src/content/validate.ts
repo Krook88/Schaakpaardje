@@ -21,6 +21,8 @@ import { goedeZetten } from '@/lesson/runner'
 import { geldigVeld, korstePad, slaAllesOp } from '@/engine/puzzels'
 import { WERELDEN } from './index'
 import { MINISPEL_ZINNEN } from '@/play/minispellen'
+import { BOT_ZINNEN } from './botzinnen'
+import { STAL_ZINNEN } from './stal'
 import { alleOpgaven, vertelTekst, vertelWijzers } from './types'
 import type { Exercise, Lesson, World } from './types'
 
@@ -547,7 +549,7 @@ export function nietNagerekend(): string[] {
  * Pip in", en dan moet daar ook echt alles in staan.
  */
 export function alleZinnen(): string[] {
-  const zinnen = new Set<string>(MINISPEL_ZINNEN)
+  const zinnen = new Set<string>([...MINISPEL_ZINNEN, ...BOT_ZINNEN, ...STAL_ZINNEN])
   for (const wereld of WERELDEN) {
     zinnen.add(wereld.belofte)
     for (const les of wereld.lessen) {

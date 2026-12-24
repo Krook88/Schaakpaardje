@@ -2,7 +2,8 @@
 
 import { botBeeld, type BotStemming } from '@/ui/beelden'
 import { Maatje } from '@/ui/Maatje'
-import { GLYPH } from '@/board/pieces'
+import { Stuk } from '@/board/Stuk'
+import { botBegroeting } from '@/content/botzinnen'
 import styles from './PartijScherm.module.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -14,6 +15,8 @@ import { kies, speak } from '@/audio/voice'
 import {
   BLUNDER_AFGEWEND,
   BLUNDER_WAARSCHUWING,
+  PIONNENSPEL_GEWONNEN,
+  PIONNENSPEL_VERLOREN,
   PARTIJ_GEWONNEN,
   PARTIJ_REMISE,
   PARTIJ_START,
@@ -236,7 +239,7 @@ export function PartijScherm({ botId }: { botId: string }) {
       // Het pionnenspel geldt beide kanten op: haalt de bot als eerste de overkant,
       // dan heeft hij gewonnen. Zonder dit werkte de winregel maar één kant op.
       if (opzet?.winBijPromotie && gedaanDoorBot?.promotion) {
-        eindig('verloren', 'Zijn pion is dame geworden. Deze keer wint hij.')
+        eindig('verloren', PIONNENSPEL_VERLOREN)
       }
     }, bot.denktijd)
   }, [kidBot, bot, controleerEinde, eindig, instellingen.effecten, opzet?.winBijPromotie])
@@ -263,7 +266,7 @@ export function PartijScherm({ botId }: { botId: string }) {
 
       // Pionnenspel: wie het eerst promoveert, wint.
       if (opzet?.winBijPromotie && gedaan.promotion) {
-        eindig('gewonnen', 'Je pion is dame geworden. Gewonnen!')
+        eindig('gewonnen', PIONNENSPEL_GEWONNEN)
         return
       }
       if (controleerEinde(game)) return
@@ -444,7 +447,7 @@ export function PartijScherm({ botId }: { botId: string }) {
     if (verrastTimer.current) clearTimeout(verrastTimer.current)
     setBotVerrast(false)
     if (samen) setZin(SAMEN_KIES)
-    void speak(bot ? `Je speelt tegen ${bot.naam}. ${bot.tagline}` : SAMEN_KIES)
+    void speak(bot ? botBegroeting(bot) : SAMEN_KIES)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -571,10 +574,10 @@ export function PartijScherm({ botId }: { botId: string }) {
         {!samen && !uitslag && (geslagen.vanZwart.length > 0 || geslagen.vanWit.length > 0) && (
           <div className={`row ${styles.geslagen}`}>
             <span>
-              {geslagen.vanZwart.length > 0 && <>Jij pakte <span className={styles.geslagenZwart} aria-hidden="true">{geslagen.vanZwart.map((t) => GLYPH[t]).join('')}</span><span className="visually-hidden">{geslagen.vanZwart.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
+              {geslagen.vanZwart.length > 0 && <>Jij pakte <span className={styles.geslagenZwart} aria-hidden="true">{geslagen.vanZwart.map((t, i) => <Stuk key={i} stuk={t} kleur="b" maat="1em" />)}</span><span className="visually-hidden">{geslagen.vanZwart.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
             </span>
             <span>
-              {geslagen.vanWit.length > 0 && <>Kwijt <span className={styles.geslagenWit} aria-hidden="true">{geslagen.vanWit.map((t) => GLYPH[t]).join('')}</span><span className="visually-hidden">{geslagen.vanWit.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
+              {geslagen.vanWit.length > 0 && <>Kwijt <span className={styles.geslagenWit} aria-hidden="true">{geslagen.vanWit.map((t, i) => <Stuk key={i} stuk={t} kleur="w" maat="1em" />)}</span><span className="visually-hidden">{geslagen.vanWit.map((t) => PIECE_NAME[t]).join(', ')}</span></>}
             </span>
           </div>
         )}

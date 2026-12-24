@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GLYPH } from '@/board/pieces'
+import { Stuk } from '@/board/Stuk'
 import { allSquares, fileIndex, isLightSquare, rankOf, type Square } from '@/engine/board'
 import type { Beeld } from './beelden'
 import s from './Animatiebord.module.css'
@@ -213,12 +213,12 @@ export function Animatiebord({
                 <span
                   key={st.id}
                   aria-hidden="true"
-                  className={`${s.stuk} ${st.kleur === 'w' ? s.wit : s.zwart} ${st.veld ? '' : s.weg}`}
+                  className={`${s.stuk} ${st.veld ? '' : s.weg}`}
                   style={{
                     transform: `translate(${fileIndex(plek) * 100}%, ${(8 - rankOf(plek)) * 100}%)`,
                   }}
                 >
-                  {GLYPH[st.stuk]}
+                  <Stuk stuk={st.stuk} kleur={st.kleur} maat="92%" />
                 </span>
               )
             })}

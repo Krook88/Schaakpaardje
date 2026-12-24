@@ -35,9 +35,10 @@
 
 ## 7.4 Visuele stijl
 Warm en tekenfilm-achtig, niet infantiel: zachte kleuren, ronde vormen, één duidelijke
-accentkleur per wereld. Stukken in twee thema's: **"Pip & vrienden"** (dieren, voor
-3–7) en **klassiek Staunton** (vanaf 7) — het is belangrijk dat kinderen op tijd naar de
-echte stukvormen overstappen, anders herkennen ze het bord bij de club niet.
+accentkleur per wereld. De stukken zijn eigen
+tekeningen in de stijl van Pip (`src/board/pieces.ts`), met voor iedereen de klassieke
+Staunton-vormen: anders herkennen kinderen het bord bij de club niet. Het eerdere plan
+voor een apart dierenthema (3–7) is niet gebouwd.
 
 ## 7.5 Ouderpoort
 Instellingen, aankopen, externe links en de voortgangsrapportage zitten achter een

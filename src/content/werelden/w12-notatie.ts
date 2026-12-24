@@ -120,7 +120,7 @@ export const wereld12: World = {
           opties: [
             { label: 'een loper naar d3', emoji: '♗', goed: true },
             { label: 'een dame naar d3', emoji: '👑' },
-            { label: 'een pion naar d3', emoji: '♟️' },
+            { label: 'een pion naar d3', emoji: '♙' },
           ],
           foutTip: 'L is de loper. D zou de dame zijn.',
         },

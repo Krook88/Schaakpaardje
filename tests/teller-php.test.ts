@@ -235,7 +235,16 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     // De pagina in vijf hoofdstukken, met de kerncijfers bovenaan.
     expect(open).toContain('In het kort')
     for (const id of ['doen', 'gaat', 'afhaken', 'spelen', 'berichten']) expect(open).toContain(`id="${id}"`)
-    expect(open).toMatch(/Nog geen volledige vorige periode|[↑↓→] \d+/)
+    // Welke van de twee er staat, hangt af van de datum van vandaag. Een pijltje komt er pas
+    // met bezoeken in de vorige periode: die schrijft deze test zelf, want zonder die dag
+    // viel hij vanzelf om zodra de vorige 30 dagen schoon waren (eind december 2026).
+    expect(open).toMatch(/Nog geen volledige vorige periode|Pijltjes vergelijken met de 30 dagen daarvóór/)
+    const vorigeWeek = join(dataMap(), `dag-${new Date(Date.now() - 10 * 86400000).toISOString().slice(0, 10)}.ndjson`)
+    writeFileSync(vorigeWeek, JSON.stringify({ u: '10', n: 'Bezoek', p: '/', e: { geoefend: 'nog niet' } }) + '\n')
+    const week = await (await fetch(`${BASIS}/teller/dashboard.php?dagen=7`, { headers: { cookie: koekje } })).text()
+    rmSync(vorigeWeek)
+    expect(week).toContain('Pijltjes vergelijken met de 7 dagen daarvóór')
+    expect(week).toMatch(/class="pijl[^"]*">[↑↓→] \d+%/)
     expect(open).toContain('Pips stem')
     expect(open).toContain('Van een regelpagina naar een les')
     expect(open).toContain('stem van het apparaat')

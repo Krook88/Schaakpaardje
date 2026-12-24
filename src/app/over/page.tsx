@@ -6,7 +6,8 @@ import { MINISPELLEN } from '@/play/minispellen'
 import { KOFFIE, SITE, deelkaart, kruimels } from '@/seo'
 import s from './Over.module.css'
 import { Voet } from '@/ui/Voet'
-import { StukKop, T } from '@/ui/StukKop'
+import { StukKop } from '@/ui/StukKop'
+import { MetStukken } from '@/board/Stuk'
 import { Gegevens } from '@/ui/Gegevens'
 import { klareArtikelen } from '@/content/artikelen'
 import { Beginscherm } from '@/ui/Beginscherm'
@@ -100,13 +101,13 @@ const VRAGEN_LD = {
   })),
 }
 
-/** De beginstelling, van a8 tot h1. 'w' ervoor is een wit stuk. */
+/** De beginstelling, van a8 tot h1. */
 const OPSTELLING = [
   ...'♜♞♝♛♚♝♞♜'.split(''),
   ...Array(8).fill('♟'),
   ...Array(32).fill(''),
-  ...Array(8).fill('w♟'),
-  ...'♜♞♝♛♚♝♞♜'.split('').map((g) => 'w' + g),
+  ...Array(8).fill('♙'),
+  ...'♖♘♗♕♔♗♘♖'.split(''),
 ]
 
 export default function Over() {
@@ -164,7 +165,7 @@ export default function Over() {
       </section>
 
       <section>
-        <StukKop stuk="♞">De eerste les, voor een kind van vier</StukKop>
+        <StukKop stuk="♘">De eerste les, voor een kind van vier</StukKop>
         <div className={s.tekst}>
           <p>
             De eerste les gaat nog helemaal niet over schaken. Pip zegt: &ldquo;Hoi! Ik ben
@@ -217,7 +218,7 @@ export default function Over() {
         <ul className={s.drie}>
           <li className={s.band}>
             <span aria-hidden="true" className={s.glyph}>
-              ♙{T}
+              <MetStukken tekst="♙" />
             </span>
             <b>3 tot 5</b>
             <span>
@@ -227,7 +228,7 @@ export default function Over() {
           </li>
           <li className={s.band}>
             <span aria-hidden="true" className={s.glyph}>
-              ♘{T}
+              <MetStukken tekst="♘" />
             </span>
             <b>6 en 7</b>
             <span>
@@ -237,7 +238,7 @@ export default function Over() {
           </li>
           <li className={s.band}>
             <span aria-hidden="true" className={s.glyph}>
-              ♔{T}
+              <MetStukken tekst="♔" />
             </span>
             <b>8 tot 10</b>
             <span>
@@ -330,8 +331,8 @@ export default function Over() {
         </div>
         <div className={s.bord} aria-hidden="true">
           {OPSTELLING.map((g, i) => (
-            <span key={i} className={g.startsWith('w') ? s.wit : undefined}>
-              {g ? g.replace('w', '') + T : ''}
+            <span key={i}>
+              <MetStukken tekst={g} />
             </span>
           ))}
         </div>
@@ -421,7 +422,7 @@ export default function Over() {
       </section>
 
       <section>
-        <StukKop stuk="♜">Wat kost het, en waar blijven de gegevens?</StukKop>
+        <StukKop stuk="♖">Wat kost het, en waar blijven de gegevens?</StukKop>
         <div className={s.nullen}>
           <div className={s.nul}>
             <b>Geen reclame</b>
@@ -447,7 +448,7 @@ export default function Over() {
       </section>
 
       <section>
-        <StukKop stuk="♚">Veelgestelde vragen</StukKop>
+        <StukKop stuk="♔">Veelgestelde vragen</StukKop>
         <div className={s.vragen}>
           {VRAGEN.map(([vraag, antwoord]) => (
             <details key={vraag}>
