@@ -14,11 +14,13 @@ import { Sterren } from '@/ui/Sterren'
 import { Teller } from '@/ui/Teller'
 import { gebruikTip } from '@/ui/gebruikTip'
 import { sfx } from '@/audio/sfx'
-import { kies, praatNu, speak, stopSpeaking, wachtTotUitgesproken } from '@/audio/voice'
+import { alGetikt, kies, pipKlinkt, praatNu, speak, stopSpeaking, wachtTotUitgesproken } from '@/audio/voice'
 import {
-  EERSTE_GOED, HINT_GEGEVEN, OPNIEUW_PROBEREN, bijnaZinnen, klaarZinnen, pipZinnen } from '@/content/voice'
+  EERSTE_GOED, HINT_GEGEVEN, KNOP_LUISTER, KNOP_PROBEREN, KNOP_TIPJE, KNOP_VERDER, KNOP_VOLGENDE_LES,
+  OPNIEUW_PROBEREN, ZO_ZET_JE, bijnaZinnen, klaarZinnen, pipZinnen } from '@/content/voice'
+import { isNieuweling, isZetOpgave, nogNooitGezet } from './wegwijzer'
 import { WERELDEN, volgendeLes, wereldMet, type Lesson, type World } from '@/content'
-import { vertelTekst, vertelWijzers } from '@/content/types'
+import { vertelTekst, vertelWijzers, type Exercise } from '@/content/types'
 import { type Square } from '@/engine/board'
 import {
   antwoordQuiz,
@@ -60,6 +62,9 @@ const FASE_BEELD: Record<Fase, IcoonNaam> = {
   beloning: 'beker',
 }
 const FASE_VOLGORDE: Fase[] = ['kijken', 'meedoen', 'zelf', 'toets']
+
+/** Zo lang niets doen, en Pip wijst een knop aan. Ruim: nadenken mag. */
+const STIL_MS = 14000
 
 export function LessonPlayer({
   les,
@@ -119,6 +124,28 @@ export function LessonPlayer({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   const { zegTip, afbreken: tipAfbreken } = gebruikTip(setZin)
+
+  /** Nog geen les af? Dan legt Pip de knoppen uit. Eén keer bepaald, bij het laden. */
+  const [nieuweling, setNieuweling] = useState(false)
+  const zetUitleggen = useRef(false)
+  /** In de kijkfase, als Pip is uitgesproken: welke knop nu. Leeg is alleen de ring. */
+  const [knopZin, setKnopZin] = useState<string | null>(null)
+  /** Welke knop er in een opgave opvalt, omdat Pip het er net over had. */
+  const [wijsNaar, setWijsNaar] = useState<'luister' | 'tipje' | null>(null)
+  const gewezen = useRef(new Set<string>())
+
+  /** De vraag van een nieuwe opgave. De eerste keer dat er gezet wordt, eerst hoe dat gaat. */
+  const zegOpgave = useCallback(
+    (o: Exercise) => {
+      const vraag = 'vraag' in o ? o.vraag : ''
+      tipAfbreken()
+      if (zetUitleggen.current && isZetOpgave(o)) {
+        zetUitleggen.current = false
+        zegTip(ZO_ZET_JE, vraag)
+      } else setZin(vraag)
+    },
+    [tipAfbreken, zegTip],
+  )
 
   // Bij welke opgave loopt een kind vast? Zie `maakLastigMelder`. Het nummer is de plek
   // in de fase ("zelf-2"); verschuift er een opgave, dan schuift het nummer mee.
@@ -283,11 +310,11 @@ export function LessonPlayer({
       if (lijst.length) {
         const eerste = startOpgave(lijst[0])
         setStand(eerste)
-        setZin('vraag' in lijst[0] ? lijst[0].vraag : '')
+        zegOpgave(lijst[0])
         setStemming('blij')
       }
     },
-    [les, bewaarHervatpunt],
+    [les, bewaarHervatpunt, zegOpgave],
   )
   // Verder waar het kind gebleven was. Pas na het inlezen van localStorage, en één
   // keer: daarna bepaalt het kind zelf waar het is.
@@ -299,6 +326,9 @@ export function LessonPlayer({
     hervatteLes.current = halfAf
     uitlegTelt.current = !halfAf && !(voortgang[les.id]?.sterren ?? 0)
     stemBijStart.current = instellingen.spraak
+    // De oudste groep leest de knoppen zelf. Hoe je zet, hoort iedereen één keer.
+    setNieuweling(modus !== 'schaker' && isNieuweling(voortgang))
+    zetUitleggen.current = nogNooitGezet(voortgang)
     // Nieuw of bekend apparaat, en of de les het eerste scherm van dit bezoek was: zo is te
     // zien hoeveel nieuwe bezoekers echt bij een les komen, en wie direct via een link of
     // Google op een les binnenkwam (vierenzestigste review, besloten door Kaj).
@@ -334,17 +364,19 @@ export function LessonPlayer({
         ...voortgang,
         [les.id]: { sterren: behaald, fouten: toetsFouten, hints: toetsHints, laatst: '' },
       })
-      setZin(
+      zegTip(
         wereldKlaar
           ? kies(zinnen.WERELD_AF, 'wereld')
           : kies(behaald === 3 ? zinnen.STER3 : behaald === 2 ? zinnen.STER2 : zinnen.STER1, 'sterren'),
+        // Met één ster is de volgende les nog dicht.
+        nieuweling && behaald >= 2 && !wereldKlaar ? KNOP_VOLGENDE_LES : '',
       )
       return
     }
     startFase(volgende)
   }, [
     fase, toetsFouten, toetsHints, bewaarLes, bewaarHervatpunt, geefSticker, les.id,
-    startFase, voortgang, wereld.id, zinnen,
+    startFase, voortgang, wereld.id, zinnen, zegTip, nieuweling,
   ])
 
   const volgendeOpgave = useCallback(() => {
@@ -355,13 +387,13 @@ export function LessonPlayer({
       const nieuw = opgaven[opgaveIndex + 1]
       setOpgaveIndex(opgaveIndex + 1)
       setStand(startOpgave(nieuw))
-      setZin('vraag' in nieuw ? nieuw.vraag : '')
+      zegOpgave(nieuw)
       // 'blij', niet 'denkt': bij een opdracht las dat als "Pip weet het zelf niet" (37e review).
       setStemming('blij')
     } else {
       volgendeFase()
     }
-  }, [opgaveIndex, opgaven, volgendeFase])
+  }, [opgaveIndex, opgaven, volgendeFase, zegOpgave])
 
   /* ---------- reageren op een tik ---------- */
 
@@ -469,6 +501,7 @@ export function LessonPlayer({
     setStand(r.stand)
     setHintVelden(r.velden)
     setStemming('denkt')
+    gewezen.current.add('tipje')
     // HINT_GEGEVEN en niet dezelfde zin nog eens overgetypt: een letterlijke zin hier
     // ontsnapt aan `npm run audio:dekking` en wordt dus stilletjes niet ingesproken.
     // Daarna de opdracht weer terug, net als na een fout.
@@ -479,6 +512,66 @@ export function LessonPlayer({
     if (fase === 'toets') setToetsHints((n) => n + 1)
     lastig.hint(les.id, opgaveNu)
   }, [stand, fase, zinnen, lastig, les.id, opgaveNu])
+
+  /* ---------- de knoppen uitleggen ---------- */
+
+  // Kijkfase: pas als Pip is uitgesproken, anders praat hij door zijn eigen verhaal heen.
+  useEffect(() => {
+    setKnopZin(null)
+    if (!nieuweling || fase !== 'kijken' || kijkTerug) return
+    let weg = false
+    const id = setTimeout(() => {
+      void wachtTotUitgesproken(15000).then(() => {
+        if (weg) return
+        // Niets gehoord (stem uit, of de browser wacht nog op de eerste tik)? Dan alleen de
+        // ring: de zin van de les moet te lezen blijven en nog klinken bij die eerste tik.
+        if (!instellingen.spraak || !alGetikt()) return setKnopZin('')
+        setKnopZin(vertelIndex >= les.vertel.length - 1 ? KNOP_PROBEREN : vertelIndex === 0 ? KNOP_VERDER : '')
+      })
+    }, 2000)
+    return () => {
+      weg = true
+      clearTimeout(id)
+    }
+  }, [nieuweling, fase, kijkTerug, vertelIndex, les, instellingen.spraak])
+
+  // Opgave: gebeurt er een tijd niets, dan eerst de luidspreker en later het lampje, elk
+  // één keer. In de toets geen lampje: daar kost een tipje een ster.
+  useEffect(() => setWijsNaar(null), [stand])
+  useEffect(() => {
+    if (!nieuweling || !stand || stand.klaar || fase === 'kijken' || fase === 'beloning') return
+    const o = stand.opgave
+    const wie = !gewezen.current.has('luister')
+      ? 'luister'
+      : !gewezen.current.has('tipje') && fase !== 'toets' && o.kind !== 'quiz'
+        ? 'tipje'
+        : null
+    if (!wie) return
+    let id: ReturnType<typeof setTimeout>
+    const wijs = () => {
+      // Niet door Pip heen praten, en niet tegen een weggelegde tablet: later nog eens.
+      if (document.hidden || pipKlinkt()) {
+        id = setTimeout(wijs, STIL_MS / 2)
+        return
+      }
+      gewezen.current.add(wie)
+      setWijsNaar(wie)
+      zegTip(wie === 'luister' ? KNOP_LUISTER : KNOP_TIPJE, 'vraag' in o ? o.vraag : '')
+    }
+    id = setTimeout(wijs, STIL_MS)
+    return () => clearTimeout(id)
+  }, [nieuweling, stand, fase, zin, zegTip])
+
+  // De knop waar Pip het over heeft moet te zien zijn: op een kleine telefoon staat het
+  // lampje onder de rand, op een staande tablet Verder.
+  const lampje = useRef<HTMLButtonElement>(null)
+  const verderKnop = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const knop = wijsNaar === 'tipje' ? lampje.current : knopZin !== null ? verderKnop.current : null
+    if (!knop) return
+    const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    knop.scrollIntoView({ block: 'nearest', behavior: rustig ? 'auto' : 'smooth' })
+  }, [wijsNaar, knopZin])
 
   /* ---------- wat er op het bord te zien is ---------- */
 
@@ -534,8 +627,10 @@ export function LessonPlayer({
             <Pip
               // Geen 'groot' meer: groot-dan-klein sprong zichtbaar, en heel de kijkfase groot
               // duwde 'Verder' bij zin 2 op 390×844 onder de vouw (wow-meting traject 4).
-              zegt={dezeZin ? vertelTekst(dezeZin) : ''}
+              zegt={knopZin || (dezeZin ? vertelTekst(dezeZin) : '')}
               stemming={vertelIndex === 0 ? 'blij' : 'denkt'}
+              ruim={nieuweling && 'smal'}
+              herhaal={dezeZin ? vertelTekst(dezeZin) : undefined}
             />
           </div>
           {les.vertelFen && (
@@ -559,12 +654,13 @@ export function LessonPlayer({
             </span>
             <button
               type="button"
-              className="btn btn--primary btn--big"
+              ref={verderKnop}
+              className={`btn btn--primary btn--big ${knopZin !== null ? 'wenk' : ''}`}
               onClick={() => {
                 if (!kijkTerug && uitlegTelt.current) {
                   // Minstens 800 ms hoorbaar: de tik die Pip pas laat beginnen (een direct
                   // geopende les wacht op de eerste aanraking) is geen ongeduld.
-                  uitlegMelder.current?.verder(stemBijStart.current && praatNu(800))
+                  uitlegMelder.current?.verder(stemBijStart.current && knopZin === null && praatNu(800))
                   if (laatste) uitlegMelder.current?.klaar('verder', vertelIndex + 1, stemBijStart.current)
                 }
                 if (!laatste) return setVertelIndex((i) => i + 1)
@@ -572,6 +668,8 @@ export function LessonPlayer({
                 // heen — met dezelfde opgave op hetzelfde punt. De les opnieuw laten
                 // beginnen zou van "even terugkijken" een straf maken.
                 if (kijkTerug) {
+                  // Brak het oogje een tip af, dan stond die er nog in plaats van de opdracht.
+                  if (stand && !stand.klaar && 'vraag' in stand.opgave) setZin(stand.opgave.vraag)
                   setFase(kijkTerug)
                   setKijkTerug(null)
                   return
@@ -716,7 +814,7 @@ export function LessonPlayer({
               de meeste schermen onder de vouw (39e review). */}
           <div className={`row ${wereldKlaar ? styles.naFeest : ''}`} style={{ justifyContent: 'center' }}>
             {volgende && (
-              <Link href={`/les/${volgende.id}/`} className="btn btn--primary btn--big">
+              <Link href={`/les/${volgende.id}/`} className={`btn btn--primary btn--big ${nieuweling && sterren >= 2 ? 'wenk' : ''}`}>
                 Volgende les →
               </Link>
             )}
@@ -777,7 +875,17 @@ export function LessonPlayer({
           {/* Klein waar de hoogte krap is (staand: boven het bord). Liggend staat Pip in
               een eigen kolom met ruimte over; daar was hij een rondje van 52 px naast
               een leeg vlak (27e review). */}
-          <Pip zegt={zin} stemming={stemming} klein={!ruimNaast} />
+          <Pip zegt={zin} stemming={stemming} klein={!ruimNaast}
+            ruim={nieuweling}
+            wijsLuister={wijsNaar === 'luister'}
+            herhaal={(zin === KNOP_LUISTER || zin === KNOP_TIPJE) && 'vraag' in opgave ? opgave.vraag : undefined}
+            onLuister={() => {
+              gewezen.current.add('luister')
+              // De opdracht klinkt nu al: de tip hoeft hem niet nog eens te zeggen.
+              if (zin === KNOP_LUISTER || zin === KNOP_TIPJE) tipAfbreken()
+              setWijsNaar(null)
+            }}
+          />
         </div>
 
         {/* Bij één opgave zei die ene losse stip niets; dan laten we hem weg, maar de rij houdt
@@ -871,7 +979,8 @@ export function LessonPlayer({
             // niet te staan.
             <button
               type="button"
-              className="btn"
+              ref={lampje}
+              className={`btn ${wijsNaar === 'tipje' ? 'wenk' : ''}`}
               onClick={vraagHint}
               disabled={stand.klaar}
             >

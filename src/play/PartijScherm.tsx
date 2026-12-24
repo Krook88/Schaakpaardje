@@ -20,6 +20,7 @@ import {
   PARTIJ_GEWONNEN,
   PARTIJ_REMISE,
   PARTIJ_START,
+  ZO_ZET_JE_PARTIJ,
   PROMOTIE_ANDERS,
   PROMOTIE_KIES,
   SAMEN_KIES,
@@ -41,7 +42,7 @@ import {
 import { PIECE_NAME, type PieceType, type Square } from '@/engine/board'
 import { Game, blunderRisico, isPromotie, materialBalance } from '@/engine/game'
 import { getBot, KidBot } from '@/engine/bots'
-import { useInstellingen, useModus, useProfielStore } from '@/progress/store'
+import { useInstellingen, useModus, useProfielStore, heeftPartijGespeeld } from '@/progress/store'
 import { OPSTELLING } from './opstellingen'
 import { SamenKiezer, type Speler } from './SamenKiezer'
 import { PromotieKiezer } from './PromotieKiezer'
@@ -478,7 +479,8 @@ export function PartijScherm({ botId }: { botId: string }) {
   useEffect(() => {
     // Eerst wie de tegenstander is, dan dat het kind mag beginnen. De ballon toont wat Pip
     // zegt: eerst stond er een andere zin dan je hoorde, en kapte die de begroeting soms af.
-    if (bot) zegTip(botBegroeting(bot), kies(PARTIJ_START, 'start'))
+    // Bij de allereerste partij ook hoe je zet.
+    if (bot) zegTip(botBegroeting(bot), !heeftPartijGespeeld() ? ZO_ZET_JE_PARTIJ : kies(PARTIJ_START, 'start'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

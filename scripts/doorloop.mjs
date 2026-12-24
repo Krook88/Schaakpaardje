@@ -1384,6 +1384,66 @@ for (const [w, h] of [[1440, 900], [1366, 650], [1280, 800]]) {
   await ctx.close()
 }
 
+// Pip legt de knoppen uit (Kaj, december 2026): een kind dat niet leest, wist niet dat het op
+// Verder moest drukken. Alleen bij wie nog geen les af heeft, en elke knop valt dan ook op.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const p = await ctx.newPage()
+  await p.goto(URL + '/les/weide-1/', { waitUntil: 'networkidle' })
+  const zegt = (re, ms = 12000) =>
+    p.waitForFunction((r) => new RegExp(r).test(document.querySelector('[aria-live="polite"]')?.textContent ?? ''), re, { timeout: ms }).then(() => true, () => false)
+  const wenk = () => p.evaluate(() => [...document.querySelectorAll('.wenk')].map((e) => e.textContent.trim() || e.getAttribute('aria-label')).join(' | '))
+  // Een tik, zoals wie van de startpagina komt: anders houdt de browser het geluid tegen.
+  await p.mouse.click(2, 400)
+  meld('knoppen: Pip wijst Verder aan', (await zegt('Druk op het driehoekje')) && /Verder/.test(await wenk()), await wenk())
+  await p.getByRole('button', { name: /Verder/ }).first().click()
+  await p.getByRole('button', { name: /Verder/ }).first().click()
+  meld('knoppen: Pip wijst de knop met de handjes aan', (await zegt('knop met de handjes')) && /proberen/.test(await wenk()), await wenk())
+  await p.getByRole('button', { name: /Ik ga het proberen/ }).click()
+  meld('knoppen: bij stilstaan wijst Pip de luidspreker aan', (await zegt('Druk op de luidspreker', 25000)) && /nog eens/.test(await wenk()), await wenk())
+  // Wie doet wat Pip zegt, hoort de opdracht en niet nog eens "druk op de luidspreker".
+  await p.getByRole('button', { name: 'Zeg het nog eens' }).click()
+  meld('knoppen: de luidspreker geeft de opdracht', (await zegt('Tik de vier donkere velden', 1500)) && !(await wenk()), await wenk())
+  meld('knoppen: daarna het lampje', (await zegt('Druk op het lampje', 25000)) && /Help me even/.test(await wenk()), await wenk())
+  // Terugkijken tijdens een tip: daarna staat de opdracht er weer.
+  await p.getByRole('button', { name: 'Laat de uitleg nog eens zien' }).click()
+  for (let i = 0; i < 2; i++) await p.getByRole('button', { name: /Verder/ }).first().click()
+  await p.getByRole('button', { name: /Terug naar de opgave/ }).click()
+  meld('knoppen: na terugkijken staat de opdracht er', await zegt('Tik de vier donkere velden', 1500))
+  await ctx.close()
+}
+
+// En de knop waar Pip naar wijst staat in beeld, zonder dat bord of knop verspringt.
+await Promise.all([[320, 568], [375, 667], [768, 954]].map(async ([w, h]) => {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } })
+  const p = await ctx.newPage()
+  await p.goto(URL + '/les/weide-1/', { waitUntil: 'networkidle' })
+  await p.mouse.click(2, h / 2)
+  const wijst = (re) => p.waitForFunction((r) => [...document.querySelectorAll('.wenk')].some((e) => new RegExp(r).test(e.textContent)), re, { timeout: 60000 }).catch(() => {})
+  const plek = () => p.evaluate(() => {
+    const r = document.querySelector('.wenk')?.getBoundingClientRect()
+    return r ? { boven: Math.round(r.top), onder: Math.round(r.bottom) } : null
+  })
+  const bord = () => p.evaluate(() => Math.round(document.querySelector('[class*="Board_frame"]').getBoundingClientRect().top + window.scrollY))
+  const inBeeld = (r) => Boolean(r) && r.boven >= 0 && r.onder <= h
+  const voor = await bord()
+  await wijst('Verder')
+  await p.waitForTimeout(800)
+  const v = await plek()
+  const na = await bord()
+  meld(`knoppen ${w}×${h}: Verder in beeld en het bord staat stil`, inBeeld(v) && Math.abs(na - voor) <= 2, `${JSON.stringify(v)}, bord ${voor} → ${na}`)
+  for (let i = 0; i < 2; i++) await p.getByRole('button', { name: /Verder/ }).first().click()
+  await p.getByRole('button', { name: /Ik ga het proberen/ }).click()
+  await p.waitForTimeout(400)
+  const voor2 = await bord()
+  await wijst('Help me even')
+  await p.waitForTimeout(800)
+  const l = await plek()
+  const na2 = await bord()
+  meld(`knoppen ${w}×${h}: het lampje in beeld en het bord staat stil`, inBeeld(l) && Math.abs(na2 - voor2) <= 2, `${JSON.stringify(l)}, bord ${voor2} → ${na2}`)
+  await ctx.close()
+}))
+
 // Wat er in de ballon staat, past bij wie er aan de beurt is (Kaj, december 2026): bij de
 // start mag het kind beginnen, en terwijl de tegenstander denkt staat er geen "Jouw beurt!".
 // En terugnemen terwijl de tegenstander denkt, laat het kind aan zet: het bord zat dan vast.

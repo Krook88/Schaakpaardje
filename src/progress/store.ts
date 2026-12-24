@@ -548,6 +548,13 @@ export function useVerslagen(): string[] {
   )
 }
 
+/** Heeft dit kind al eens een partij uitgespeeld? Voor een effect, dus zonder abonnement. */
+export function heeftPartijGespeeld(): boolean {
+  const s = useProfielStore.getState()
+  const g = s.gespeeld[wie(s)]
+  return Boolean(g && g.gewonnen + g.verloren + g.remise > 0)
+}
+
 export function useGespeeld() {
   return useProfielStore(
     useShallow((s) => s.gespeeld[wie(s)]),

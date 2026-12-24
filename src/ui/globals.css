@@ -113,6 +113,17 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-
 .btn--primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .btn--big { min-height: var(--tap); font-size: 1.15rem; padding: 0 28px; }
 .btn--ghost { background: transparent; box-shadow: none; }
+/* Pip heeft het over deze knop: een zachte ring die uitdijt. Geen beweging van de knop
+   zelf, zodat een kind er niet naast tikt. */
+.wenk { animation: wenk 1.6s ease-in-out infinite; scroll-margin: 14px; }
+@keyframes wenk {
+  0%, 100% { box-shadow: var(--shadow), 0 0 0 0 color-mix(in srgb, var(--accent) 75%, transparent); }
+  50% { box-shadow: var(--shadow), 0 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); }
+}
+/* Stilstaand las een zachte ring als een gewone rand: dan een dichte, met een spleet. */
+@media (prefers-reduced-motion: reduce) {
+  .wenk { box-shadow: 0 0 0 2px var(--ground), 0 0 0 6px var(--accent) !important; animation: none; }
+}
 /* Een vierkante knop met alleen een plaatje, zoals de bel en het tandwiel. */
 .knopSmal { padding: 0 12px; min-width: 56px; }
 /* Niet doorzichtig: in donker werd een doorzichtige lichte knop lichtgrijs met lichte

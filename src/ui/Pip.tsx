@@ -56,6 +56,10 @@ export function Pip({
   groot = false,
   vanzelf = true,
   naam,
+  wijsLuister = false,
+  ruim = false,
+  herhaal,
+  onLuister,
   onKlaar,
 }: {
   zegt?: string
@@ -73,6 +77,15 @@ export function Pip({
   vanzelf?: boolean
   /** Zeg eerst "Hoi <naam>!", één keer per bezoek (zie speak in audio/voice.ts). */
   naam?: string
+  /** Laat de luidspreker opvallen: Pip heeft het er net over. */
+  wijsLuister?: boolean
+  /** Houd plek voor drie regels, als de zin binnen één scherm wisselt.
+   *  'smal': alleen op de smalste telefoons. */
+  ruim?: boolean | 'smal'
+  /** Wat de luidspreker zegt, als dat niet de zin in de ballon is: na "druk op de
+   *  luidspreker" wil een kind de opdracht horen, niet die zin nog eens. */
+  herhaal?: string
+  onLuister?: () => void
   onKlaar?: () => void
 }) {
   const [ondertitel, setOndertitel] = useState<string | null>(null)
@@ -109,10 +122,16 @@ export function Pip({
     return () => stopSpeaking()
   }, [zegt, vanzelf, naam])
 
+  const luister = () => {
+    onLuister?.()
+    const zin = herhaal ?? zegt
+    if (zin) void speak(zin, true, naam)
+  }
+
   const tekst = ondertitel ?? zegt ?? null
 
   return (
-    <div className={`${styles.wrap} ${klein ? styles.klein : ''} ${groot ? styles.groot : ''}`}>
+    <div className={`${styles.wrap} ${klein ? styles.klein : ''} ${groot ? styles.groot : ''} ${ruim === 'smal' ? styles.ruimSmal : ruim ? styles.ruim : ''}`}>
       <button
         type="button"
         className={styles.pip}
@@ -120,7 +139,7 @@ export function Pip({
         // (wereld af dwars: daar juicht Pip al groot naast het wapen).
         data-pip-gezicht=""
         onClick={() => {
-          if (zegt) void speak(zegt, true, naam)
+          if (zegt) luister()
           onKlaar?.()
         }}
         aria-label={zegt ? `Pip zegt: ${zegt}. Tik om het nog eens te horen.` : 'Pip'}
@@ -152,8 +171,8 @@ export function Pip({
             // knop: één beeld, geen woord.
             <button
               type="button"
-              className={styles.luister}
-              onClick={() => void speak(zegt, true, naam)}
+              className={`${styles.luister} ${wijsLuister ? `wenk ${styles.wijs}` : ''}`}
+              onClick={luister}
               aria-label="Zeg het nog eens"
               title="Zeg het nog eens"
             >
