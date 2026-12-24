@@ -6,7 +6,7 @@ import { Kop } from '@/ui/Kop'
 import { Pip } from '@/ui/Pip'
 import { Confetti } from '@/ui/Confetti'
 import { speak } from '@/audio/voice'
-import { SOORTNAAM, type StalSoort } from '@/content/stal'
+import { SOORTNAAM, stalTelling, stalZin, type StalSoort } from '@/content/stal'
 import { STAL_VOL } from '@/content/voice'
 import { aantalBezit, perSoort, verzameling, type StalVak } from './verzameling'
 import { useProfiel, useToestandGeladen, useVerslagen, useVoortgang } from './store'
@@ -43,12 +43,10 @@ export function StalScherm() {
   const compleet = heeft === alles.length
 
   const zin = uitgelicht
-    ? uitgelicht.bezit
-      ? `${uitgelicht.naam}. Die heb je!`
-      : `${uitgelicht.naam}. ${uitgelicht.hoe}`
+    ? stalZin(uitgelicht, uitgelicht.bezit)
     : compleet
       ? STAL_VOL
-      : `Je hebt er ${heeft} van de ${alles.length}. Tik op een leeg plekje, dan vertel ik hoe je hem krijgt.`
+      : stalTelling(heeft)
 
   return (
     <main className="page">
@@ -85,7 +83,7 @@ export function StalScherm() {
                   style={{ '--toon': vak.toon } as React.CSSProperties}
                   onClick={() => {
                     setUitgelicht(vak)
-                    void speak(vak.bezit ? `${vak.naam}. Die heb je!` : `${vak.naam}. ${vak.hoe}`, true)
+                    void speak(stalZin(vak, vak.bezit), true)
                   }}
                   aria-label={vak.bezit ? `${vak.naam}, verzameld` : `${vak.naam}, nog niet. ${vak.hoe}`}
                 >

@@ -19,10 +19,11 @@
  *                Op te lossen: verhuis hem naar src/content/voice.ts, dan pakt het
  *                renderscript hem vanzelf mee.
  *
- *   SAMENGESTELD een zin met een naam of lestitel erin (`Hoi ${naam}!`). Die kán niet
- *                ingesproken worden, want de tekst staat pas vast op het moment zelf.
- *                Dat is geen fout, maar je moet het weten: deze blijven altijd de
- *                apparaatstem gebruiken.
+ *   SAMENGESTELD een zin die een scherm zelf in elkaar plakt (`Je speelt tegen ${naam}.`).
+ *                Ook fout sinds december 2026: dit was eerst alleen een melding, en zo
+ *                klonk elke partij en de hele stal in de apparaatstem. Zijn alle
+ *                mogelijkheden te tellen, maak er dan een functie met een lijst van
+ *                (zie src/content/botzinnen.ts) en zet die in alleZinnen().
  *
  * Het is een tekstuele controle, geen echte ontleding van de code. Hij kan iets missen
  * dat heel exotisch geschreven is; hij verzint niets.
@@ -97,11 +98,13 @@ function tussenHaakjes(inhoud: string, open: number, sluit: string): string {
  * stap terug als het een kale variabele is (`const zin = ...` in hetzelfde bestand), en
  * haalt daar alle zinnen uit — of ze nu tussen aanhalingstekens of tussen accenten
  * staan. Dat is nog steeds tekst lezen en geen echte ontleding, maar het vindt wél wat
- * het belooft te vinden: nagelopen op de stal, en die komt eruit.
+ * het belooft te vinden: nagelopen op de oude zinnen van de stal, de bots en het pionnenspel.
  */
 function zoekZinnen(): Vondst[] {
   const uit: Vondst[] = []
-  const INGANGEN = /\b(?:speak|setZin)\s*\(|\bzegt=\{/g
+  // `eindig` en `zegTip` geven hun zin door aan setZin. Zo'n tussenfunctie moet hier bij:
+  // zonder klonk het einde van elk pionnenspel in de apparaatstem (85e review).
+  const INGANGEN = /\b(?:speak|setZin|zeg|zegTip|eindig)\s*\(|\bzegt=\{/g
   const TEKST = /(['"])((?:\\.|(?!\1)[^\r\n])*?)\1|`((?:\\.|[^`])*?)`/g
 
   for (const bestand of bestanden(BRON)) {
@@ -117,7 +120,7 @@ function zoekZinnen(): Vondst[] {
       let expressie = tussenHaakjes(inhoud, open, ingang[0].endsWith('{') ? '}' : ')')
 
       // Een kale variabele: één stap terugvolgen naar waar hij gemaakt wordt.
-      const kaal = expressie.trim().match(/^([A-Za-z_$][\w$]*)$/)
+      const kaal = expressie.trim().match(/^([A-Za-z_$][\w$]*)\s*(?:,|$)/)
       if (kaal) {
         const maak = inhoud.indexOf(`const ${kaal[1]} =`)
         if (maak >= 0) {
@@ -131,12 +134,15 @@ function zoekZinnen(): Vondst[] {
       while ((m = TEKST.exec(expressie))) {
         const sjabloon = m[3] !== undefined
         const tekst = (sjabloon ? m[3] : m[2]).trim()
-        if (!lijktOpEenZin(tekst)) continue
+        const samengesteld = sjabloon && tekst.includes('${')
+        // Een samengestelde zin eindigt vaak op `}` (de punt zit in de variabele); die viel
+        // hier eerst weg, en daardoor bleef de begroeting van de bots ongemerkt.
+        if (samengesteld ? !/[A-Za-z]{2,} /.test(tekst.replace(/\$\{[^}]*\}/g, '')) : !lijktOpEenZin(tekst)) continue
         uit.push({
           bestand: bestand.slice(BRON.length + 1),
           regel: regelVan(ingang.index),
           tekst,
-          samengesteld: sjabloon && tekst.includes('${'),
+          samengesteld,
         })
       }
     }
@@ -166,12 +172,12 @@ function main() {
   }
 
   if (samengesteld.length) {
-    console.log(`${samengesteld.length} zin(nen) worden ter plekke samengesteld en blijven de apparaatstem gebruiken:`)
-    for (const v of samengesteld) console.log(`  · ${v.bestand}:${v.regel}  "${v.tekst.slice(0, 70)}"`)
+    console.log(`${samengesteld.length} zin(nen) worden in het scherm samengesteld en krijgen dus nooit een opname:`)
+    for (const v of samengesteld) console.log(`  ✗ ${v.bestand}:${v.regel}  "${v.tekst.slice(0, 70)}"`)
     console.log()
   }
 
-  if (vast.length) process.exit(1)
+  if (vast.length || samengesteld.length) process.exit(1)
 }
 
 main()

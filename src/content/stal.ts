@@ -90,6 +90,19 @@ export const STALSTUKKEN: StalStuk[] = [
   })),
 ]
 
+/** Wat Pip over één vak zegt. Hier en niet in het scherm, zodat het ook ingesproken wordt. */
+export const stalZin = (vak: Pick<StalStuk, 'naam' | 'hoe'>, bezit: boolean) =>
+  bezit ? `${vak.naam}. Die heb je!` : `${vak.naam}. ${vak.hoe}`
+
+export const stalTelling = (heeft: number) =>
+  `Je hebt er ${heeft} van de ${STALSTUKKEN.length}. Tik op een leeg plekje, dan vertel ik hoe je hem krijgt.`
+
+/** Alles wat Pip in de stal kan zeggen. Een volle stal heeft zijn eigen zin (STAL_VOL). */
+export const STAL_ZINNEN: readonly string[] = [
+  ...STALSTUKKEN.flatMap((vak) => [stalZin(vak, true), stalZin(vak, false)]),
+  ...STALSTUKKEN.map((_, heeft) => stalTelling(heeft)),
+]
+
 export const SOORTNAAM: Record<StalSoort, string> = {
   stuk: 'Mijn stukken',
   maatje: 'Mijn maatjes',

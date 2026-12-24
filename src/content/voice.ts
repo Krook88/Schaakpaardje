@@ -59,6 +59,10 @@ export const PARTIJ_GEWONNEN = [
   'Je hebt gewonnen. Zullen we er nog een doen?',
 ] as const
 
+/** Het pionnenspel is afgelopen zodra iemand de overkant haalt. */
+export const PIONNENSPEL_GEWONNEN = 'Je pion is dame geworden. Gewonnen!'
+export const PIONNENSPEL_VERLOREN = 'Zijn pion is dame geworden. Deze keer wint hij.'
+
 export const PARTIJ_VERLOREN = [
   'Deze ging naar de ander. Volgende keer pak jij hem.',
   'Verloren, maar je hebt goede zetten gedaan.',
