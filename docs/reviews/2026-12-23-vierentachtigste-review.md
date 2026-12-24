@@ -9,9 +9,10 @@ Gekeken: de layout-reviewer en de codebase-reviewer. Niet gekeken: de schaakmees
 (geen regel, stelling of tekst veranderd) en de conversie-reviewer (geen pagina of knop
 veranderd). **Oordeel: GO na verwerking.**
 
-Doorloop 120/120, 845 van de 846 tests groen.
-`tests/teller-php.test.ts` ("het dashboard vraagt een wachtwoord") faalt op deze datum
-ook zonder deze wijziging; hier niet aangepast.
+Doorloop 120/120, 846 van de 846 tests groen.
+`tests/teller-php.test.ts` ("het dashboard vraagt een wachtwoord") faalde ook zonder deze
+wijziging: hij leunde op de datum van vandaag. Opgelost in dezelfde PR; het dashboard zelf
+klopte.
 
 | # | Ernst | Bevinding | Afhandeling |
 |---|---|---|---|
