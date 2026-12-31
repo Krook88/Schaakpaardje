@@ -139,6 +139,8 @@ const STEM_VANAF = '2026-11-17';
 const TERUGBLIK_VANAF = '2026-11-19';
 /** Vanaf deze dag stuurt de app 'Regel naar les'. Daarvóór leeg, niet nul. */
 const REGEL_NAAR_LES_VANAF = '2026-11-23';
+/** Vanaf deze dag stuurt de app 'Toestel'. Daarvóór leeg, niet nul. */
+const TOESTEL_VANAF = '2026-12-31';
 /**
  * De eerste versie gebouwd op of na deze dag kent Global Privacy Control (fase 4): vanaf
  * die versie tellen zulke browsers niet mee. Het dashboard zegt dat onder de lijnen.
@@ -156,6 +158,8 @@ $partijen = [];
 /** Knoppen die iets doen maar geen les zijn: "Wat zag Pip?", delen, het paard op de startpagina. */
 $knoppen = ['Terugblik' => [], 'Gedeeld' => [], 'Held naar les' => 0, 'Regel naar les' => []];
 $spellen = [];
+/** Waar wordt op gespeeld: per indeling en waarde, hoe vaak elk moment. */
+$toestellen = ['toestel' => [], 'systeem' => [], 'open' => []];
 $lastig = [];
 $binnenkomst = [];
 $profielNa = [];
@@ -189,7 +193,7 @@ $vorig = ['bezoek' => 0, 'terug' => 0, 'bekend' => 0, 'nieuw' => 0, 'lesNieuw' =
 
 loopDagen($periode * 2, function (string $dag, ?array $r) use (
     &$totaal, &$lessen, &$duur, &$geoefend, &$partijen, &$spellen, &$lastig, &$binnenkomst, &$profielNa, &$schermen, &$verwijzers, &$uren,
-    &$dagen, $leeg, &$stemBron, &$stemKeuze, &$uitleg, &$geluid, $start, &$vorig, &$knoppen
+    &$dagen, $leeg, &$stemBron, &$stemKeuze, &$uitleg, &$geluid, $start, &$vorig, &$knoppen, &$toestellen
 ) {
     if ($dag < $start) {
         if ($r === null || $dag < SCHOON_VANAF) return;
@@ -357,6 +361,15 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
             $k['alle']++;
             if (($e['apparaat'] ?? '') === 'nieuw') $k['nieuw']++;
             $knoppen['Regel naar les'][$o] = $k;
+            break;
+        case 'Toestel':
+            $m = (string) ($e['moment'] ?? '');
+            foreach (array_keys($toestellen) as $soort) {
+                $k = (string) ($e[$soort] ?? '?');
+                $t = $toestellen[$soort][$k] ?? ['bezoek' => 0, 'eerste opgave' => 0, 'les af' => 0];
+                if (isset($t[$m])) $t[$m]++;
+                $toestellen[$soort][$k] = $t;
+            }
             break;
         case 'Opgave lastig':
             $sleutel = ($e['les'] ?? '?') . '|' . ($e['opgave'] ?? '?');
@@ -1180,6 +1193,33 @@ if ($lastig) {
 $h .= '</section>';
 
 $h .= hoofdstuk('spelen', '4 · Wat doen ze verder?', 'Achtergrond. Klik een kop open.');
+$h .= '<section><h2>Waar spelen ze op?</h2><p class="zacht">Telt sinds ' . e(TOESTEL_VANAF) . '. Deel = van alle bezoeken. Gespeeld = keren dat een kind de eerste '
+    . 'opgave van een les deed, Af % = lessen af gedeeld door gespeeld. Is Af % op één toestel duidelijk lager, dan is daar iets te '
+    . 'verbeteren; bij minder dan 20 keer gespeeld zegt het nog weinig. Het toestel is een schatting: sommige tablets doen zich voor als computer.</p>';
+if ($toestellen['toestel']) {
+    foreach ([
+        ['toestel', 'Toestel', ['telefoon' => 'telefoon', 'tablet' => 'tablet', 'computer' => 'computer']],
+        ['systeem', 'Systeem', ['ios' => 'iPhone of iPad', 'android' => 'Android', 'windows' => 'Windows', 'mac' => 'Mac', 'chromebook' => 'Chromebook', 'anders' => 'anders']],
+        ['open', 'Geopend', ['browser' => 'in de browser', 'app' => 'als app (beginscherm)']],
+    ] as [$soort, $kop, $labels]) {
+        $som = array_sum(array_column($toestellen[$soort], 'bezoek'));
+        // De percentages voorop: op een telefoon zijn dat de kolommen die je zonder schuiven ziet.
+        $h .= '<h3 class="klein">' . $kop . '</h3><table><tr><th>' . $kop . '</th><th class="n">Deel</th><th class="n">Af %</th><th class="n">Bezoeken</th><th class="n">Gespeeld</th><th class="n">Af</th></tr>';
+        foreach ($labels as $k => $label) {
+            $t = $toestellen[$soort][$k] ?? null;
+            if ($t === null) continue;
+            // Een hervatte les telt niet als gespeeld maar kan wel af: nooit boven de 100%.
+            $af = pct($t['les af'], $t['eerste opgave']);
+            $deel = pct($t['bezoek'], $som);
+            $h .= '<tr><td>' . e($label) . '</td><td class="n">' . ($deel === null ? '' : $deel . '%') . '</td><td class="n">' . ($af === null ? '' : min(100, $af) . '%')
+                . '</td><td class="n">' . $t['bezoek'] . '</td><td class="n">' . $t['eerste opgave'] . '</td><td class="n">' . $t['les af'] . '</td></tr>';
+        }
+        $h .= '</table>';
+    }
+} else {
+    $h .= '<p class="zacht">Nog geen metingen.</p>';
+}
+$h .= '</section>';
 $h .= inklap(verdeling('Hoe lang wordt er gespeeld?', $duur,
     ['minder dan 1 min', '1 tot 5 min', '5 tot 15 min', '15 tot 30 min', '30 min of meer'],
     'Aaneengesloten tijd dat de app in beeld was. Even van tab wisselen begint een nieuw stuk.'));

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { alsApp } from '@/progress/toestel'
 
 /**
  * "Zet Schaakmaatje op je beginscherm": de app als eigen icoon op telefoon of computer,
@@ -52,10 +53,7 @@ export function Beginscherm({ tekst = 'Zet Pip op je beginscherm', kaart = false
   const [klaar, setKlaar] = useState(false)
 
   useEffect(() => {
-    const alsApp =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true
-    if (alsApp) {
+    if (alsApp()) {
       setKlaar(true)
       return
     }

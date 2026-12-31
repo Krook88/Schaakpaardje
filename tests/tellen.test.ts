@@ -192,6 +192,9 @@ describe('wat er geteld wordt, ligt vast', () => {
     // Of een bezoeker van een regelpagina doorklikt naar een les, met welke link, en of
     // er op het apparaat al eens geoefend is.
     'Regel naar les': ['onderwerp', 'plek', 'apparaat'],
+    // Telefoon, tablet of computer, het systeem, en app of browser. Grof met opzet: geen
+    // merk, model, versie of schermmaat, en geen les erbij. Gevraagd door Kaj, december 2026.
+    Toestel: ['moment', 'toestel', 'systeem', 'open'],
   }
   const bestanden = (map: string): string[] =>
     readdirSync(map).flatMap((n) => {

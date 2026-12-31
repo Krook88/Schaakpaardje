@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { useProfielStore, useToestandGeladen } from '@/progress/store'
 import { dagenKlasse, duurKlasse, hoogsteOefendagen, tel, telScherm } from '@/progress/tellen'
+import { telToestel } from '@/progress/toestel'
 import { getVoiceConfig, onStemBron, type Stem } from '@/audio/voice'
 
 /**
@@ -31,6 +32,7 @@ export function Tellingen() {
     if (!geladen) return
     const dagen = hoogsteOefendagen(useProfielStore.getState().oefendagen)
     tel('Bezoek', { geoefend: dagen ? dagenKlasse(dagen) : 'nog niet' })
+    telToestel('bezoek')
   }, [geladen])
 
   // Hoe klinkt Pip op dit apparaat: opname of robotstem, en welke stem staat er aan

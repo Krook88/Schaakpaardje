@@ -1008,6 +1008,13 @@ async function uitlegTeltEenKeer() {
     uitleg.length === 1 && uitleg[0].props?.einde === 'verder' && uitleg[0].props?.doorgetikt === 'geen',
     JSON.stringify(uitleg.map((t) => t.props)),
   )
+  // Waar wordt op gespeeld: één keer per bezoek, met het toestel van hierboven.
+  const toestel = tellingen.filter((t) => t.name === 'Toestel' && t.props?.moment === 'bezoek')
+  meld(
+    'toestel: één telling per bezoek, een Android-telefoon in de browser',
+    toestel.length === 1 && toestel[0].props.toestel === 'telefoon' && toestel[0].props.systeem === 'android' && toestel[0].props.open === 'browser',
+    JSON.stringify(toestel.map((t) => t.props)),
+  )
   // Direct op de les binnengekomen, op een leeg apparaat: binnen ja, apparaat nieuw.
   const begonnen = tellingen.find((t) => t.name === 'Les begonnen')?.props ?? {}
   meld(

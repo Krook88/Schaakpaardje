@@ -36,6 +36,7 @@ const TELLINGEN = [
     'Geluid' => ['aan', 'door'],
     'Terugblik' => ['soort'],
     'Regel naar les' => ['onderwerp', 'plek', 'apparaat'],
+    'Toestel' => ['moment', 'toestel', 'systeem', 'open'],
 ];
 
 /**
@@ -55,6 +56,10 @@ const VASTE_WAARDEN = [
     'door' => ['kind', 'ouder'],
     'soort' => ['gemist', 'mooi'],
     'plek' => ['boven', 'onder', 'begin'],
+    'moment' => ['bezoek', 'eerste opgave', 'les af'],
+    'toestel' => ['telefoon', 'tablet', 'computer'],
+    'systeem' => ['ios', 'android', 'windows', 'mac', 'chromebook', 'anders'],
+    'open' => ['app', 'browser'],
 ];
 
 /**
@@ -108,10 +113,11 @@ function schoonmaken(array $in): ?array
     if ($gekregen) {
         foreach ($gekregen as $k => $v) {
             if (!in_array($k, TELLINGEN[$naam], true)) return null;
-            if (is_int($v) && $v >= 0 && $v <= 1000) {
-                $props[$k] = $v;
-            } elseif (isset(VASTE_WAARDEN[$k]) && !in_array($v, VASTE_WAARDEN[$k], true)) {
+            // Eerst de vaste keuzes: anders kwam een getal er bij zo'n eigenschap toch door.
+            if (isset(VASTE_WAARDEN[$k]) && !in_array($v, VASTE_WAARDEN[$k], true)) {
                 return null;
+            } elseif (is_int($v) && $v >= 0 && $v <= 1000) {
+                $props[$k] = $v;
             } elseif (is_string($v) && preg_match('/^[a-z0-9 -]{1,40}$/', $v)) {
                 $props[$k] = $v;
             } else {

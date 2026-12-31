@@ -128,6 +128,13 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect((await stuur({ name: 'Regel naar les', url: '/schaakregels/waarde-van-de-stukken/', props: naarLes })).status).toBe(204)
     expect((await stuur({ name: 'Regel naar les', url: '/schaakregels/pat/', props: { onderwerp: 'pat', plek: 'midden', apparaat: 'nieuw' } })).status).toBe(400)
     expect((await stuur({ name: 'Regel naar les', url: '/schaakregels/pat/', props: { onderwerp: 'pat', plek: 'begin' } })).status).toBe(400)
+    // Waar wordt op gespeeld: alleen vaste, grove waarden, dus geen model of versie.
+    const toestel = { moment: 'bezoek', toestel: 'tablet', systeem: 'ios', open: 'app' }
+    for (const moment of ['bezoek', 'bezoek', 'eerste opgave', 'eerste opgave', 'les af']) {
+      expect((await stuur({ name: 'Toestel', url: '/', props: { ...toestel, moment } })).status).toBe(204)
+    }
+    expect((await stuur({ name: 'Toestel', url: '/', props: { ...toestel, toestel: 'ipad pro 11' } })).status).toBe(400)
+    expect((await stuur({ name: 'Toestel', url: '/', props: { ...toestel, systeem: 5 } })).status).toBe(400)
     const regels = bewaard()
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Regel naar les', e: naarLes }))
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Profiel gemaakt', p: '/' }))
@@ -218,6 +225,10 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect(open).toContain('Waar verbeteren?')
     expect(open).toContain('Welke stem stond aan?')
     expect(open).toContain('mannenstem (Berend)')
+    // 2 bezoeken op een tablet, 2 keer een les gespeeld, 1 af: 50%.
+    expect(open).toContain('Waar spelen ze op?')
+    expect(open).toContain('<td>tablet</td><td class="n">100%</td><td class="n">50%</td><td class="n">2</td><td class="n">2</td><td class="n">1</td>')
+    expect(open).toContain('<td>iPhone of iPad</td>')
     // Een versie van gisteren: een streepje in de grafieken en in woorden eronder. Deze test
     // schrijft hem zelf, zodat hij niet leunt op de versietest erboven (76e review).
     const gisteren = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
