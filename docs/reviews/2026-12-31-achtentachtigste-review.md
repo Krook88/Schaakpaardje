@@ -18,4 +18,5 @@ alleen de beschrijving van de tellingen bijgewerkt.
 
 **Voor Kaj:** de zin op /privacy/ dat twee tellingen niet aan elkaar te koppelen zijn, is voor
 de andere tellingen ruim gesteld. `Les begonnen` en `pageview` van één bezoek staan op een
-rustig uur onder elkaar. Een kind is er niet uit te halen. De zin is niet aangepast.
+rustig uur onder elkaar. Een kind is er niet uit te halen. Op verzoek van Kaj is
+de zin afgezwakt.
