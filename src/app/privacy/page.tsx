@@ -148,13 +148,14 @@ export default function Privacy() {
         <StukKop stuk="♗">De anonieme tellingen</StukKop>
         <div className={s.tekst}>
           <p>
-            Zo zie ik bij welke les kinderen stoppen, en kan ik die les beter maken. Elke
-            telling staat los. Er zit geen naam, leeftijd, cookie of ID bij. In wat de teller
-            bewaart, zijn twee tellingen dus niet aan elkaar of aan een kind te koppelen. De
-            teller bewaart geen IP-adres en weigert alles wat niet op een vaste lijst staat.
+            Zo zie ik bij welke les kinderen stoppen, en kan ik die les beter maken. Er zit
+            geen naam, leeftijd, cookie of ID bij, dus de teller weet niet van welk kind een
+            telling komt. Op een rustig moment is soms wel te zien dat een paar tellingen
+            waarschijnlijk bij hetzelfde bezoek horen, maar niet wie dat was. De teller bewaart geen IP-adres en weigert alles wat niet op een vaste lijst staat.
             Een zelf ingetypt adres wordt bijvoorbeeld niet bewaard.
           </p>
-          <p>Dit is de hele lijst. Bij elke telling komen ook het uur en de dag mee.</p>
+          <p>Dit is de hele lijst. Bij elke telling komen ook het uur, de dag en het
+            scherm mee, behalve bij het toestel: daarvan bewaart de teller alleen dagtotalen.</p>
           <ul>
             {tellingen.map((t) => (
               <li key={t}>{t}</li>

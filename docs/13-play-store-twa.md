@@ -84,8 +84,8 @@ Wat daarvan voor ons geldt:
 - **Opslag:** de app gebruikt de opslag van Chrome op het toestel. Of die gedeeld wordt met
   een tabblad van schaakmaatje.nl in Chrome, is na te gaan. Zo niet, dan begint een kind
   dat al in Chrome speelde in de app opnieuw, net als op iOS met het beginscherm.
-- **Tellen:** een bezoek via de app is voor de teller hetzelfde als een bezoek via de site.
-  Er hoeft niets bij.
+- **Tellen:** er hoeft niets bij. Op het dashboard valt een bezoek via de app onder
+  "als app (beginscherm)", samen met wie Schaakmaatje zelf op het beginscherm zette.
 - **iPhone en iPad:** dit helpt alleen op Android. Voor de App Store van Apple bestaat
   zoiets niet. Daar blijft "Zet op beginscherm" de weg.
 

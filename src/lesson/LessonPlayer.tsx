@@ -47,6 +47,7 @@ import {
 } from '@/progress/store'
 import { eenKeer, maakLastigMelder, maakStopMelder, maakUitlegMelder } from './lesTellingen'
 import { apparaatKlasse, hoogsteOefendagen, isBinnenkomst, tel } from '@/progress/tellen'
+import { telToestel } from '@/progress/toestel'
 import { useMediaQuery } from '@/ui/useMediaQuery'
 import styles from './LessonPlayer.module.css'
 import { FASE_NAAM, type Fase } from './fasen'
@@ -160,7 +161,9 @@ export function LessonPlayer({
   const hervatteLes = useRef(false)
   const eersteOpgave = useMemo(
     () => eenKeer(() => {
-      if (!hervatteLes.current) tel('Eerste opgave', { les: les.id })
+      if (hervatteLes.current) return
+      tel('Eerste opgave', { les: les.id })
+      telToestel('eerste opgave')
     }),
     [les.id],
   )
@@ -354,6 +357,7 @@ export function LessonPlayer({
       setFase('beloning')
       bewaarLes(les.id, { sterren: behaald, fouten: toetsFouten, hints: toetsHints })
       tel('Les af', { les: les.id, sterren: behaald })
+      telToestel('les af')
       bewaarHervatpunt(les.id, null)
       if (behaald === 3) geefSticker(`${les.id}`)
       sfx.diploma()

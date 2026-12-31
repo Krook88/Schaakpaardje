@@ -36,6 +36,7 @@ const TELLINGEN = [
     'Geluid' => ['aan', 'door'],
     'Terugblik' => ['soort'],
     'Regel naar les' => ['onderwerp', 'plek', 'apparaat'],
+    'Toestel' => ['moment', 'toestel', 'systeem', 'open'],
 ];
 
 /**
@@ -55,6 +56,10 @@ const VASTE_WAARDEN = [
     'door' => ['kind', 'ouder'],
     'soort' => ['gemist', 'mooi'],
     'plek' => ['boven', 'onder', 'begin'],
+    'moment' => ['bezoek', 'eerste opgave', 'les af'],
+    'toestel' => ['telefoon', 'tablet', 'computer'],
+    'systeem' => ['ios', 'android', 'windows', 'mac', 'chromebook', 'anders'],
+    'open' => ['app', 'browser'],
 ];
 
 /**
@@ -108,10 +113,11 @@ function schoonmaken(array $in): ?array
     if ($gekregen) {
         foreach ($gekregen as $k => $v) {
             if (!in_array($k, TELLINGEN[$naam], true)) return null;
-            if (is_int($v) && $v >= 0 && $v <= 1000) {
-                $props[$k] = $v;
-            } elseif (isset(VASTE_WAARDEN[$k]) && !in_array($v, VASTE_WAARDEN[$k], true)) {
+            // Eerst de vaste keuzes: anders kwam een getal er bij zo'n eigenschap toch door.
+            if (isset(VASTE_WAARDEN[$k]) && !in_array($v, VASTE_WAARDEN[$k], true)) {
                 return null;
+            } elseif (is_int($v) && $v >= 0 && $v <= 1000) {
+                $props[$k] = $v;
             } elseif (is_string($v) && preg_match('/^[a-z0-9 -]{1,40}$/', $v)) {
                 $props[$k] = $v;
             } else {
@@ -158,6 +164,51 @@ function bewaar(array $regel): bool
     if (is_file($bestand) && filesize($bestand) > MAX_DAG) return false;
     if (mt_rand(1, 500) === 1) ruimOp($map);
     return file_put_contents($bestand, json_encode($regel) . "\n", FILE_APPEND | LOCK_EX) !== false;
+}
+
+/**
+ * Het toestel, alleen als dagtotaal ("les af|tablet|ios|app" => 12) en niet als losse regel.
+ * Een regel in het dagbestand staat vlak onder "Les af" van hetzelfde kind, en dan ligt het
+ * toestel naast de les. Hier is geen uur, geen scherm en geen volgorde (88e review).
+ */
+function bewaarToestel(array $e): bool
+{
+    $map = dataMap();
+    if ($map === null) return false;
+    $f = fopen($map . '/toestel-' . gmdate('Y-m-d') . '.json', 'c+');
+    if ($f === false) return false;
+    flock($f, LOCK_EX);
+    $tel = json_decode((string) stream_get_contents($f), true);
+    if (!is_array($tel)) $tel = [];
+    $k = $e['moment'] . '|' . $e['toestel'] . '|' . $e['systeem'] . '|' . $e['open'];
+    $tel[$k] = ($tel[$k] ?? 0) + 1;
+    // Op sleutel, anders verraadt de volgorde nog wie er het eerst was.
+    ksort($tel);
+    ftruncate($f, 0);
+    rewind($f);
+    $ok = fwrite($f, json_encode($tel)) !== false;
+    fclose($f);
+    return $ok;
+}
+
+/** De dagtotalen van de toestellen vanaf $start, en de eerste dag waarop er geteld werd. */
+function toestellen(string $start): array
+{
+    $uit = ['toestel' => [], 'systeem' => [], 'open' => []];
+    $map = dataMap();
+    $bestanden = $map === null ? [] : (glob($map . '/toestel-*.json') ?: []);
+    sort($bestanden);
+    foreach ($bestanden as $bestand) {
+        if (substr(basename($bestand), 8, 10) < $start) continue;
+        foreach (json_decode((string) file_get_contents($bestand), true) ?: [] as $k => $n) {
+            [$moment, $toestel, $systeem, $open] = explode('|', $k);
+            foreach (['toestel' => $toestel, 'systeem' => $systeem, 'open' => $open] as $soort => $w) {
+                $uit[$soort][$w] = $uit[$soort][$w] ?? ['bezoek' => 0, 'eerste opgave' => 0, 'les af' => 0];
+                $uit[$soort][$w][$moment] += (int) $n;
+            }
+        }
+    }
+    return [$uit, $bestanden ? substr(basename($bestanden[0]), 8, 10) : null];
 }
 
 /**
@@ -237,6 +288,9 @@ function ruimOp(string $map): void
     $grens = gmdate('Y-m-d', time() - 400 * 86400);
     foreach (glob($map . '/dag-*.ndjson') ?: [] as $bestand) {
         if (substr(basename($bestand), 4, 10) < $grens) @unlink($bestand);
+    }
+    foreach (glob($map . '/toestel-*.json') ?: [] as $bestand) {
+        if (substr(basename($bestand), 8, 10) < $grens) @unlink($bestand);
     }
 }
 

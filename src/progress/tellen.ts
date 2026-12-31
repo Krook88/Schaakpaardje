@@ -95,7 +95,8 @@ function stuur(naam: string, props?: Eigenschappen, referrer?: string) {
       // keepalive: het laatste bericht (speelduur) gaat vaak net als de tab sluit.
       keepalive: true,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: naam, url: pad(window.location.pathname), referrer, props }),
+      // 'Toestel' gaat zonder scherm: anders ligt het toestel naast een les.
+      body: JSON.stringify({ name: naam, url: naam === 'Toestel' ? undefined : pad(window.location.pathname), referrer, props }),
     }).catch(() => {})
   } catch {
     // Tellen mag nooit iets kapotmaken.

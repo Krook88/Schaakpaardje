@@ -30,4 +30,4 @@ if ($regel === null) {
     http_response_code(400);
     exit;
 }
-http_response_code(bewaar($regel) ? 204 : 507);
+http_response_code(($regel['n'] === 'Toestel' ? bewaarToestel($regel['e']) : bewaar($regel)) ? 204 : 507);
