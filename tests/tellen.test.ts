@@ -193,7 +193,7 @@ describe('wat er geteld wordt, ligt vast', () => {
     // er op het apparaat al eens geoefend is.
     'Regel naar les': ['onderwerp', 'plek', 'apparaat'],
     // Telefoon, tablet of computer, het systeem, en app of browser. Grof met opzet: geen
-    // merk, model, versie of schermmaat, en geen les erbij. Gevraagd door Kaj, december 2026.
+    // merk, model, versie of schermmaat, geen scherm of les, en bewaard als dagtotaal. Gevraagd door Kaj, december 2026.
     Toestel: ['moment', 'toestel', 'systeem', 'open'],
   }
   const bestanden = (map: string): string[] =>

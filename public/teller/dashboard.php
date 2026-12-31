@@ -139,8 +139,6 @@ const STEM_VANAF = '2026-11-17';
 const TERUGBLIK_VANAF = '2026-11-19';
 /** Vanaf deze dag stuurt de app 'Regel naar les'. Daarvóór leeg, niet nul. */
 const REGEL_NAAR_LES_VANAF = '2026-11-23';
-/** Vanaf deze dag stuurt de app 'Toestel'. Daarvóór leeg, niet nul. */
-const TOESTEL_VANAF = '2026-12-31';
 /**
  * De eerste versie gebouwd op of na deze dag kent Global Privacy Control (fase 4): vanaf
  * die versie tellen zulke browsers niet mee. Het dashboard zegt dat onder de lijnen.
@@ -158,8 +156,6 @@ $partijen = [];
 /** Knoppen die iets doen maar geen les zijn: "Wat zag Pip?", delen, het paard op de startpagina. */
 $knoppen = ['Terugblik' => [], 'Gedeeld' => [], 'Held naar les' => 0, 'Regel naar les' => []];
 $spellen = [];
-/** Waar wordt op gespeeld: per indeling en waarde, hoe vaak elk moment. */
-$toestellen = ['toestel' => [], 'systeem' => [], 'open' => []];
 $lastig = [];
 $binnenkomst = [];
 $profielNa = [];
@@ -193,7 +189,7 @@ $vorig = ['bezoek' => 0, 'terug' => 0, 'bekend' => 0, 'nieuw' => 0, 'lesNieuw' =
 
 loopDagen($periode * 2, function (string $dag, ?array $r) use (
     &$totaal, &$lessen, &$duur, &$geoefend, &$partijen, &$spellen, &$lastig, &$binnenkomst, &$profielNa, &$schermen, &$verwijzers, &$uren,
-    &$dagen, $leeg, &$stemBron, &$stemKeuze, &$uitleg, &$geluid, $start, &$vorig, &$knoppen, &$toestellen
+    &$dagen, $leeg, &$stemBron, &$stemKeuze, &$uitleg, &$geluid, $start, &$vorig, &$knoppen
 ) {
     if ($dag < $start) {
         if ($r === null || $dag < SCHOON_VANAF) return;
@@ -361,15 +357,6 @@ loopDagen($periode * 2, function (string $dag, ?array $r) use (
             $k['alle']++;
             if (($e['apparaat'] ?? '') === 'nieuw') $k['nieuw']++;
             $knoppen['Regel naar les'][$o] = $k;
-            break;
-        case 'Toestel':
-            $m = (string) ($e['moment'] ?? '');
-            foreach (array_keys($toestellen) as $soort) {
-                $k = (string) ($e[$soort] ?? '?');
-                $t = $toestellen[$soort][$k] ?? ['bezoek' => 0, 'eerste opgave' => 0, 'les af' => 0];
-                if (isset($t[$m])) $t[$m]++;
-                $toestellen[$soort][$k] = $t;
-            }
             break;
         case 'Opgave lastig':
             $sleutel = ($e['les'] ?? '?') . '|' . ($e['opgave'] ?? '?');
@@ -1193,9 +1180,11 @@ if ($lastig) {
 $h .= '</section>';
 
 $h .= hoofdstuk('spelen', '4 · Wat doen ze verder?', 'Achtergrond. Klik een kop open.');
-$h .= '<section><h2>Waar spelen ze op?</h2><p class="zacht">Telt sinds ' . e(TOESTEL_VANAF) . '. Deel = van alle bezoeken. Gespeeld = keren dat een kind de eerste '
+[$toestellen, $toestelVanaf] = toestellen($start);
+$h .= '<section><h2>Waar spelen ze op?</h2><p class="zacht">' . ($toestelVanaf ? 'Telt sinds ' . e($toestelVanaf) . '. ' : '') . 'Deel = van alle bezoeken. Gespeeld = keren dat een kind de eerste '
     . 'opgave van een les deed, Af % = lessen af gedeeld door gespeeld. Is Af % op één toestel duidelijk lager, dan is daar iets te '
-    . 'verbeteren; bij minder dan 20 keer gespeeld zegt het nog weinig. Het toestel is een schatting: sommige tablets doen zich voor als computer.</p>';
+    . 'verbeteren; bij minder dan 20 keer gespeeld zegt het nog weinig. Het toestel is een schatting: sommige tablets doen zich voor als computer. '
+    . 'Een les die al eerder begon, telt wel bij af en niet bij gespeeld: de eerste weken is Af % daardoor wat te hoog.</p>';
 if ($toestellen['toestel']) {
     foreach ([
         ['toestel', 'Toestel', ['telefoon' => 'telefoon', 'tablet' => 'tablet', 'computer' => 'computer']],

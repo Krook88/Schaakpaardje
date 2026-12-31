@@ -4,7 +4,8 @@ import { tel } from './tellen'
  * Waar wordt op gespeeld? Alleen het soort toestel, het systeem, en of Schaakmaatje als
  * app of in de browser open is. Gevraagd door Kaj (december 2026), om gerichter te kunnen
  * verbeteren. Bewust grof: geen merk, model, versie of schermmaat, want samen zouden die
- * een toestel herkenbaar maken. En een losse telling zonder les erbij.
+ * een toestel herkenbaar maken. Er gaat geen scherm of les mee, en de teller bewaart alleen
+ * dagtotalen: zo is een toestel niet naast een les te leggen.
  */
 export type Toestel = 'telefoon' | 'tablet' | 'computer'
 export type Systeem = 'ios' | 'android' | 'windows' | 'mac' | 'chromebook' | 'anders'

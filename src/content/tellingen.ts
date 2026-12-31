@@ -23,7 +23,7 @@ export const TELLING_UITLEG: Record<string, string> = {
   Stem: 'Of Pip klonk met de ingesproken stem of met de stem van het apparaat, en of de vrouwen- of de mannenstem gekozen is.',
   Geluid: 'Of het geluid aan- of uitgezet werd, en of het kind of de ouder dat deed.',
   Gedeeld: 'Of er een diploma of afgeronde wereld gedeeld, gekopieerd of als afbeelding bewaard werd.',
-  Toestel: 'Of er op een telefoon, tablet of computer gespeeld wordt, met welk systeem (zoals Android of Windows), en of Schaakmaatje als app of in de browser open is. Bij het begin van een bezoek, bij de eerste opgave van een les en als een les af is. Niet welk merk of model.',
+  Toestel: 'Of er op een telefoon, tablet of computer gespeeld wordt, met welk systeem (zoals Android of Windows), en of Schaakmaatje als app of in de browser open is. Bij het begin van een bezoek, bij de eerste opgave van een les en als een les af is. Niet welk merk of model, en niet bij welke les. Hiervan bewaart de teller alleen totalen per dag.',
   'Held naar les': 'Of iemand vanaf het springende paard op de startpagina naar de eerste les ging.',
   'Regel naar les': 'Of iemand van een pagina met schaakregels naar een les ging, met welke knop, en of het apparaat nieuw was.',
 }

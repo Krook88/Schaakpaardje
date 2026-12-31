@@ -31,6 +31,8 @@ describe('waar wordt op gespeeld', () => {
     })
     telToestel('les af')
     expect(verstuurd.map((v) => v.props)).toEqual([{ moment: 'les af', toestel: 'tablet', systeem: 'android', open: 'app' }])
+    // Geen scherm: anders ligt het toestel naast een les.
+    expect(Object.keys(verstuurd[0]).sort()).toEqual(['name', 'props'])
     expect(JSON.stringify(verstuurd)).not.toContain('SM-X200')
   })
 })

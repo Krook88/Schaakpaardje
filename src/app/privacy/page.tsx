@@ -154,7 +154,8 @@ export default function Privacy() {
             teller bewaart geen IP-adres en weigert alles wat niet op een vaste lijst staat.
             Een zelf ingetypt adres wordt bijvoorbeeld niet bewaard.
           </p>
-          <p>Dit is de hele lijst. Bij elke telling komen ook het uur en de dag mee.</p>
+          <p>Dit is de hele lijst. Bij elke telling komen ook het uur, de dag en het
+            scherm mee, behalve bij het toestel: daarvan bewaart de teller alleen dagtotalen.</p>
           <ul>
             {tellingen.map((t) => (
               <li key={t}>{t}</li>

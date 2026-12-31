@@ -136,6 +136,14 @@ describe.skipIf(!heeftPhp)('de teller op de server', () => {
     expect((await stuur({ name: 'Toestel', url: '/', props: { ...toestel, toestel: 'ipad pro 11' } })).status).toBe(400)
     expect((await stuur({ name: 'Toestel', url: '/', props: { ...toestel, systeem: 5 } })).status).toBe(400)
     const regels = bewaard()
+    // Alleen als dagtotaal: geen regel tussen de andere, geen uur en geen scherm.
+    expect(regels.some((r) => r.n === 'Toestel')).toBe(false)
+    const totaal = readdirSync(dataMap()).find((f) => f.startsWith('toestel-'))!
+    expect(JSON.parse(readFileSync(join(dataMap(), totaal), 'utf8'))).toEqual({
+      'bezoek|tablet|ios|app': 2,
+      'eerste opgave|tablet|ios|app': 2,
+      'les af|tablet|ios|app': 1,
+    })
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Regel naar les', e: naarLes }))
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Profiel gemaakt', p: '/' }))
     expect(regels).toContainEqual(expect.objectContaining({ n: 'Opgave lastig', e: lastig.props }))
